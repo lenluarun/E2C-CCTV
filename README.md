@@ -17,7 +17,22 @@
 
 ---
 
+## 🎥 System Demonstration
+
+<div align="center">
+  <h3>Product Walkthrough</h3>
+  <video src="assets/videos/demo.mp4" width="800" controls></video>
+  <p><i>Full system demonstration: Live stream ingestion, zero-shot VLM detection, and real-time geofencing alerts.</i></p>
+</div>
+
+---
+
 ## 🎯 Key Highlights
+
+<div align="center">
+  <img src="assets/images/1.jpeg" width="400" alt="Highlight 1">
+  <img src="assets/images/2.jpeg" width="400" alt="Highlight 2">
+</div>
 
 * **Hardware-Agnostic Edge Retrofit**: Operates over existing analog, IP (RTSP), ONVIF, and drone links without dedicated proprietary edge chips.
 * **LocateAnything-3B VLM Engine**: Employs an open-vocabulary Vision-Language architecture capable of localized zero-shot querying (e.g., *"armed individual"*, *"unattended backpack"*).
@@ -82,6 +97,11 @@ flowchart TB
 ---
 
 ## 🔄 Live Processing Pipeline
+
+<div align="center">
+  <h3>Inference Pipeline Demo</h3>
+  <video src="assets/videos/decoding_demo.mp4" width="800" controls></video>
+</div>
 
 ```mermaid
 sequenceDiagram
