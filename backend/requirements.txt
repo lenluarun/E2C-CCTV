@@ -1,0 +1,35 @@
+# IBVAP Backend Requirements
+# Core FastAPI & WebSocket
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+websockets>=12.0
+
+# Computer Vision & Image Processing
+opencv-python>=4.9.0
+numpy>=1.24.0,<2
+pillow>=10.0.0
+
+# PyTorch (install separately based on CUDA version)
+# torch>=2.2.0
+# torchvision>=0.17.0
+
+# Transformers for LocateAnything-3B
+transformers==4.57.1
+accelerate>=0.27.0
+
+# Model utilities
+peft>=0.8.0
+decord==0.6.0
+lmdb==1.7.5
+
+# Data validation
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-multipart>=0.0.6
+
+# Logging
+python-json-logger>=2.0.0
+
+# Optional: For production deployment
+# gunicorn>=21.0.0
+# redis>=5.0.0
