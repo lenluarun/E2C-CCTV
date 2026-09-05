@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Any
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, File, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -47,6 +47,7 @@ config = {
     "camera_id": None,
     "inference_mode": "hybrid",
     "confidence_threshold": 0.5,
+    "inference_enabled": True,
     "tracking_enabled": True,
     "alert_zones": [],
     "recording": False
@@ -69,6 +70,33 @@ stats = {
     "avg_inference_time": 0.0,
     "start_time": time.time()
 }
+
+
+import os
+from datetime import datetime
+
+LOGS_DIR = "logs"
+os.makedirs(LOGS_DIR, exist_ok=True)
+
+def save_alert_snapshot(alert, frame, tracked_objects):
+    try:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        alert_id = f"alert_{timestamp}_{alert.get('object_id', 'unknown')}"
+        
+        # Save image
+        img_filename = os.path.join(LOGS_DIR, f"{alert_id}.jpg")
+        cv2.imwrite(img_filename, frame)
+        
+        # Save log info
+        log_filename = os.path.join(LOGS_DIR, f"{alert_id}.json")
+        with open(log_filename, 'w') as f:
+            json.dump({
+                "alert": alert,
+                "tracked_objects": tracked_objects,
+                "timestamp": timestamp
+            }, f, indent=2)
+    except Exception as e:
+        logger.error(f"Error saving alert snapshot: {e}")
 
 
 def build_prompt_from_config(cfg: Dict) -> str:
@@ -136,19 +164,22 @@ async def process_video_loop():
                 continue
 
             # Run inference
-            start_time = time.time()
-            prompt = build_prompt_from_config(config)
+            detections = []
+            inference_time = 0
+            if config.get("inference_enabled", True):
+                start_time = time.time()
+                prompt = build_prompt_from_config(config)
 
-            detections = await asyncio.to_thread(
-                engine.process_frame,
-                frame,
-                prompt,
-                generation_mode=config.get("inference_mode", "hybrid"),
-                max_new_tokens=128,
-                temperature=0.1
-            )
+                detections = await asyncio.to_thread(
+                    engine.process_frame,
+                    frame,
+                    prompt,
+                    generation_mode=config.get("inference_mode", "hybrid"),
+                    max_new_tokens=128,
+                    temperature=0.1
+                )
+                inference_time = time.time() - start_time
 
-            inference_time = time.time() - start_time
 
             # Update statistics
             stats["frames_processed"] += 1
@@ -276,6 +307,8 @@ async def process_video_loop():
             for alert in alerts:
                 alert_history.insert(0, alert)
                 stats["total_alerts"] += 1
+                save_alert_snapshot(alert, annotated_frame, tracked_objects)
+                
             if len(alert_history) > max_alert_history:
                 alert_history[:] = alert_history[:max_alert_history]
 
@@ -295,6 +328,23 @@ async def process_video_loop():
                             "detections": len(detections),
                             "tracks": len(tracked_objects),
                             "inference_available": engine.is_loaded
+                        },
+                        "detections_report": {
+                            "query": prompt,
+                            "boxes": [
+                                {
+                                    "x1": round(det[0] / frame.shape[1] * 1000),
+                                    "y1": round(det[1] / frame.shape[0] * 1000),
+                                    "x2": round(det[2] / frame.shape[1] * 1000),
+                                    "y2": round(det[3] / frame.shape[0] * 1000),
+                                    "confidence": det[5],
+                                    "label": det[4],
+                                } for det in detections
+                            ],
+                            "count": len(detections),
+                            "latency_ms": round(inference_time * 1000, 1),
+                            "model_loaded": engine.is_loaded if engine else False,
+                            "image": {"width": frame.shape[1], "height": frame.shape[0]},
                         },
                         "timestamp": time.time()
                     }
@@ -317,7 +367,9 @@ async def process_video_loop():
             import traceback
             traceback.print_exc()
 
-        await asyncio.sleep(0.033)  # ~30 FPS max
+        # Remove hardcoded 33ms FPS limit, sleep only slightly to yield to event loop
+        # or calculate remaining time for 30 FPS if user prefers, but we remove the arbitrary limit.
+        await asyncio.sleep(0.001)
 
 
 def get_label_color(label: str) -> tuple:
@@ -442,6 +494,102 @@ async def websocket_endpoint(websocket: WebSocket):
 
 
 # REST API endpoints
+@app.get("/health")
+async def health_check_alias():
+    return await health_check()
+
+
+@app.post("/detect")
+@app.post("/api/detect")
+async def detect_image(query: str = Form("person"), image: UploadFile = File(...)):
+    """Zero-shot detection on a single uploaded image (SENTINEL recon flow).
+
+    Returns boxes in normalized [0, 1000] coordinates to match the frontend canvas.
+    """
+    global engine
+    t0 = time.time()
+    try:
+        raw = await image.read()
+        if not raw:
+            logger.error("Image upload failed: Empty image")
+            raise HTTPException(status_code=400, detail="Empty image upload")
+        
+        try:
+            from PIL import Image
+            import io
+            pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
+            frame = np.array(pil_img)
+            # Convert RGB to BGR for OpenCV compatibility
+            frame = frame[:, :, ::-1].copy()
+        except Exception as e:
+            logger.error(f"Image decode failed: {e}")
+            raise HTTPException(status_code=400, detail=f"Could not decode image: {e}")
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        logger.error(f"Unexpected error during image read: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+    if engine is None:
+        engine = await asyncio.to_thread(create_engine)
+
+    h, w = frame.shape[:2]
+    prompt = (query or "person").strip() or "person"
+    detections = await asyncio.to_thread(
+        engine.process_frame,
+        frame,
+        prompt,
+        generation_mode=config.get("inference_mode", "hybrid"),
+        max_new_tokens=128,
+        temperature=0.1,
+    )
+
+    boxes = []
+    annotated_frame = frame.copy()
+    for det in detections or []:
+        try:
+            x_min, y_min, x_max, y_max, label, conf = det
+            
+            # Color based on label type
+            color = get_label_color(label)
+
+            # Draw bbox
+            cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+
+            # Draw label background
+            label_text = f"{label} {float(conf):.2f}"
+            (tw, th), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+            cv2.rectangle(annotated_frame, (int(x_min), int(y_min) - th - 8), (int(x_min) + tw + 4, int(y_min)), color, -1)
+            cv2.putText(annotated_frame, label_text, (int(x_min) + 2, int(y_min) - 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+
+        except (TypeError, ValueError):
+            continue
+        boxes.append({
+            "x1": max(0, min(1000, round(x_min / w * 1000))),
+            "y1": max(0, min(1000, round(y_min / h * 1000))),
+            "x2": max(0, min(1000, round(x_max / w * 1000))),
+            "y2": max(0, min(1000, round(y_max / h * 1000))),
+            "confidence": float(conf),
+            "label": label,
+        })
+
+    ret, buffer = cv2.imencode('.jpg', annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    output_image = None
+    if ret:
+        output_image = base64.b64encode(buffer).decode('utf-8')
+
+    return {
+        "query": prompt,
+        "boxes": boxes,
+        "count": len(boxes),
+        "latency_ms": round((time.time() - t0) * 1000, 1),
+        "model_loaded": bool(getattr(engine, "is_loaded", False)),
+        "image": {"width": w, "height": h},
+        "output_image": output_image,
+    }
+
+
 @app.get("/api/health")
 async def health_check():
     camera = camera_manager.get_active_camera()
@@ -521,6 +669,24 @@ async def remove_camera(camera_id: str):
     if not success:
         raise HTTPException(status_code=404, detail="Camera not found")
     return {"status": "success"}
+
+@app.post("/api/cameras/{camera_id}/start")
+async def start_camera(camera_id: str):
+    camera = camera_manager.get_camera(camera_id)
+    if not camera:
+        raise HTTPException(status_code=404, detail="Camera not found")
+    success = camera.start()
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to start camera")
+    return {"status": "success", "camera": camera_id}
+
+@app.post("/api/cameras/{camera_id}/stop")
+async def stop_camera(camera_id: str):
+    camera = camera_manager.get_camera(camera_id)
+    if not camera:
+        raise HTTPException(status_code=404, detail="Camera not found")
+    camera.stop()
+    return {"status": "success", "camera": camera_id}
 
 
 @app.put("/api/cameras/{camera_id}")

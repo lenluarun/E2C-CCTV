@@ -218,7 +218,8 @@ class CameraStream:
                 frame = self.read_frame()
                 if frame is not None:
                     yield frame
-                await asyncio.sleep(1.0 / self.config.fps_target)
+                await asyncio.sleep(0.001)
+
         finally:
             self.stop()
 

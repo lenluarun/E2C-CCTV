@@ -39,6 +39,8 @@
 * **Accelerated Parallel Box Decoding (PBD)**: Bypasses sequential autoregressive token generation, accelerating bounding box extraction by **2.5×** at **sub-100ms latency**.
 * **Interactive Geofencing**: In-browser vector polygon boundary configuration running real-time point-in-polygon trajectory intersections.
 * **Persistent Kalman Association**: Preserves track identities through dense dust, foliage, optical occlusions, and thermal handoffs.
+* **Unlimited Uncapped Processing**: FPS limiters removed for maximum throughput and instantaneous streaming capabilities.
+* **Automated Forensic Logging**: Automatically captures and saves high-resolution threat snapshots and JSON metadata to `backend/logs/` during live detections.
 
 ---
 
@@ -251,6 +253,7 @@ npm run dev
 ```
 SIH/
 ├── backend/
+│   ├── logs/                # Automated forensic snapshots and JSON threat logs
 │   ├── main.py              # FastAPI core: REST router and WebSocket hub
 │   ├── inference.py         # LocateAnything-3B inference & batch execution
 │   ├── camera_stream.py     # Multi-threaded stream ingestion (RTSP/Webcam/File)
