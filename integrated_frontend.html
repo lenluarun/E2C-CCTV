@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
 /* ============================================================
    PROFESSIONAL SURVEILLANCE COMMAND CENTER
@@ -349,6 +351,9 @@ footer {
         </div>
         <div class="header-meta">
             <div class="meta-tag">
+                <button id="authBtn" style="background: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; color: var(--intel-blue);" onclick="toggleRole()">ROLE: ADMIN</button>
+            </div>
+            <div class="meta-tag">
                 <span class="indicator-dot" id="systemDot"></span>
                 <span id="systemStatus">ENGINE ONLINE</span>
             </div>
@@ -476,12 +481,13 @@ footer {
             </div>
 
             <div class="panel-block">
-                <div class="panel-title">VIRTUAL PERIMETER</div>
+                <div class="panel-title">VIRTUAL PERIMETER & TRIPWIRES</div>
                 <div class="panel-body">
-                    <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);" id="geofenceStatus">Points: 0 // IDLE</div>
-                    <div class="btn-group" style="grid-template-columns: repeat(2, 1fr);">
-                        <button class="btn-secondary" id="drawGeoBtn">Draw Geofence</button>
-                        <button class="btn-secondary" id="clearGeoBtn">Clear</button>
+                    <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);" id="geofenceStatus">Geo Points: 0 // Tripwires: 0 // IDLE</div>
+                    <div class="btn-group" style="grid-template-columns: repeat(3, 1fr);">
+                        <button class="btn-secondary" id="drawGeoBtn">Geofence</button>
+                        <button class="btn-secondary" id="drawTripwireBtn">Tripwire</button>
+                        <button class="btn-secondary" id="clearGeoBtn">Clear All</button>
                     </div>
                 </div>
             </div>
@@ -599,8 +605,10 @@ footer {
                 <div class="panel-title">
                     <span>INCIDENT LOG</span>
                     <span style="display: flex; gap: 6px; align-items: center;">
+                        <input type="text" id="alertSearchInput" class="input-text" style="width: 140px; font-size: 10px; padding: 3px 6px;" placeholder="Forensic search..." onkeypress="if(event.key==='Enter') searchAlerts()">
+                        <button class="btn-secondary" style="padding: 3px 6px; font-size: 10px;" onclick="searchAlerts()">Search</button>
                         <span id="alertCount" style="font-family:var(--font-mono);">0</span>
-                        <select id="alertFilter" style="width: auto; padding: 3px 6px; font-size: 10px;">
+                        <select id="alertFilter" style="width: auto; padding: 3px 6px; font-size: 10px;" onchange="searchAlerts()">
                             <option value="ALL">ALL</option>
                             <option value="CRITICAL">CRITICAL</option>
                             <option value="WARNING">WARNING</option>
@@ -618,6 +626,15 @@ footer {
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+            
+            <div class="panel-block" style="flex:1;">
+                <div class="panel-title">
+                    <span>SITUATIONAL AWARENESS (GIS)</span>
+                </div>
+                <div class="panel-body" style="padding: 0; position: relative;">
+                    <div id="gisMap" style="width: 100%; height: 250px; background: #222;"></div>
                 </div>
             </div>
         </aside>
@@ -642,7 +659,13 @@ footer {
                         <option value="file">Video File</option>
                     </select>
                 </div>
-                <div class="field"><label>Source (URL or Index)</label><input id="camSource" class="input-text" placeholder="rtsp://..."></div>
+                <div class="field"><label>Source (URL or Index)</label>
+                    <div style="display: flex; gap: 5px;">
+                        <input id="camSource" class="input-text" placeholder="rtsp://..." style="flex: 1;">
+                        <button id="scanCamsBtn" class="btn-secondary" style="width: auto; padding: 4px 8px; font-size: 10px;" onclick="scanLocalCameras()">Scan Local</button>
+                    </div>
+                    <div id="scanResults" style="font-size: 10px; color: var(--intel-blue); margin-top: 5px;"></div>
+                </div>
                 <div class="field"><label>Camera ID</label><input id="camId" class="input-text" placeholder="Auto-generated if empty"></div>
                 <div class="field"><label>Display Name</label><input id="camName" class="input-text" placeholder="BOP-ALPHA-CAM-01"></div>
                 <div class="field"><label>FPS Target</label><input id="camFps" type="number" class="input-text" value="30"></div>
@@ -676,6 +699,10 @@ footer {
                     <span class="sentinel-toggle-track" id="trackTrackingSettings"><span class="sentinel-toggle-thumb"></span></span>
                     <span class="sentinel-toggle-label">Enable Multi-Object Tracking</span>
                 </div>
+                <div class="field" style="margin-top: 15px;">
+                    <label>Webhook URL (CRITICAL Alerts)</label>
+                    <input id="settingsWebhook" class="input-text" placeholder="https://..." onchange="saveWebhook()">
+                </div>
             </div>
             <div class="panel-body" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <button class="btn-secondary" style="width: 100%;" onclick="closeModal('settingsModal')">Close</button>
@@ -686,6 +713,48 @@ footer {
     <script>
         const API_URL = 'http://localhost:8000';
         const WS_URL = 'ws://localhost:8000/ws/stream';
+        
+        let currentUserRole = 'admin';
+        let apiToken = 'admin_secret';
+
+        const originalFetch = window.fetch;
+        window.fetch = function() {
+            let [resource, config] = arguments;
+            if(config === undefined) {
+                config = {};
+            }
+            if(config.headers === undefined) {
+                config.headers = {};
+            }
+            config.headers['Authorization'] = 'Bearer ' + apiToken;
+            return originalFetch(resource, config);
+        };
+
+        function toggleRole() {
+            if (currentUserRole === 'admin') {
+                currentUserRole = 'operator';
+                apiToken = 'operator_secret';
+                document.getElementById('authBtn').textContent = 'ROLE: OPERATOR';
+                document.getElementById('authBtn').style.color = 'var(--text-muted)';
+                // Hide write controls
+                document.querySelectorAll('button[onclick^="openModal(\'cameraModal\')"]').forEach(b => b.style.display = 'none');
+            } else {
+                const code = prompt("Enter Admin Code:", "");
+                if (code === "admin") {
+                    currentUserRole = 'admin';
+                    apiToken = 'admin_secret';
+                    document.getElementById('authBtn').textContent = 'ROLE: ADMIN';
+                    document.getElementById('authBtn').style.color = 'var(--intel-blue)';
+                    // Show write controls
+                    document.querySelectorAll('button[onclick^="openModal(\'cameraModal\')"]').forEach(b => b.style.display = '');
+                } else {
+                    alert("ACCESS DENIED");
+                }
+            }
+            // Trigger UI refresh
+            updateCameraList();
+        }
+
 
         // --- State ---
         let state = {
@@ -693,6 +762,7 @@ footer {
             config: {
                 prompts: { human: true, vehicle: true, face: true, anpr: true, suspicious: false, night_time: false },
                 geofence: [],
+                tripwires: [],
                 camera_id: null,
                 inference_mode: 'hybrid',
                 confidence_threshold: 0.5,
@@ -892,17 +962,31 @@ footer {
                 playChirp('click');
             };
 
-            // Geofence
+            // Geofence & Tripwire
             document.getElementById('drawGeoBtn').onclick = () => {
                 const btn = document.getElementById('drawGeoBtn');
                 state.isDrawing = !state.isDrawing;
-                btn.textContent = state.isDrawing ? 'Finish Drawing' : 'Draw Geofence';
-                document.getElementById('geofenceStatus').textContent = `Points: ${state.config.geofence.length} ${state.isDrawing ? '// DRAWING (click live feed)' : ''}`;
+                state.isDrawingTripwire = false;
+                document.getElementById('drawTripwireBtn').textContent = 'Tripwire';
+                btn.textContent = state.isDrawing ? 'Finish Geo' : 'Geofence';
+                document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} ${state.isDrawing ? '// DRAWING GEO' : ''}`;
+                playChirp('click');
+            };
+            document.getElementById('drawTripwireBtn').onclick = () => {
+                const btn = document.getElementById('drawTripwireBtn');
+                state.isDrawingTripwire = !state.isDrawingTripwire;
+                state.isDrawing = false;
+                document.getElementById('drawGeoBtn').textContent = 'Geofence';
+                btn.textContent = state.isDrawingTripwire ? 'Finish TW' : 'Tripwire';
+                state.currentTripwire = [];
+                document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} ${state.isDrawingTripwire ? '// DRAWING TW (click 2 points)' : ''}`;
                 playChirp('click');
             };
             document.getElementById('clearGeoBtn').onclick = () => {
                 state.config.geofence = [];
-                document.getElementById('geofenceStatus').textContent = `Points: 0 // IDLE`;
+                state.config.tripwires = [];
+                state.currentTripwire = [];
+                document.getElementById('geofenceStatus').textContent = `Geo Points: 0 // Tripwires: 0 // IDLE`;
                 sendConfig();
                 playChirp('click');
             };
@@ -1100,6 +1184,27 @@ footer {
             ctx.translate(state.pan.x, state.pan.y);
             ctx.scale(state.zoom, state.zoom);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            
+            // Add grid and crosshair to preview
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1 / state.zoom;
+            ctx.beginPath();
+            const step = canvas.width / 10;
+            for (let x = 0; x <= canvas.width; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
+            for (let y = 0; y <= canvas.height; y += step) { ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); }
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+            ctx.lineWidth = 1.5 / state.zoom;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2 - 20 / state.zoom, canvas.height / 2); ctx.lineTo(canvas.width / 2 + 20 / state.zoom, canvas.height / 2);
+            ctx.moveTo(canvas.width / 2, canvas.height / 2 - 20 / state.zoom); ctx.lineTo(canvas.width / 2, canvas.height / 2 + 20 / state.zoom);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(canvas.width/2, canvas.height/2, 10/state.zoom, 0, Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+
             if (state.detections && state.detections.boxes) {
                 const boxes = state.detections.boxes.filter(b => (b.confidence ?? 0.95) >= state.confGate);
                 document.getElementById('hudCount').innerHTML = `Signatures: <b>${boxes.length} Locked</b>`;
@@ -1203,50 +1308,75 @@ footer {
             const doc = new jsPDF();
             const d = state.detections;
 
+            // Get source image
+            const img = state.sourceMode === 'live' ? document.getElementById('livePreview') : document.getElementById('sourceImage');
+            if (!img || !img.complete || img.naturalWidth === 0) {
+                alert('Source image not available for PDF export. Wait for a frame.');
+                return;
+            }
+
             // Header
             doc.setFontSize(20);
-            doc.setTextColor(21, 94, 239); // Intel Blue
+            doc.setTextColor(21, 94, 239);
             doc.text('SENTINEL RECON ANALYSIS REPORT', 14, 22);
 
             doc.setFontSize(10);
             doc.setTextColor(100);
             doc.text(`Report Generated: ${new Date().toLocaleString()}`, 14, 30);
             doc.text(`Source: ${state.sourceMode === 'live' ? 'Live Stream' : 'Still Image'}`, 14, 35);
+            doc.text(`Target Query: ${d.query}`, 14, 40);
+            doc.text(`Total Detections: ${d.count}`, 14, 45);
+            doc.text(`Model Status: ${d.model_loaded ? 'ONLINE' : 'OFFLINE'}`, 14, 50);
 
-            // Summary Table
-            doc.autoTable({
-                startY: 40,
-                head: [['Parameter', 'Value']],
-                body: [
-                    ['Target Query', d.query],
-                    ['Total Detections', d.count],
-                    ['Inference Latency', `${d.latency_ms} ms`],
-                    ['Image Resolution', `${d.image.width} x ${d.image.height}`],
-                    ['Model Status', d.model_loaded ? 'ONLINE' : 'OFFLINE'],
-                ],
-                theme: 'grid',
-                headStyles: { fillColor: [21, 94, 239] },
-            });
-
-            // Detections Table
+            // Loop through detections
             if (d.boxes && d.boxes.length > 0) {
-                doc.setFontSize(14);
-                doc.setTextColor(0);
-                doc.text('Detailed Signatures', 14, doc.lastAutoTable.finalY + 15);
+                const tmpCanvas = document.createElement('canvas');
+                const tCtx = tmpCanvas.getContext('2d');
 
-                const rows = d.boxes.map((b, i) => [
-                    i + 1,
-                    d.query,
-                    `${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}`,
-                    (b.confidence * 100).toFixed(1) + '%'
-                ]);
+                d.boxes.forEach((b, i) => {
+                    doc.addPage();
+                    
+                    doc.setFontSize(16);
+                    doc.setTextColor(21, 94, 239);
+                    doc.text(`Detection #${i + 1}`, 14, 20);
 
-                doc.autoTable({
-                    startY: doc.lastAutoTable.finalY + 20,
-                    head: [['#', 'Class', 'Coordinates', 'Confidence']],
-                    body: rows,
-                    theme: 'striped',
-                    headStyles: { fillColor: [21, 94, 239] },
+                    doc.setFontSize(12);
+                    doc.setTextColor(0);
+                    doc.text(`Class: ${b.label || d.query}`, 14, 30);
+                    doc.text(`Confidence: ${(b.confidence * 100).toFixed(1)}%`, 14, 38);
+                    
+                    const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
+                    const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
+                    const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
+                    const estDist = Math.max(5, (100 - areaPct) * 1.8).toFixed(1);
+                    const threat = areaPct > 15 ? 'HIGH (CLOSE)' : 'MONITORED';
+
+                    doc.text(`Coordinates: [${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}] (normalized)`, 14, 46);
+                    doc.text(`Dimensions: ${pixelW} × ${pixelH} px`, 14, 54);
+                    doc.text(`Estimated Distance: ${estDist} m`, 14, 62);
+                    doc.text(`Threat Level: ${threat}`, 14, 70);
+
+                    if (pixelW > 0 && pixelH > 0) {
+                        tmpCanvas.width = pixelW;
+                        tmpCanvas.height = pixelH;
+                        const sx = (b.x1 / 1000) * img.naturalWidth;
+                        const sy = (b.y1 / 1000) * img.naturalHeight;
+                        tCtx.clearRect(0, 0, pixelW, pixelH);
+                        tCtx.drawImage(img, sx, sy, pixelW, pixelH, 0, 0, pixelW, pixelH);
+                        
+                        try {
+                            const dataUrl = tmpCanvas.toDataURL('image/jpeg', 0.85);
+                            let pdfW = 150;
+                            let pdfH = (pixelH / pixelW) * 150;
+                            if (pdfH > 150) {
+                                pdfH = 150;
+                                pdfW = (pixelW / pixelH) * 150;
+                            }
+                            doc.addImage(dataUrl, 'JPEG', 14, 80, pdfW, pdfH);
+                        } catch (e) {
+                            doc.text("Image crop could not be rendered", 14, 80);
+                        }
+                    }
                 });
             }
 
@@ -1325,6 +1455,13 @@ footer {
             a.download = 'ibvap_alerts.json'; a.click(); playChirp('click');
         }
 
+        function saveWebhook() {
+            const val = document.getElementById('settingsWebhook').value;
+            state.config.webhooks = val ? [val] : [];
+            sendConfig();
+            log('WEBHOOK DESTINATION UPDATED');
+        }
+
         // --- Live Stream WebSocket ---
         let ws = null;
         function connectWebSocket() {
@@ -1345,6 +1482,16 @@ footer {
                         drawGeofenceOverlay();
                     }
                     if (data.alerts && data.alerts.length > 0) {
+                        data.alerts.forEach(a => {
+                            if (a.severity === 'CRITICAL' && gisMap) {
+                                const lat = 32.520 + (Math.random() - 0.5) * 0.01;
+                                const lon = 74.872 + (Math.random() - 0.5) * 0.01;
+                                const m = L.circleMarker([lat, lon], {radius: 8, color: 'red', fillOpacity: 0.9}).addTo(gisMap)
+                                    .bindPopup(`<b style="color:red;">CRITICAL INCIDENT</b><br>${a.type}<br>${a.message}`)
+                                    .openPopup();
+                                setTimeout(() => { if(gisMap) gisMap.removeLayer(m); }, 15000);
+                            }
+                        });
                         state.alerts = [...data.alerts.map(a => ({...a, timestamp: a.timestamp || Date.now()/1000})), ...state.alerts].slice(0, 500);
                         updateAlertsTable();
                         playChirp('alert');
@@ -1391,11 +1538,12 @@ footer {
             state.cameras.forEach(c => {
                 const div = document.createElement('div');
                 div.style = 'display: flex; align-items: center; gap: 6px; font-size: 11px;';
+                const showControls = currentUserRole === 'admin' ? '' : 'display: none;';
                 div.innerHTML = `
                     <span class="indicator-dot" style="${!c.healthy ? 'background: var(--status-red); box-shadow: none;' : ''}"></span>
                     <button class="btn-chip" style="flex: 1; text-align: left;" onclick="selectCamera('${c.id}')">${c.name}</button>
-                    <button class="btn-secondary" style="width: auto; padding: 4px 8px;" onclick="editCamera('${c.id}')">E</button>
-                    <button class="btn-secondary" style="width: auto; padding: 4px 8px;" onclick="removeCamera('${c.id}')">X</button>
+                    <button class="btn-secondary" style="width: auto; padding: 4px 8px; ${showControls}" onclick="editCamera('${c.id}')">E</button>
+                    <button class="btn-secondary" style="width: auto; padding: 4px 8px; ${showControls}" onclick="removeCamera('${c.id}')">X</button>
                 `;
                 list.appendChild(div);
             });
@@ -1420,6 +1568,34 @@ footer {
             sendConfig();
             log(`CAMERA SWITCH // ${id}`);
             playChirp('click');
+        }
+
+        async function scanLocalCameras() {
+            const btn = document.getElementById('scanCamsBtn');
+            const res = document.getElementById('scanResults');
+            btn.disabled = true;
+            btn.textContent = 'Scanning...';
+            res.textContent = 'Probing local video devices (this may take a few seconds)...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/cameras/scan`);
+                const data = await response.json();
+                
+                if (data.available_cameras && data.available_cameras.length > 0) {
+                    res.innerHTML = data.available_cameras.map(c => 
+                        `<span style="margin-right: 10px; cursor: pointer; text-decoration: underline;" onclick="document.getElementById('camSource').value='${c.id}'; document.getElementById('camSourceType').value='webcam';">
+                            Index ${c.id} (${c.status})
+                        </span>`
+                    ).join('');
+                } else {
+                    res.textContent = 'No local webcams found.';
+                }
+            } catch (e) {
+                res.textContent = 'Scan failed.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Scan Local';
+            }
         }
 
         function editCamera(id) {
@@ -1474,9 +1650,25 @@ footer {
             }
         }
 
-        function updateAlertsTable() {
+        async function searchAlerts() {
+            const query = document.getElementById('alertSearchInput').value;
             const filter = document.getElementById('alertFilter').value;
-            const filtered = filter === 'ALL' ? state.alerts : state.alerts.filter(a => a.severity === filter);
+            let url = `${API_URL}/api/alerts?limit=100`;
+            if (query) url += `&query=${encodeURIComponent(query)}`;
+            if (filter !== 'ALL') url += `&severity=${filter}`;
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    state.alerts = data.alerts;
+                    updateAlertsTable(true); // true = skip filter logic since backend did it
+                }
+            } catch(e) { console.error("Forensic search failed", e); }
+        }
+
+        function updateAlertsTable(backendFiltered = false) {
+            const filter = document.getElementById('alertFilter').value;
+            const filtered = backendFiltered ? state.alerts : (filter === 'ALL' ? state.alerts : state.alerts.filter(a => a.severity === filter));
             const tbody = document.getElementById('alertTableBody');
             tbody.innerHTML = '';
             document.getElementById('alertCount').textContent = state.alerts.length;
@@ -1486,10 +1678,14 @@ footer {
             }
             filtered.slice(0, 100).forEach((a, i) => {
                 const tr = document.createElement('tr');
+                let mediaHtml = '';
+                if (a.video_clip) {
+                    mediaHtml = `<a href="${API_URL}/${a.video_clip}" target="_blank" style="color: var(--intel-blue); font-size: 10px; text-decoration: none;">[VIDEO EVIDENCE]</a>`;
+                }
                 tr.innerHTML = `
                     <td>${new Date((a.timestamp || Date.now()/1000)*1000).toLocaleTimeString()}</td>
                     <td><span class="tag-threat ${a.severity === 'CRITICAL' ? 'threat-high' : a.severity === 'WARNING' ? 'threat-med' : 'threat-low'}">${a.severity}</span></td>
-                    <td>${a.message || a.type}</td>
+                    <td>${a.message || a.type} ${mediaHtml}</td>
                     <td><button class="btn-secondary" style="width: auto; padding: 2px 7px;" onclick="dismissAlert(${i})">X</button></td>
                 `;
                 tbody.appendChild(tr);
@@ -1503,7 +1699,7 @@ footer {
         }
 
         function onLiveOverlayClick(e) {
-            if (!state.isDrawing) return;
+            if (!state.isDrawing && !state.isDrawingTripwire) return;
             const canvas = document.getElementById('geoCanvas');
             const rect = canvas.getBoundingClientRect();
             const img = document.getElementById('livePreview');
@@ -1517,8 +1713,19 @@ footer {
             const x = (e.clientX - rect.left - ox) / iw;
             const y = (e.clientY - rect.top - oy) / ih;
             if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-                state.config.geofence.push([x, y]);
-                document.getElementById('geofenceStatus').textContent = `Points: ${state.config.geofence.length} // DRAWING`;
+                if (state.isDrawing) {
+                    state.config.geofence.push([x, y]);
+                    document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} // DRAWING GEO`;
+                } else if (state.isDrawingTripwire) {
+                    state.currentTripwire = state.currentTripwire || [];
+                    state.currentTripwire.push([x, y]);
+                    if (state.currentTripwire.length === 2) {
+                        state.config.tripwires = state.config.tripwires || [];
+                        state.config.tripwires.push([...state.currentTripwire]);
+                        state.currentTripwire = [];
+                    }
+                    document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} // DRAWING TW`;
+                }
                 sendConfig();
                 playChirp('click');
                 drawGeofenceOverlay();
@@ -1531,31 +1738,64 @@ footer {
             canvas.width = rect.width; canvas.height = rect.height;
             const ctx = canvas.getContext('2d');
             const img = document.getElementById('livePreview');
-            if (!img || state.config.geofence.length === 0) return;
+            if (!img) return;
             const imageRect = img.getBoundingClientRect();
             const scale = Math.min(imageRect.width / img.naturalWidth, imageRect.height / img.naturalHeight);
             const iw = img.naturalWidth * scale;
             const ih = img.naturalHeight * scale;
             const ox = imageRect.left - rect.left + (imageRect.width - iw) / 2;
             const oy = imageRect.top - rect.top + (imageRect.height - ih) / 2;
-            ctx.strokeStyle = 'rgba(239,68,68,0.85)';
-            ctx.fillStyle = 'rgba(239,68,68,0.15)';
+
+            // Draw Geofence
+            if (state.config.geofence && state.config.geofence.length > 0) {
+                ctx.strokeStyle = 'rgba(239,68,68,0.85)';
+                ctx.fillStyle = 'rgba(239,68,68,0.15)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash(state.isDrawing ? [8, 4] : []);
+                ctx.beginPath();
+                state.config.geofence.forEach((p, i) => {
+                    const x = ox + p[0] * iw;
+                    const y = oy + p[1] * ih;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.setLineDash([]);
+                state.config.geofence.forEach(p => {
+                    const x = ox + p[0] * iw;
+                    const y = oy + p[1] * ih;
+                    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444'; ctx.fill();
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+                });
+            }
+
+            // Draw Tripwires
+            ctx.strokeStyle = 'rgba(255,234,0,0.85)';
             ctx.lineWidth = 2;
-            ctx.setLineDash(state.isDrawing ? [8, 4] : []);
-            ctx.beginPath();
-            state.config.geofence.forEach((p, i) => {
-                const x = ox + p[0] * iw;
-                const y = oy + p[1] * ih;
-                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            });
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.setLineDash([]);
-            state.config.geofence.forEach(p => {
-                const x = ox + p[0] * iw;
-                const y = oy + p[1] * ih;
-                ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
-                ctx.fillStyle = '#ef4444'; ctx.fill();
-                ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+            const allTripwires = [...(state.config.tripwires || [])];
+            if (state.currentTripwire && state.currentTripwire.length === 1) {
+                allTripwires.push(state.currentTripwire);
+            }
+            allTripwires.forEach(tw => {
+                if (tw.length > 0) {
+                    ctx.beginPath();
+                    const x0 = ox + tw[0][0] * iw;
+                    const y0 = oy + tw[0][1] * ih;
+                    ctx.moveTo(x0, y0);
+                    if (tw.length === 2) {
+                        const x1 = ox + tw[1][0] * iw;
+                        const y1 = oy + tw[1][1] * ih;
+                        ctx.lineTo(x1, y1);
+                    }
+                    ctx.stroke();
+                    tw.forEach(p => {
+                        const x = ox + p[0] * iw;
+                        const y = oy + p[1] * ih;
+                        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffea00'; ctx.fill();
+                        ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
+                    });
+                }
             });
         }
 
@@ -1581,9 +1821,30 @@ footer {
             // No longer needed as livePreview is in the static HTML
         }
 
+        let gisMap = null;
+        function initGIS() {
+            // Using a dark theme tile layer for the surveillance center vibe
+            gisMap = L.map('gisMap').setView([28.6139, 77.2090], 5);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(gisMap);
+
+            // Add mock border posts for SIH demo
+            const bops = [
+                { loc: [32.520, 74.872], name: 'BOP Alpha (J&K Sector)' },
+                { loc: [27.705, 85.320], name: 'BOP Beta (Nepal Border)' },
+                { loc: [26.200, 92.937], name: 'BOP Gamma (Assam Sector)' }
+            ];
+            bops.forEach(b => {
+                L.circleMarker(b.loc, { radius: 6, color: '#3b82f6', fillOpacity: 0.8 }).addTo(gisMap)
+                    .bindPopup(`<b>${b.name}</b><br>Status: Secure`);
+            });
+        }
+
         window.onload = () => {
             setupLiveImage();
             init();
+            setTimeout(initGIS, 500); // init map after UI settles
 
             // Pan/Zoom support for images
             const host = document.getElementById('canvasHost');

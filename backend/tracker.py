@@ -26,9 +26,22 @@ class Track:
     last_update: float = 0
     velocity: np.ndarray = field(default_factory=lambda: np.zeros(4))
     kalman: Optional['KalmanFilter'] = None
+    history: List[np.ndarray] = field(default_factory=list)  # Centroid history
+    is_loitering: bool = False
+    is_erratic: bool = False
 
     def __post_init__(self):
         self.kalman = KalmanFilter(self.bbox)
+        cx = (self.bbox[0] + self.bbox[2]) / 2.0
+        cy = (self.bbox[1] + self.bbox[3]) / 2.0
+        self.history.append(np.array([cx, cy]))
+        
+    def add_history(self, bbox):
+        cx = (bbox[0] + bbox[2]) / 2.0
+        cy = (bbox[1] + bbox[3]) / 2.0
+        self.history.append(np.array([cx, cy]))
+        if len(self.history) > 300:  # Keep max 10 seconds at 30fps
+            self.history.pop(0)
 
 
 @dataclass
@@ -203,6 +216,28 @@ class ObjectTracker:
             track.hits += 1
             track.hit_streak += 1
             track.last_update = self.frame_count
+            track.add_history(det_boxes[det_idx])
+            
+            # Anomaly checks
+            if len(track.history) > 150: # approx 5 seconds
+                # Loitering: If max displacement over last 150 frames is very small
+                history_array = np.array(track.history[-150:])
+                max_disp = np.max(np.linalg.norm(history_array - history_array[0], axis=1))
+                track.is_loitering = bool(max_disp < 0.05) # assuming normalized coordinates or small pixel movement depending on how detections are passed. Wait, det_boxes are pixel coords. 0.05 px is too small. Let's use 50 px.
+                track.is_loitering = bool(max_disp < 50.0)
+                
+                # Erratic: check direction changes
+                diffs = np.diff(history_array, axis=0)
+                speeds = np.linalg.norm(diffs, axis=1)
+                # Filter out stationary moments for angle calc
+                moving = diffs[speeds > 1.0]
+                if len(moving) > 10:
+                    angles = np.arctan2(moving[:,1], moving[:,0])
+                    angle_diffs = np.abs(np.diff(angles))
+                    angle_diffs = np.where(angle_diffs > np.pi, 2*np.pi - angle_diffs, angle_diffs)
+                    # If sum of angle changes is very high
+                    track.is_erratic = bool(np.sum(angle_diffs) > 20.0)
+
 
         # Age unmatched tracks
         for track_idx in unmatched_tracks:
@@ -297,25 +332,27 @@ class ObjectTracker:
                     "label": track.label,
                     "confidence": float(track.confidence),
                     "age": track.age,
-                    "hits": track.hits
+                    "hits": track.hits,
+                    "is_loitering": track.is_loitering,
+                    "is_erratic": track.is_erratic,
+                    "history": [[int(x), int(y)] for x, y in track.history]
                 })
         return results
 
     def get_all_tracks(self) -> List[Dict]:
-        """Get all tracks including unconfirmed."""
-        results = []
-        for track in self.tracks.values():
-            x1, y1, x2, y2 = track.bbox.astype(int)
-            results.append({
-                "id": track.id,
-                "bbox": [int(x1), int(y1), int(x2), int(y2)],
-                "label": track.label,
-                "confidence": float(track.confidence),
-                "age": track.age,
-                "hits": track.hits,
-                "confirmed": track.hits >= self.min_hits
-            })
-        return results
+        """Return all active tracks in dictionary format."""
+        return [
+            {
+                "id": t.id,
+                "bbox": [int(x) for x in t.bbox],
+                "label": t.label,
+                "confidence": float(t.confidence),
+                "is_loitering": t.is_loitering,
+                "is_erratic": t.is_erratic,
+                "history": [[int(x), int(y)] for x, y in t.history]
+            }
+            for t in self.tracks.values()
+        ]
 
     def reset(self):
         """Reset tracker state."""

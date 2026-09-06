@@ -1,0 +1,1883 @@
+/* SENTINEL-3B theme ported from LocateAnything-3B/frontend.html - kept as canonical theme */
+/* ============================================================
+   PROFESSIONAL SURVEILLANCE COMMAND CENTER
+   Enterprise / Security Operations UI
+   ============================================================ */
+
+:root {
+    /* --------------------------------------------------------
+       CORE SURFACE SYSTEM
+       -------------------------------------------------------- */
+    --bg-canvas: #eef2f6;
+    --bg-canvas-soft: #f5f7fa;
+
+    --bg-panel: #ffffff;
+    --bg-panel-header: #f7f9fb;
+    --bg-elevated: #ffffff;
+    --bg-input: #f9fafb;
+
+    /* --------------------------------------------------------
+       BORDERS / DIVIDERS
+       -------------------------------------------------------- */
+    --border: #d8e0e8;
+    --border-light: #c6d0db;
+    --border-focus: #7aa2d6;
+
+    /* --------------------------------------------------------
+       PRIMARY OPERATIONAL BLUE
+       -------------------------------------------------------- */
+    --intel-blue: #155eef;
+    --intel-blue-hover: #004eea;
+    --intel-blue-soft: #eaf2ff;
+    --intel-blue-border: #b9d2ff;
+
+    /* --------------------------------------------------------
+       OPERATIONAL STATUS COLORS
+       -------------------------------------------------------- */
+    --status-green: #087f5b;
+    --status-green-soft: #e8f7f1;
+
+    --status-amber: #b54708;
+    --status-amber-soft: #fff4e5;
+
+    --status-red: #c62828;
+    --status-red-soft: #fff0f0;
+
+    --status-cyan: #0369a1;
+    --status-cyan-soft: #e9f6ff;
+
+    /* --------------------------------------------------------
+       TEXT HIERARCHY
+       -------------------------------------------------------- */
+    --text-white: #172033;
+    --text-primary: #172033;
+    --text-secondary: #536174;
+    --text-muted: #7a8797;
+    --text-dim: #9aa6b5;
+
+    --text-on-blue: #ffffff;
+
+    /* --------------------------------------------------------
+       TYPOGRAPHY
+       -------------------------------------------------------- */
+    --font-ui:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+    --font-mono:
+        "JetBrains Mono",
+        "SFMono-Regular",
+        Consolas,
+        "Liberation Mono",
+        monospace;
+
+    /* --------------------------------------------------------
+       DIMENSIONS
+       -------------------------------------------------------- */
+    --top-bar-height: 58px;
+    --footer-height: 30px;
+
+    --panel-radius: 7px;
+    --control-radius: 5px;
+
+    /* --------------------------------------------------------
+       SHADOW SYSTEM
+       -------------------------------------------------------- */
+    --shadow-xs:
+        0 1px 2px rgba(16, 24, 40, 0.04);
+
+    --shadow-sm:
+        0 2px 6px rgba(16, 24, 40, 0.06);
+
+    --shadow-md:
+        0 5px 16px rgba(16, 24, 40, 0.08);
+
+    /* --------------------------------------------------------
+       CAMERA VIEWPORT
+       -------------------------------------------------------- */
+    --viewport-bg: #101820;
+    --viewport-border: #cbd5df;
+}
+
+
+/* ============================================================
+   GLOBAL RESET
+   ============================================================ */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    width: 100vw;
+    height: 100vh;
+
+    overflow: hidden;
+
+    background:
+        linear-gradient(
+            135deg,
+            #f4f7fa 0%,
+            #edf2f6 50%,
+            #f7f9fb 100%
+        );
+
+    color: var(--text-primary);
+
+    font-family: var(--font-ui);
+    font-size: 13px;
+
+    display: flex;
+    flex-direction: column;
+
+    user-select: none;
+
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+
+/* ============================================================
+   SCROLLBARS
+   ============================================================ */
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #b8c3cf transparent;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #b8c3cf;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #98a6b5;
+}
+
+
+/* ============================================================
+   TOP OPERATIONAL HEADER
+   ============================================================ */
+
+header {
+    height: var(--top-bar-height);
+    min-height: var(--top-bar-height);
+
+    background: rgba(255, 255, 255, 0.96);
+
+    border-bottom: 1px solid var(--border);
+
+    box-shadow:
+        0 1px 4px rgba(16, 24, 40, 0.05);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 0 18px;
+
+    position: relative;
+    z-index: 50;
+}
+
+
+/* ------------------------------------------------------------
+   BRAND
+   ------------------------------------------------------------ */
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-badge {
+    background: var(--intel-blue-soft);
+
+    border: 1px solid var(--intel-blue-border);
+
+    color: var(--intel-blue);
+
+    font-family: var(--font-mono);
+
+    font-size: 10px;
+    font-weight: 700;
+
+    padding: 4px 7px;
+
+    border-radius: 4px;
+
+    letter-spacing: 0.07em;
+
+    box-shadow:
+        0 1px 2px rgba(21, 94, 239, 0.08);
+}
+
+.brand-title {
+    font-size: 15px;
+    font-weight: 700;
+
+    letter-spacing: -0.015em;
+
+    color: #182230;
+
+    white-space: nowrap;
+}
+
+
+/* ------------------------------------------------------------
+   HEADER META
+   ------------------------------------------------------------ */
+
+.header-meta {
+    display: flex;
+    align-items: center;
+
+    gap: 22px;
+
+    font-family: var(--font-mono);
+
+    font-size: 10px;
+
+    color: var(--text-secondary);
+}
+
+.meta-tag {
+    display: flex;
+    align-items: center;
+
+    gap: 7px;
+
+    white-space: nowrap;
+}
+
+.indicator-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+
+    background: var(--status-green);
+
+    box-shadow:
+        0 0 0 3px rgba(8, 127, 91, 0.10);
+}
+
+
+/* ============================================================
+   MASTER WORKSPACE
+   ============================================================ */
+
+.workspace-grid {
+    display: grid;
+
+    grid-template-columns:
+        350px
+        minmax(420px, 1fr)
+        370px;
+
+    flex: 1;
+
+    height:
+        calc(
+            100vh -
+            var(--top-bar-height) -
+            var(--footer-height)
+        );
+
+    min-height: 0;
+
+    position: relative;
+
+    background: #eef2f6;
+}
+
+
+/* ============================================================
+   SIDEBARS
+   ============================================================ */
+
+.sidebar {
+    background: var(--bg-panel);
+
+    display: flex;
+    flex-direction: column;
+
+    border-right: 1px solid var(--border);
+
+    overflow-y: auto;
+
+    position: relative;
+
+    min-width: 0;
+}
+
+.sidebar.right {
+    border-right: none;
+
+    border-left: 1px solid var(--border);
+}
+
+
+/* ============================================================
+   PANEL BLOCKS
+   ============================================================ */
+
+.panel-block {
+    border-bottom: 1px solid var(--border);
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--bg-panel);
+}
+
+.panel-block:last-child {
+    border-bottom: none;
+}
+
+
+/* ------------------------------------------------------------
+   PANEL HEADER
+   ------------------------------------------------------------ */
+
+.panel-title {
+    background:
+        linear-gradient(
+            180deg,
+            #fafbfd 0%,
+            #f3f6f9 100%
+        );
+
+    padding: 9px 14px;
+
+    min-height: 34px;
+
+    font-size: 10px;
+
+    font-weight: 700;
+
+    color: #5c6978;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    border-bottom: 1px solid var(--border);
+
+    letter-spacing: 0.065em;
+
+    text-transform: uppercase;
+}
+
+.panel-title::before {
+    content: "";
+
+    width: 3px;
+    height: 13px;
+
+    background: var(--intel-blue);
+
+    border-radius: 2px;
+
+    margin-right: 7px;
+}
+
+.panel-title > *:first-child {
+    margin-right: auto;
+}
+
+
+/* ------------------------------------------------------------
+   PANEL BODY
+   ------------------------------------------------------------ */
+
+.panel-body {
+    padding: 14px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 13px;
+
+    background: #ffffff;
+}
+
+
+/* ============================================================
+   FORM CONTROLS
+   ============================================================ */
+
+.field {
+    display: flex;
+    flex-direction: column;
+
+    gap: 6px;
+}
+
+.field label {
+    font-size: 10px;
+
+    font-weight: 650;
+
+    color: #647184;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    letter-spacing: 0.01em;
+}
+
+.field-mono-val {
+    font-family: var(--font-mono);
+
+    color: #1d2939;
+
+    font-size: 10px;
+
+    font-weight: 600;
+}
+
+
+/* ============================================================
+   INPUTS / SELECTS
+   ============================================================ */
+
+.input-text,
+select {
+    width: 100%;
+
+    background: var(--bg-input);
+
+    border: 1px solid #ccd5df;
+
+    color: var(--text-primary);
+
+    padding: 8px 10px;
+
+    border-radius: var(--control-radius);
+
+    font-size: 12px;
+
+    font-family: var(--font-ui);
+
+    outline: none;
+
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease;
+}
+
+.input-text:hover,
+select:hover {
+    border-color: #b6c2cf;
+
+    background: #ffffff;
+}
+
+.input-text:focus,
+select:focus {
+    border-color: var(--intel-blue);
+
+    background: #ffffff;
+
+    box-shadow:
+        0 0 0 3px rgba(21, 94, 239, 0.10);
+}
+
+select {
+    cursor: pointer;
+}
+
+
+/* ============================================================
+   FILE UPLOAD BOX
+   ============================================================ */
+
+.file-box {
+    border: 1px dashed #b8c5d2;
+
+    border-radius: 7px;
+
+    padding: 18px 12px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #fafbfd,
+            #f5f8fa
+        );
+
+    text-align: center;
+
+    cursor: pointer;
+
+    position: relative;
+
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.file-box:hover {
+    border-color: var(--intel-blue);
+
+    background:
+        linear-gradient(
+            180deg,
+            #f4f8ff,
+            #edf4ff
+        );
+
+    box-shadow:
+        0 3px 10px rgba(21, 94, 239, 0.08);
+
+    transform: translateY(-1px);
+}
+
+.file-box input {
+    position: absolute;
+
+    inset: 0;
+
+    opacity: 0;
+
+    cursor: pointer;
+}
+
+.file-box-title {
+    font-size: 12px;
+
+    font-weight: 650;
+
+    color: #263446;
+}
+
+.file-box-sub {
+    font-size: 10px;
+
+    color: #8491a1;
+
+    margin-top: 3px;
+}
+
+
+/* ============================================================
+   PRESET CHIPS
+   ============================================================ */
+
+.presets-row {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 6px;
+}
+
+.btn-chip {
+    background: #f6f8fa;
+
+    border: 1px solid #d4dce5;
+
+    color: #647184;
+
+    font-size: 10px;
+
+    font-weight: 600;
+
+    padding: 7px 4px;
+
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    text-align: center;
+
+    font-family: var(--font-mono);
+
+    transition:
+        background 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.btn-chip:hover {
+    color: var(--intel-blue);
+
+    border-color: #a9c4ed;
+
+    background: #edf4ff;
+
+    transform: translateY(-1px);
+}
+
+.btn-chip:active {
+    transform: translateY(0);
+}
+
+
+/* ============================================================
+   RANGE SLIDERS
+   ============================================================ */
+
+input[type="range"] {
+    -webkit-appearance: none;
+
+    appearance: none;
+
+    width: 100%;
+
+    height: 5px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #dbe3eb,
+            #cbd5df
+        );
+
+    border-radius: 10px;
+
+    outline: none;
+
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+
+    width: 13px;
+    height: 13px;
+
+    background: #ffffff;
+
+    border: 3px solid var(--intel-blue);
+
+    border-radius: 50%;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 1px 3px rgba(16, 24, 40, 0.18);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+
+    background: #ffffff;
+
+    border: 3px solid var(--intel-blue);
+
+    border-radius: 50%;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 1px 3px rgba(16, 24, 40, 0.18);
+}
+
+
+/* ============================================================
+   PRIMARY ACTION BUTTON
+   ============================================================ */
+
+.btn-primary {
+    width: 100%;
+
+    background:
+        linear-gradient(
+            180deg,
+            #1d6df2,
+            #155eef
+        );
+
+    color: var(--text-on-blue);
+
+    border: 1px solid #0d4fd5;
+
+    padding: 10px;
+
+    border-radius: 5px;
+
+    font-weight: 650;
+
+    font-size: 12px;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    box-shadow:
+        0 2px 4px rgba(21, 94, 239, 0.18);
+
+    transition:
+        background 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background:
+        linear-gradient(
+            180deg,
+            #286ff0,
+            #0f56df
+        );
+
+    box-shadow:
+        0 4px 9px rgba(21, 94, 239, 0.22);
+
+    transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+
+    box-shadow:
+        0 1px 3px rgba(21, 94, 239, 0.15);
+}
+
+.btn-primary:disabled {
+    background: #e6ebf0;
+
+    border-color: #d3dbe4;
+
+    color: #9aa6b5;
+
+    cursor: not-allowed;
+
+    box-shadow: none;
+}
+
+
+/* ============================================================
+   SECONDARY BUTTON GROUP
+   ============================================================ */
+
+.btn-group {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 6px;
+}
+
+.btn-secondary {
+    background: #f8fafc;
+
+    border: 1px solid #d2dbe4;
+
+    color: #5c6978;
+
+    font-size: 10px;
+
+    font-weight: 600;
+
+    padding: 7px;
+
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    font-family: var(--font-mono);
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.btn-secondary:hover {
+    color: var(--intel-blue);
+
+    border-color: #a9c4ed;
+
+    background: #eef4ff;
+}
+
+.btn-secondary:active {
+    background: #e5efff;
+}
+
+
+/* ============================================================
+   CENTER CAMERA VIEWPORT
+   ============================================================ */
+
+.viewport-container {
+    background:
+        radial-gradient(
+            circle at center,
+            #24313d 0%,
+            #17222c 45%,
+            #101820 100%
+        );
+
+    position: relative;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    width: 100%;
+    height: 100%;
+
+    border-left: 1px solid #d5dde5;
+    border-right: 1px solid #d5dde5;
+
+    box-shadow:
+        inset 0 0 80px rgba(0, 0, 0, 0.18);
+}
+
+
+/* ------------------------------------------------------------
+   SUBTLE CAMERA GRID
+   ------------------------------------------------------------ */
+
+.viewport-container::before {
+    content: "";
+
+    position: absolute;
+
+    inset: 0;
+
+    pointer-events: none;
+
+    opacity: 0.12;
+
+    background-image:
+        linear-gradient(
+            rgba(255,255,255,0.07) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(255,255,255,0.07) 1px,
+            transparent 1px
+        );
+
+    background-size: 40px 40px;
+}
+
+
+/* ------------------------------------------------------------
+   CAMERA HOST
+   ------------------------------------------------------------ */
+
+.viewport-canvas-host {
+    position: relative;
+
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    cursor: crosshair;
+
+    z-index: 1;
+}
+
+canvas {
+    display: block;
+
+    max-width: 100%;
+    max-height: 100%;
+
+    object-fit: contain;
+
+    image-rendering: auto;
+
+    box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+
+/* ============================================================
+   OPTICAL FILTERS
+   ============================================================ */
+
+.filter-standard {
+    filter: none;
+}
+
+.filter-flir {
+    filter:
+        invert(1)
+        contrast(2)
+        grayscale(1);
+}
+
+.filter-flir-white {
+    filter:
+        contrast(2.2)
+        grayscale(1)
+        brightness(0.9);
+}
+
+.filter-ironbow {
+    filter:
+        contrast(2)
+        saturate(3.5)
+        hue-rotate(295deg)
+        brightness(1.1);
+}
+
+.filter-nvg {
+    filter:
+        brightness(1.2)
+        contrast(1.4)
+        hue-rotate(80deg)
+        saturate(2.5);
+}
+
+.filter-fusion {
+    filter:
+        contrast(2.4)
+        invert(0.2)
+        saturate(1.8);
+}
+
+
+/* ============================================================
+   PROFESSIONAL VIEWPORT HUD
+   ============================================================ */
+
+.viewport-hud {
+    position: absolute;
+
+    inset: 12px;
+
+    pointer-events: none;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: space-between;
+
+    z-index: 10;
+}
+
+
+/* ------------------------------------------------------------
+   HUD BARS
+   ------------------------------------------------------------ */
+
+.hud-top-bar,
+.hud-bottom-bar {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    font-family: var(--font-mono);
+
+    font-size: 10px;
+
+    color: rgba(255,255,255,0.70);
+}
+
+.hud-top-bar {
+    align-items: flex-start;
+}
+
+.hud-bottom-bar {
+    align-items: flex-end;
+}
+
+
+/* ------------------------------------------------------------
+   HUD PILLS
+   ------------------------------------------------------------ */
+
+.hud-pill {
+    background:
+        rgba(13, 21, 29, 0.78);
+
+    backdrop-filter:
+        blur(7px);
+
+    -webkit-backdrop-filter:
+        blur(7px);
+
+    border:
+        1px solid rgba(255,255,255,0.12);
+
+    padding: 5px 8px;
+
+    border-radius: 4px;
+
+    color:
+        rgba(255,255,255,0.68);
+
+    box-shadow:
+        0 2px 8px rgba(0,0,0,0.18);
+}
+
+.hud-pill b {
+    color: #ffffff;
+
+    font-weight: 600;
+}
+
+
+/* ============================================================
+   VIEWPORT CROSSHAIR
+   ============================================================ */
+
+.viewport-canvas-host::before,
+.viewport-canvas-host::after {
+    content: "";
+
+    position: absolute;
+
+    pointer-events: none;
+
+    z-index: 5;
+
+    opacity: 0.16;
+}
+
+.viewport-canvas-host::before {
+    width: 100%;
+    height: 1px;
+
+    left: 0;
+    top: 50%;
+
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            #ffffff 45%,
+            #ffffff 55%,
+            transparent
+        );
+}
+
+.viewport-canvas-host::after {
+    height: 100%;
+    width: 1px;
+
+    left: 50%;
+    top: 0;
+
+    background:
+        linear-gradient(
+            180deg,
+            transparent,
+            #ffffff 45%,
+            #ffffff 55%,
+            transparent
+        );
+}
+
+
+/* ============================================================
+   FLOATING VIEWPORT TOOLS
+   ============================================================ */
+
+.viewport-tools {
+    position: absolute;
+
+    bottom: 16px;
+    right: 16px;
+
+    display: flex;
+
+    gap: 5px;
+
+    z-index: 20;
+}
+
+.tool-btn {
+    background:
+        rgba(16, 24, 32, 0.86);
+
+    backdrop-filter:
+        blur(6px);
+
+    border:
+        1px solid rgba(255,255,255,0.14);
+
+    color: #ffffff;
+
+    width: 30px;
+    height: 30px;
+
+    display: grid;
+
+    place-items: center;
+
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    font-family: var(--font-mono);
+
+    font-size: 12px;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.22);
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.tool-btn:hover {
+    background:
+        rgba(34, 47, 59, 0.95);
+
+    border-color:
+        rgba(255,255,255,0.25);
+
+    transform: translateY(-1px);
+}
+
+.tool-btn:active {
+    transform: translateY(0);
+}
+
+
+/* ============================================================
+   RIGHT PANEL / TARGET INSPECTOR
+   ============================================================ */
+
+.target-crop-box {
+    background:
+        linear-gradient(
+            145deg,
+            #111a22,
+            #18242e
+        );
+
+    border:
+        1px solid #cad4de;
+
+    height: 150px;
+
+    border-radius: 5px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    position: relative;
+
+    box-shadow:
+        inset 0 0 30px rgba(0,0,0,0.20);
+}
+
+.target-crop-box::after {
+    content: "";
+
+    position: absolute;
+
+    inset: 8px;
+
+    border:
+        1px solid rgba(255,255,255,0.08);
+
+    pointer-events: none;
+}
+
+.target-crop-box canvas {
+    max-width: 100%;
+    max-height: 100%;
+
+    object-fit: contain;
+}
+
+.crop-placeholder {
+    font-size: 10px;
+
+    color: #8492a1;
+
+    text-align: center;
+
+    font-family: var(--font-mono);
+
+    letter-spacing: 0.03em;
+}
+
+
+/* ============================================================
+   METRIC CARDS
+   ============================================================ */
+
+.metrics-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, 1fr);
+
+    gap: 7px;
+}
+
+.metric-card {
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff,
+            #f7f9fb
+        );
+
+    border:
+        1px solid #d8e0e8;
+
+    padding: 9px 10px;
+
+    border-radius: 5px;
+
+    box-shadow:
+        var(--shadow-xs);
+
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.metric-card:hover {
+    border-color: #bdc9d6;
+
+    box-shadow:
+        var(--shadow-sm);
+}
+
+.metric-label {
+    font-size: 9px;
+
+    color: #7a8797;
+
+    font-weight: 600;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.04em;
+}
+
+.metric-value {
+    font-family: var(--font-mono);
+
+    font-size: 12px;
+
+    font-weight: 650;
+
+    color: #1d2939;
+
+    margin-top: 3px;
+}
+
+
+/* ============================================================
+   MANIFEST TABLE
+   ============================================================ */
+
+.table-wrap {
+    max-height: 240px;
+
+    overflow-y: auto;
+
+    border:
+        1px solid #d5dee7;
+
+    border-radius: 5px;
+
+    background: #ffffff;
+
+    box-shadow:
+        var(--shadow-xs);
+}
+
+table.manifest-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    font-size: 10px;
+
+    font-family: var(--font-mono);
+
+    text-align: left;
+}
+
+table.manifest-table th {
+    background:
+        linear-gradient(
+            180deg,
+            #f8fafc,
+            #eef2f6
+        );
+
+    color: #687588;
+
+    padding: 7px 8px;
+
+    font-weight: 650;
+
+    border-bottom:
+        1px solid #d5dee7;
+
+    position: sticky;
+
+    top: 0;
+
+    z-index: 2;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.035em;
+}
+
+table.manifest-table td {
+    padding: 8px;
+
+    border-bottom:
+        1px solid #edf0f3;
+
+    color: #667487;
+
+    background: #ffffff;
+
+    transition:
+        background 0.12s ease,
+        color 0.12s ease;
+}
+
+table.manifest-table tr:last-child td {
+    border-bottom: none;
+}
+
+table.manifest-table tr:hover td {
+    background: #f3f7fc;
+
+    color: #263446;
+
+    cursor: pointer;
+}
+
+table.manifest-table tr.active-row td {
+    background:
+        linear-gradient(
+            90deg,
+            #eaf2ff,
+            #f3f7ff
+        );
+
+    color: #155eef;
+
+    border-bottom-color: #d5e3f8;
+}
+
+
+/* ============================================================
+   THREAT TAGS
+   ============================================================ */
+
+.tag-threat {
+    padding: 3px 6px;
+
+    border-radius: 4px;
+
+    font-size: 9px;
+
+    font-weight: 700;
+
+    letter-spacing: 0.02em;
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+}
+
+.threat-high {
+    background:
+        var(--status-red-soft);
+
+    color:
+        var(--status-red);
+
+    border:
+        1px solid #f1b7b7;
+}
+
+.threat-med {
+    background:
+        var(--status-amber-soft);
+
+    color:
+        var(--status-amber);
+
+    border:
+        1px solid #f0c69e;
+}
+
+.threat-low {
+    background:
+        var(--status-green-soft);
+
+    color:
+        var(--status-green);
+
+    border:
+        1px solid #b9e3d4;
+}
+
+
+/* ============================================================
+   STATUS INDICATORS
+   ============================================================ */
+
+.status-online {
+    color: var(--status-green);
+}
+
+.status-warning {
+    color: var(--status-amber);
+}
+
+.status-danger {
+    color: var(--status-red);
+}
+
+.status-info {
+    color: var(--status-cyan);
+}
+
+
+/* ============================================================
+   BOTTOM STATUS FOOTER
+   ============================================================ */
+
+footer {
+    height: var(--footer-height);
+
+    min-height: var(--footer-height);
+
+    background:
+        #ffffff;
+
+    border-top:
+        1px solid var(--border);
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    padding: 0 16px;
+
+    font-family: var(--font-mono);
+
+    font-size: 10px;
+
+    color: #7a8797;
+
+    box-shadow:
+        0 -1px 3px rgba(16,24,40,0.03);
+
+    z-index: 40;
+}
+
+.footer-log {
+    color: #5f6c7c;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+    white-space: nowrap;
+
+    max-width: 60%;
+}
+
+
+/* ============================================================
+   SMALL OPERATIONAL BADGES
+   ============================================================ */
+
+.badge {
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 5px;
+
+    padding: 3px 7px;
+
+    border-radius: 4px;
+
+    font-family: var(--font-mono);
+
+    font-size: 9px;
+
+    font-weight: 650;
+
+    border: 1px solid transparent;
+}
+
+.badge-blue {
+    background: #edf4ff;
+    color: #155eef;
+    border-color: #c6d9fb;
+}
+
+.badge-green {
+    background: #eaf8f2;
+    color: #087f5b;
+    border-color: #bde5d6;
+}
+
+.badge-amber {
+    background: #fff5e8;
+    color: #b54708;
+    border-color: #f2d0a9;
+}
+
+.badge-red {
+    background: #fff0f0;
+    color: #c62828;
+    border-color: #efbcbc;
+}
+
+
+/* ============================================================
+   PROFESSIONAL FOCUS STATES
+   ============================================================ */
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: none;
+
+    box-shadow:
+        0 0 0 3px rgba(21, 94, 239, 0.13);
+}
+
+
+/* ============================================================
+   DISABLED STATES
+   ============================================================ */
+
+button:disabled,
+input:disabled,
+select:disabled {
+    opacity: 0.6;
+
+    cursor: not-allowed;
+}
+
+
+/* ============================================================
+   RESPONSIVE — LARGE DESKTOP
+   ============================================================ */
+
+@media (max-width: 1400px) {
+
+    .workspace-grid {
+        grid-template-columns:
+            320px
+            minmax(380px, 1fr)
+            340px;
+    }
+
+    .header-meta {
+        gap: 14px;
+    }
+}
+
+
+/* ============================================================
+   RESPONSIVE — TABLET / SMALL DESKTOP
+   ============================================================ */
+
+@media (max-width: 1200px) {
+
+    .workspace-grid {
+        grid-template-columns:
+            310px
+            minmax(360px, 1fr)
+            320px;
+    }
+
+    .panel-body {
+        padding: 12px;
+    }
+
+    .header-meta {
+        gap: 10px;
+    }
+}
+
+
+/* ============================================================
+   RESPONSIVE — TABLET
+   ============================================================ */
+
+@media (max-width: 992px) {
+
+    .workspace-grid {
+        grid-template-columns:
+            310px
+            minmax(0, 1fr);
+    }
+
+    .sidebar.right {
+        display: none;
+    }
+
+    .brand-title {
+        font-size: 14px;
+    }
+
+    .header-meta {
+        font-size: 9px;
+    }
+}
+
+
+/* ============================================================
+   RESPONSIVE — MOBILE
+   ============================================================ */
+
+@media (max-width: 768px) {
+
+    html,
+    body {
+        width: 100%;
+        min-height: 100%;
+    }
+
+    body {
+        overflow-y: auto;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    header {
+        height: 54px;
+        min-height: 54px;
+
+        padding: 0 12px;
+    }
+
+    .header-meta {
+        display: none;
+    }
+
+    .workspace-grid {
+        display: flex;
+
+        flex-direction: column;
+
+        height: auto;
+
+        min-height: calc(100vh - 54px);
+    }
+
+    .viewport-container {
+        order: -1;
+
+        width: 100%;
+
+        height: 52vh;
+
+        min-height: 300px;
+
+        border-left: none;
+        border-right: none;
+
+        border-bottom:
+            1px solid var(--border);
+    }
+
+    .sidebar {
+        width: 100%;
+
+        border-right: none;
+
+        border-bottom:
+            1px solid var(--border);
+
+        overflow: visible;
+    }
+
+    .sidebar.right {
+        display: flex;
+
+        border-left: none;
+    }
+
+    .panel-body {
+        padding: 13px;
+    }
+
+    .viewport-tools {
+        bottom: 12px;
+        right: 12px;
+    }
+
+    footer {
+        height: 30px;
+
+        position: relative;
+
+        padding: 0 10px;
+    }
+
+    .footer-log {
+        max-width: 75%;
+    }
+}
+
+
+/* ============================================================
+   RESPONSIVE — VERY SMALL PHONES
+   ============================================================ */
+
+@media (max-width: 480px) {
+
+    body {
+        font-size: 12px;
+    }
+
+    .brand-badge {
+        display: none;
+    }
+
+    .brand-title {
+        font-size: 13px;
+    }
+
+    .viewport-container {
+        height: 45vh;
+
+        min-height: 260px;
+    }
+
+    .viewport-hud {
+        inset: 8px;
+    }
+
+    .hud-pill {
+        padding: 4px 6px;
+
+        font-size: 9px;
+    }
+
+    .metrics-grid {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+    .btn-group {
+        grid-template-columns:
+            repeat(3, 1fr);
+    }
+
+    .presets-row {
+        grid-template-columns:
+            repeat(3, 1fr);
+    }
+}
+
+
+/* ============================================================
+   REDUCED MOTION ACCESSIBILITY
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+
+        transition-duration: 0.01ms !important;
+
+        animation-duration: 0.01ms !important;
+
+        animation-iteration-count: 1 !important;
+    }
+}
+
+
+/* ============================================================
+   PRINT SAFETY
+   ============================================================ */
+
+@media print {
+
+    body {
+        background: #ffffff;
+
+        color: #000000;
+
+        overflow: visible;
+    }
+
+    .viewport-tools,
+    footer {
+        display: none;
+    }
+
+    .workspace-grid {
+        display: block;
+
+        height: auto;
+    }
+
+    .viewport-container {
+        height: auto;
+
+        min-height: 400px;
+    }
+}

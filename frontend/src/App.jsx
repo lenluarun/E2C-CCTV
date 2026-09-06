@@ -1,787 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
-// ============================================================================
-// UTILITY COMPONENTS
-// ============================================================================
+/* ============================================================================
+   IBVAP integrated frontend — SENTINEL-3B theme (LocateAnything-3B/frontend.html)
+   + live-stream ops (WebSocket /ws/stream, cameras, geofence, alerts, stats)
+   + still-image recon (POST /api/detect, canvas boxes, manifest, crop inspector)
+   ============================================================================ */
 
 const cn = (...classes) => classes.filter(Boolean).join(' ');
-
-function Tooltip({ children, content, position = 'top' }) {
-  const [visible, setVisible] = useState(false);
-
-  return (
-    <div className="relative inline-flex" onMouseEnter={() => setVisible(true)} onMouseLeave={() => setVisible(false)}>
-      {children}
-      <div className={cn('tooltip', position === 'top' && 'bottom-full left-1/2 -translate-x-1/2 mb-2', position === 'bottom' && 'top-full left-1/2 -translate-x-1/2 mt-2', visible && 'show')}>
-        {content}
-      </div>
-    </div>
-  );
-}
-
-function Badge({ children, variant = 'primary', className }) {
-  return (
-    <span className={cn('badge', `badge-${variant}`, className)}>
-      {children}
-    </span>
-  );
-}
-
-function Button({ children, variant = 'secondary', size, className, onClick, disabled, icon, ...props }) {
-  return (
-    <button
-      className={cn('btn', `btn-${variant}`, size && `btn-${size}`, className, disabled && 'opacity-50 cursor-not-allowed')}
-      onClick={onClick}
-      disabled={disabled}
-      {...props}
-    >
-      {icon && <span className="flex items-center">{icon}</span>}
-      {children}
-    </button>
-  );
-}
-
-function Toggle({ checked, onChange, label, className, disabled }) {
-  return (
-    <label className={cn('flex items-center gap-3 cursor-pointer', disabled && 'opacity-50 cursor-not-allowed', className)}>
-      <div
-        className={cn('toggle', checked && 'toggle-checked')}
-        onClick={() => !disabled && onChange(!checked)}
-        onKeyDown={(e) => {
-          if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            onChange(!checked);
-          }
-        }}
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        tabIndex={disabled ? -1 : 0}
-      >
-        <input type="checkbox" checked={checked} onChange={() => {}} onClick={(e) => e.stopPropagation()} disabled={disabled} tabIndex={-1} aria-hidden="true" />
-        <span className="toggle-track" />
-        <span className="toggle-thumb" />
-      </div>
-      {label && <span className="text-sm text-text-secondary">{label}</span>}
-    </label>
-  );
-}
-
-function Input({ label, value, onChange, placeholder, type = 'text', className, icon, ...props }) {
-  return (
-    <div className="flex flex-col gap-1">
-      {label && <label className="text-xs text-text-muted uppercase tracking-wider">{label}</label>}
-      <div className="relative">
-        {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">{icon}</div>}
-        <input
-          type={type}
-          className={cn('input', icon && 'pl-9', className)}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          {...props}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Select({ label, value, onChange, options, className, placeholder }) {
-  return (
-    <div className="flex flex-col gap-1">
-      {label && <label className="text-xs text-text-muted uppercase tracking-wider">{label}</label>}
-      <select
-        className={cn('select', className)}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {placeholder && <option value="" disabled>{placeholder}</option>}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function MetricCard({ label, value, trend, trendLabel, icon, className }) {
-  return (
-    <div className={cn('metric-card', className)}>
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="metric-label">{label}</div>
-          <div className="metric-value">{value}</div>
-          {trend !== undefined && (
-            <div className={cn('metric-trend', trend >= 0 ? 'metric-trend-up' : 'metric-trend-down')}>
-              {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}% {trendLabel || 'vs last period'}
-            </div>
-          )}
-        </div>
-        {icon && <div className="text-text-muted/50">{icon}</div>}
-      </div>
-    </div>
-  );
-}
-
-function AlertCard({ alert, onDismiss }) {
-  const severityClasses = {
-    CRITICAL: 'alert-critical',
-    WARNING: 'alert-warning',
-    INFO: 'alert-info',
-    SUCCESS: 'alert-success'
-  };
-
-  const timeAgo = useMemo(() => {
-    const diff = Date.now() - (alert.timestamp * 1000);
-    if (diff < 60000) return `${Math.floor(diff / 1000)}s ago`;
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-    return `${Math.floor(diff / 3600000)}h ago`;
-  }, [alert.timestamp]);
-
-  return (
-    <div className={cn(severityClasses[alert.severity] || 'alert-info', 'animate-in')}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-mono text-text-muted">{timeAgo}</span>
-            <Badge variant={alert.severity === 'CRITICAL' ? 'danger' : alert.severity === 'WARNING' ? 'warning' : alert.severity === 'INFO' ? 'info' : 'success'}>
-              {alert.type}
-            </Badge>
-          </div>
-          <p className="text-sm text-text-primary">{alert.message}</p>
-          {alert.metadata && (
-            <div className="mt-1 text-[11px] text-text-muted font-mono">
-              {Object.entries(alert.metadata).map(([k, v]) => (
-                <span key={k} className="mr-2">{k}: {v}</span>
-              ))}
-            </div>
-          )}
-        </div>
-        {onDismiss && (
-          <button
-            className="btn-ghost btn-sm p-1 text-text-muted hover:text-danger"
-            onClick={() => onDismiss(alert)}
-            aria-label="Dismiss alert"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Modal({ isOpen, onClose, title, children, footer }) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="modal-overlay animate-in" onClick={onClose}>
-      <div className="modal animate-in" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h3 className="font-semibold text-sm">{title}</h3>
-          <button className="btn-ghost btn-icon" onClick={onClose} aria-label="Close">✕</button>
-        </div>
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-footer">{footer}</div>}
-      </div>
-    </div>
-  );
-}
-
-function Dropdown({ trigger, items, align = 'right' }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  return (
-    <div className="relative" ref={ref}>
-      <div onClick={() => setOpen(!open)}>{trigger}</div>
-      {open && (
-        <div className={cn('dropdown', align === 'right' && 'right-0', align === 'left' && 'left-0')} role="menu">
-          {items.map((item, i) => (
-            <div
-              key={i}
-              className={cn('dropdown-item', item.divider && 'dropdown-divider', item.disabled && 'opacity-50 cursor-not-allowed')}
-              onClick={() => !item.disabled && (item.onClick?.(), setOpen(false))}
-              role="menuitem"
-            >
-              {item.divider ? null : item.label}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Tabs({ tabs, activeTab, onChange, className }) {
-  return (
-    <div className={cn('tab-nav', className)} role="tablist">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          className={cn('tab-btn', activeTab === tab.id && 'tab-btn-active')}
-          onClick={() => onChange(tab.id)}
-          role="tab"
-          aria-selected={activeTab === tab.id}
-        >
-          {tab.icon && <span className="mr-1">{tab.icon}</span>}
-          {tab.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Spinner({ size = 20, className }) {
-  return <div className={cn('spinner', `w-${size/4} h-${size/4}`, className)} />;
-}
-
-// ============================================================================
-// MAIN APP COMPONENTS
-// ============================================================================
-
-function Header({ stats, onCameraSelect, cameras, time, connectionState, onOpenSettings, onExportAlerts, onSnapshot }) {
-  return (
-    <header className="h-12 bg-bg-secondary border-b border-border-primary flex items-center justify-between px-4 shadow-lg z-20 glass-strong">
-      <div className="flex items-center gap-6">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-tertiary))' }}>
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <span className="font-bold text-text-primary tracking-wider text-sm">IBVAP</span>
-          <span className="text-[10px] text-text-muted uppercase">v1.0.0</span>
-        </div>
-
-        <div className="hidden md:flex items-center gap-1">
-          <Dropdown
-            trigger={<Button variant="ghost" size="sm" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" /></svg>}>Cameras</Button>}
-            items={cameras.map(c => ({
-              label: <div className="flex items-center gap-2"><span className={cn('status-dot', c.healthy ? 'status-online' : 'status-offline')} />{c.name} <span className="text-[10px] text-text-muted">({c.fps.toFixed(1)} FPS)</span></div>,
-              onClick: () => onCameraSelect(c.id),
-              disabled: !c.enabled
-            }))}
-          />
-          <Dropdown
-            trigger={<Button variant="ghost" size="sm">Views</Button>}
-            items={[
-              { label: 'System Config', onClick: onOpenSettings },
-              { divider: true },
-              { label: 'Fullscreen', onClick: () => {
-                 if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
-                 else document.exitFullscreen().catch(()=>{});
-              } }
-            ]}
-          />
-          <Dropdown
-            trigger={<Button variant="ghost" size="sm">Tools</Button>}
-            items={[
-              { label: 'Snapshot', onClick: onSnapshot },
-              { label: 'Export Alerts', onClick: onExportAlerts },
-              { divider: true },
-              { label: 'Model Settings', onClick: onOpenSettings }
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <div className="hidden lg:flex items-center gap-4 text-[11px] font-mono">
-          <div className="flex items-center gap-1">
-            <span className="text-text-muted">CPU</span>
-            <span className="text-success">{stats.cpu ?? 'N/A'}{stats.cpu != null && '%'}</span>
-          </div>
-          <div className="flex items-center gap-1 border-l border-border-primary pl-3">
-            <span className="text-text-muted">GPU</span>
-            <span className="text-warning">{stats.gpu ?? 'N/A'}{stats.gpu != null && '%'}</span>
-          </div>
-          <div className="flex items-center gap-1 border-l border-border-primary pl-3">
-            <span className="text-text-muted">MEM</span>
-            <span className="text-info">{stats.mem ?? 'N/A'}</span>
-          </div>
-          <div className="flex items-center gap-1 border-l border-border-primary pl-3">
-            <span className="text-text-muted">FPS</span>
-            <span className="text-accent-primary">{stats.fps}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 border-l border-border-primary pl-4">
-          <span className="text-[11px] font-mono text-text-secondary">{time}</span>
-          <div className={cn('w-2 h-2 rounded-full', connectionState === 'connected' ? 'bg-success status-online' : 'bg-warning')} title={`Backend ${connectionState}`} />
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function CameraSidebar({ cameras, activeCameraId, onSelect, onAdd, onEdit, onRemove }) {
-  return (
-    <aside className="camera-sidebar w-64 bg-bg-secondary border-r border-border-primary flex flex-col overflow-hidden">
-      <div className="p-3 border-b border-border-primary flex items-center justify-between">
-        <h3 className="ibvap-panel-title">Cameras</h3>
-        <Button variant="ghost" size="sm" icon={<svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>} onClick={onAdd} />
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-2">
-        {cameras.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-text-muted text-sm">
-            <svg className="w-12 h-12 mb-3 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-            <p>No cameras configured</p>
-            <Button variant="primary" size="sm" className="mt-3" onClick={onAdd}>Add Camera</Button>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {cameras.map((cam) => (
-              <div
-                key={cam.id}
-                className={cn('camera-card', activeCameraId === cam.id && 'camera-card-active')}
-                onClick={() => onSelect(cam.id)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <span className={cn('status-dot', cam.healthy ? 'status-online' : 'status-offline')} />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{cam.name}</p>
-                      <p className="text-[10px] text-text-muted truncate">{cam.source_type} • {cam.fps.toFixed(1)} FPS</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="sm" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>} onClick={(e) => { e.stopPropagation(); onEdit(cam); }} />
-                    <Button variant="ghost" size="sm" icon={<svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>} onClick={(e) => { e.stopPropagation(); onRemove(cam.id); }} />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </aside>
-  );
-}
-
-function ControlPanel({ config, onConfigChange, availablePrompts, inferenceAvailable }) {
-  return (
-    <aside className="control-panel w-72 bg-bg-secondary border-l border-border-primary flex flex-col overflow-hidden">
-      <div className="p-3 border-b border-border-primary flex items-center justify-between">
-        <h3 className="ibvap-panel-title">AI Controls</h3>
-        <Badge variant={inferenceAvailable ? 'success' : 'warning'}>{inferenceAvailable ? 'MODEL READY' : 'MODEL OFFLINE'}</Badge>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-3 space-y-4">
-        {/* Detection Models */}
-        <div>
-          <h4 className="text-[10px] uppercase tracking-wider text-text-muted mb-3">Detection Models</h4>
-          <div className="space-y-2">
-            {availablePrompts.map((prompt) => (
-              <Toggle
-                key={prompt.key}
-                checked={config.prompts[prompt.key]}
-                onChange={(v) => onConfigChange({ prompts: { [prompt.key]: v } })}
-                label={prompt.label}
-                className="w-full"
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Inference Settings */}
-        <div className="border-t border-border-primary pt-4">
-          <h4 className="text-[10px] uppercase tracking-wider text-text-muted mb-3">Inference Settings</h4>
-          <div className="space-y-3">
-            <Select
-              label="Mode"
-              value={config.inference_mode}
-              onChange={(v) => onConfigChange({ inference_mode: v })}
-              options={[
-                { value: 'fast', label: 'Fast (MTP Only)' },
-                { value: 'hybrid', label: 'Hybrid (Recommended)' },
-                { value: 'slow', label: 'Slow (Auto-regressive)' }
-              ]}
-            />
-            <Input
-              label="Confidence Threshold"
-              type="range"
-              min="0.1"
-              max="0.9"
-              step="0.05"
-              value={config.confidence_threshold}
-              onChange={(v) => onConfigChange({ confidence_threshold: parseFloat(v) })}
-              className="w-full"
-            />
-            <Toggle
-              checked={config.tracking_enabled}
-              onChange={(v) => onConfigChange({ tracking_enabled: v })}
-              label="Object Tracking"
-            />
-          </div>
-        </div>
-
-        {/* Geofence */}
-        <div className="border-t border-border-primary pt-4">
-          <h4 className="text-[10px] uppercase tracking-wider text-text-muted mb-3">Virtual Perimeter</h4>
-          <div className="space-y-2">
-            <Toggle
-              checked={config.geofence.length > 0}
-              onChange={(v) => !v && onConfigChange({ geofence: [] })}
-              label="Enable Geofence"
-            />
-            {config.geofence.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-[11px] text-text-muted">Points: {config.geofence.length}</p>
-                <Button variant="danger" size="sm" className="w-full" onClick={() => onConfigChange({ geofence: [] })}>Clear Geofence</Button>
-              </div>
-            )}
-          </div>
-        </div>
-
-      </div>
-    </aside>
-  );
-}
-
-function VideoView({ frame, geofence, isDrawing, onCanvasClick, onDrawToggle, onClearGeofence, stats, cameraName }) {
-  const canvasRef = useRef(null);
-  const videoRef = useRef(null);
-  const [imageReady, setImageReady] = useState(false);
-
-  const handleOverlayClick = (event) => {
-    if (!isDrawing || !videoRef.current?.naturalWidth) return;
-    const canvas = canvasRef.current;
-    const canvasRect = canvas.getBoundingClientRect();
-    const imageRect = videoRef.current.getBoundingClientRect();
-    const scale = Math.min(imageRect.width / videoRef.current.naturalWidth, imageRect.height / videoRef.current.naturalHeight);
-    const imageWidth = videoRef.current.naturalWidth * scale;
-    const imageHeight = videoRef.current.naturalHeight * scale;
-    const offsetX = imageRect.left - canvasRect.left + (imageRect.width - imageWidth) / 2;
-    const offsetY = imageRect.top - canvasRect.top + (imageRect.height - imageHeight) / 2;
-    const x = (event.clientX - canvasRect.left - offsetX) / imageWidth;
-    const y = (event.clientY - canvasRect.top - offsetY) / imageHeight;
-    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) onCanvasClick({ x, y });
-  };
-
-  // Draw geofence on canvas overlay
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (geofence.length > 0 && videoRef.current?.naturalWidth) {
-      const imageRect = videoRef.current.getBoundingClientRect();
-      const containerRect = canvas.getBoundingClientRect();
-      const scale = Math.min(imageRect.width / videoRef.current.naturalWidth, imageRect.height / videoRef.current.naturalHeight);
-      const imageWidth = videoRef.current.naturalWidth * scale;
-      const imageHeight = videoRef.current.naturalHeight * scale;
-      const offsetX = imageRect.left - containerRect.left + (imageRect.width - imageWidth) / 2;
-      const offsetY = imageRect.top - containerRect.top + (imageRect.height - imageHeight) / 2;
-
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash(isDrawing ? [8, 4] : []);
-
-      ctx.beginPath();
-      geofence.forEach((p, i) => {
-        const x = offsetX + p[0] * imageWidth;
-        const y = offsetY + p[1] * imageHeight;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Draw points
-      geofence.forEach((p) => {
-        const x = offsetX + p[0] * imageWidth;
-        const y = offsetY + p[1] * imageHeight;
-        ctx.beginPath();
-        ctx.arc(x, y, 6, 0, Math.PI * 2);
-        ctx.fillStyle = '#ef4444';
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      });
-    }
-  }, [geofence, isDrawing, imageReady]);
-
-  return (
-    <div className="video-container flex-1 relative">
-      {frame ? (
-        <>
-          <img
-            ref={videoRef}
-            src={frame}
-            alt="Live Stream"
-            className="w-full h-full object-contain"
-            onLoad={() => setImageReady(true)}
-            style={{ opacity: isDrawing ? 0.7 : 1 }}
-          />
-          <canvas
-            ref={canvasRef}
-            className="geofence-canvas"
-            onClick={handleOverlayClick}
-            style={{ cursor: isDrawing ? 'crosshair' : 'default' }}
-          />
-          {!stats.inference_available && (
-            <div className="absolute bottom-12 left-3 max-w-xs rounded border border-warning/40 bg-black/75 px-3 py-2 text-xs text-warning">
-              Live video is connected. Detection is disabled because the real AI model is unavailable.
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center text-text-muted">
-          <Spinner size={48} className="mb-4" />
-          <p>Connecting to video stream...</p>
-          <p className="text-[11px] mt-2">{cameraName || 'No camera selected'}</p>
-        </div>
-      )}
-
-      {/* Header Overlay */}
-      <div className="absolute top-0 left-0 right-0 p-3 flex items-center justify-between pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-black/50 backdrop-blur px-3 py-1.5 rounded-lg border border-border-primary">
-            <span className="status-dot status-online" />
-            <span className="text-sm font-medium text-text-primary">{cameraName || 'No Camera'}</span>
-          </div>
-        </div>
-        <div className="pointer-events-auto flex items-center gap-2">
-          <Button
-            variant={isDrawing ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={onDrawToggle}
-            className="whitespace-nowrap"
-          >
-            {isDrawing ? 'Finish Drawing' : 'Draw Geofence'}
-          </Button>
-          {geofence.length > 0 && (
-            <Button variant="danger" size="sm" onClick={onClearGeofence}>Clear</Button>
-          )}
-        </div>
-      </div>
-
-      {/* Stats Overlay */}
-      <div className="video-stats pointer-events-none">
-        <span className="stat-badge">INF: {stats.inference_ms}ms</span>
-        <span className="stat-badge">DET: {stats.detections}</span>
-        <span className="stat-badge">TRK: {stats.tracks}</span>
-        <span className="stat-badge">CAM: {stats.fps.toFixed(1)} FPS</span>
-      </div>
-
-      {/* Coordinates */}
-      <div className="absolute bottom-2 left-3 text-[10px] font-mono text-text-secondary pointer-events-none">
-        COORD: 28.5355°N, 77.3910°E | MODEL: LocateAnything-3B
-      </div>
-    </div>
-  );
-}
-
-function AlertPanel({ alerts, onDismiss, filter, onFilterChange }) {
-  const severityFilters = ['ALL', 'CRITICAL', 'WARNING', 'INFO', 'SUCCESS'];
-
-  return (
-    <aside className="alert-panel w-80 bg-bg-secondary border-l border-border-primary flex flex-col overflow-hidden">
-      <div className="p-3 border-b border-border-primary flex items-center justify-between">
-        <h3 className="ibvap-panel-title">Incident Log</h3>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono bg-bg-tertiary px-2 py-0.5 rounded">{alerts.length}</span>
-          <select
-            className="select input-sm w-auto"
-            value={filter}
-            onChange={(e) => onFilterChange(e.target.value)}
-          >
-            {severityFilters.map(f => <option key={f} value={f}>{f}</option>)}
-          </select>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {alerts.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-text-muted text-sm">
-            No events recorded
-          </div>
-        ) : (
-          alerts
-            .filter(a => filter === 'ALL' || a.severity === filter)
-            .map((alert, idx) => (
-              <AlertCard key={idx} alert={alert} onDismiss={onDismiss} />
-            ))
-        )}
-      </div>
-    </aside>
-  );
-}
-
-function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
-  const [form, setForm] = useState({
-    sourceType: 'webcam',
-    source: '',
-    name: '',
-    camera_id: '',
-    username: '',
-    password: '',
-    fps_target: 30,
-    width: '',
-    height: ''
-  });
-
-  useEffect(() => {
-    if (editingCamera) {
-      setForm({
-        sourceType: editingCamera.source_type === 'rtsp' ? 'rtsp' : editingCamera.source_type === 'http_mjpeg' ? 'http' : editingCamera.source_type === 'file' ? 'file' : 'webcam',
-        source: editingCamera.source,
-        name: editingCamera.name,
-        camera_id: editingCamera.id,
-        username: editingCamera.username || '',
-        password: editingCamera.password || '',
-        fps_target: editingCamera.fps_target,
-        width: editingCamera.resolution?.[0] || '',
-        height: editingCamera.resolution?.[1] || ''
-      });
-    } else {
-      setForm({ sourceType: 'webcam', source: '', name: '', camera_id: '', username: '', password: '', fps_target: 30, width: '', height: '' });
-    }
-  }, [editingCamera, isOpen]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSave({ ...form, resolution: form.width && form.height ? [Number(form.width), Number(form.height)] : undefined });
-    onClose();
-  };
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editingCamera ? 'Edit Camera' : 'Add Camera'}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Select
-          label="Source Type"
-          value={form.source.startsWith('rtsp') ? 'rtsp' : form.source.startsWith('http') ? 'http' : isNaN(form.source) ? 'file' : 'webcam'}
-          onChange={(v) => setForm({...form, sourceType: v})}
-          options={[
-            { value: 'webcam', label: 'Webcam (index)' },
-            { value: 'rtsp', label: 'RTSP Stream' },
-            { value: 'http', label: 'HTTP/MJPEG' },
-            { value: 'file', label: 'Video File' }
-          ]}
-        />
-        <Input
-          label="Source (URL or Index)"
-          value={form.source}
-          onChange={(v) => setForm({...form, source: v})}
-          placeholder={form.sourceType === 'webcam' ? '0' : form.sourceType === 'file' ? 'C:\\video.mp4' : 'rtsp://...'}
-          type={form.sourceType === 'webcam' ? 'number' : 'text'}
-        />
-        <Input
-          label="Camera ID"
-          value={form.camera_id}
-          onChange={(v) => setForm({...form, camera_id: v})}
-          placeholder="Auto-generated if empty"
-        />
-        <Input
-          label="Display Name"
-          value={form.name}
-          onChange={(v) => setForm({...form, name: v})}
-          placeholder="BOP-ALPHA-CAM-01"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Width" type="number" value={form.width} onChange={(v) => setForm({...form, width: v})} placeholder="1920" />
-          <Input label="Height" type="number" value={form.height} onChange={(v) => setForm({...form, height: v})} placeholder="1080" />
-        </div>
-        <Input label="FPS Target" type="number" value={form.fps_target} onChange={(v) => setForm({...form, fps_target: parseInt(v)})} placeholder="30" />
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Username" value={form.username} onChange={(v) => setForm({...form, username: v})} placeholder="admin" />
-          <Input label="Password" type="password" value={form.password} onChange={(v) => setForm({...form, password: v})} placeholder="••••••" />
-        </div>
-      </form>
-      <div className="modal-footer">
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" onClick={handleSubmit}>{editingCamera ? 'Save Changes' : 'Add Camera'}</Button>
-      </div>
-    </Modal>
-  );
-}
-
-function SettingsModal({ isOpen, onClose, config, onConfigChange }) {
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="System Settings">
-      <div className="space-y-6">
-        <div>
-          <h4 className="text-xs uppercase tracking-wider text-text-muted mb-3">Model Configuration</h4>
-          <Select
-            label="Inference Mode"
-            value={config.inference_mode}
-            onChange={(v) => onConfigChange({ inference_mode: v })}
-            options={[
-              { value: 'fast', label: 'Fast - MTP Only (Lowest Latency)' },
-              { value: 'hybrid', label: 'Hybrid - Balanced (Recommended)' },
-              { value: 'slow', label: 'Slow - Auto-regressive (Highest Accuracy)' }
-            ]}
-          />
-        </div>
-
-        <div className="border-t border-border-primary pt-6">
-          <h4 className="text-xs uppercase tracking-wider text-text-muted mb-3">Detection Thresholds</h4>
-          <div className="space-y-4">
-            <Input
-              label="Global Confidence"
-              type="range"
-              min="0.1"
-              max="0.9"
-              step="0.05"
-              value={config.confidence_threshold}
-              onChange={(v) => onConfigChange({ confidence_threshold: parseFloat(v) })}
-            />
-            <Toggle
-              checked={config.tracking_enabled}
-              onChange={(v) => onConfigChange({ tracking_enabled: v })}
-              label="Enable Multi-Object Tracking"
-            />
-          </div>
-        </div>
-
-      </div>
-      <div className="modal-footer">
-        <Button variant="secondary" onClick={onClose}>Close</Button>
-      </div>
-    </Modal>
-  );
-}
-
-function StatsPanel({ stats }) {
-  const metrics = [
-    { label: 'Frames Processed', value: stats.frames_processed.toLocaleString(), icon: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 00-2-2V8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg> },
-    { label: 'Total Detections', value: stats.total_detections.toLocaleString(), icon: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg> },
-    { label: 'Active Alerts', value: stats.total_alerts.toLocaleString(), icon: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg> },
-    { label: 'Avg Inference', value: `${stats.avg_inference_ms}ms`, icon: <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0z" /></svg> },
-  ];
-
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4">
-      {metrics.map((m, i) => (
-        <MetricCard key={i} {...m} />
-      ))}
-    </div>
-  );
-}
-
-// ============================================================================
-// MAIN APP
-// ============================================================================
 
 const AVAILABLE_PROMPTS = [
   { key: 'human', label: 'Human Detection & Tracking' },
@@ -789,10 +14,99 @@ const AVAILABLE_PROMPTS = [
   { key: 'face', label: 'Face Detection' },
   { key: 'anpr', label: 'License Plate Detection' },
   { key: 'suspicious', label: 'Suspicious Activity / Object' },
-  { key: 'night_time', label: 'Night-Time Filter' }
+  { key: 'night_time', label: 'Night-Time Filter' },
 ];
 
+const SPECTRUM_FILTERS = [
+  { value: 'filter-standard', label: 'Normal Visible Spectrum (Standard RGB)' },
+  { value: 'filter-flir', label: 'Thermal Infrared (Black-Hot FLIR)' },
+  { value: 'filter-flir-white', label: 'Thermal Infrared (White-Hot FLIR)' },
+  { value: 'filter-ironbow', label: 'Multi-Spectral Radiometric (Ironbow)' },
+  { value: 'filter-nvg', label: 'Electro-Optical Image Intensifier (NVG Gen-3)' },
+  { value: 'filter-fusion', label: 'Sensor Fusion (Edge-Contour Heat Overlay)' },
+];
+
+/* ---------------- Audio feedback (SENTINEL chirp, lazy AudioContext) -------- */
+function useChirp(mutedRef) {
+  const ctxRef = useRef(null);
+  return useCallback((type = 'click') => {
+    if (mutedRef.current) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!ctxRef.current) ctxRef.current = new AC();
+      const audioCtx = ctxRef.current;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.03);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.03);
+      } else if (type === 'lock') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.09);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.09);
+      } else if (type === 'alert') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+      }
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+    } catch (e) { /* audio is best-effort */ }
+  }, [mutedRef]);
+}
+
+function threatOf(areaPct) {
+  if (areaPct > 15) return { cls: 'threat-high', label: 'PRIORITY' };
+  if (areaPct > 5) return { cls: 'threat-med', label: 'WATCH' };
+  return { cls: 'threat-low', label: 'NOMINAL' };
+}
+
+/* ================= Small themed primitives ================= */
+function SentinelToggle({ checked, onChange, label, disabled }) {
+  return (
+    <label
+      className={cn('sentinel-toggle', disabled && 'sentinel-toggle-disabled')}
+      onClick={(e) => { e.preventDefault(); if (!disabled) onChange(!checked); }}
+      onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onChange(!checked); } }}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      tabIndex={disabled ? -1 : 0}
+    >
+      <span className={cn('sentinel-toggle-track', checked && 'sentinel-toggle-on')} aria-hidden="true">
+        <span className="sentinel-toggle-thumb" />
+      </span>
+      {label && <span className="sentinel-toggle-label">{label}</span>}
+    </label>
+  );
+}
+
+function Modal({ isOpen, onClose, title, children, footer }) {
+  if (!isOpen) return null;
+  return (
+    <div className="sentinel-modal-overlay" onClick={onClose}>
+      <div className="sentinel-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="panel-title"><span>{title}</span><button className="btn-secondary" style={{ width: 'auto', padding: '3px 10px' }} onClick={onClose} aria-label="Close">X</button></div>
+        <div className="panel-body">{children}</div>
+        {footer && <div className="panel-body" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ================= MAIN APP ================= */
 export default function App() {
+  /* ---- live stream state (from React app) ---- */
   const [frame, setFrame] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [config, setConfig] = useState({
@@ -802,141 +116,150 @@ export default function App() {
     inference_mode: 'hybrid',
     confidence_threshold: 0.5,
     tracking_enabled: true,
-    recording: false
+    recording: false,
   });
   const [cameras, setCameras] = useState([]);
   const [activeCameraId, setActiveCameraId] = useState(null);
-  const [systemStats, setSystemStats] = useState({ cpu: null, gpu: null, mem: null, fps: 0, frames_processed: 0, total_detections: 0, avg_inference_ms: 0, detections: 0, tracks: 0, inference_available: false });
+  const [systemStats, setSystemStats] = useState({ fps: 0, frames_processed: 0, total_detections: 0, avg_inference_ms: 0, detections: 0, tracks: 0, inference_ms: 0, inference_available: false });
   const [connectionState, setConnectionState] = useState('connecting');
-  const [time, setTime] = useState(new Date().toLocaleTimeString());
+  const [time, setTime] = useState(new Date().toISOString().substring(11, 19) + ' UTC');
   const [isDrawing, setIsDrawing] = useState(false);
   const [alertFilter, setAlertFilter] = useState('ALL');
   const [cameraModal, setCameraModal] = useState({ open: false, editing: null });
   const [settingsModal, setSettingsModal] = useState(false);
+  const [backendOnline, setBackendOnline] = useState(false);
+  const [systemLog, setSystemLog] = useState('SYSTEM INITIALIZED // WAITING FOR SENSOR DATA INPUT');
   const wsRef = useRef(null);
   const configRef = useRef(config);
 
-  // Time update
+  /* ---- SENTINEL still-image recon state ---- */
+  const [sourceMode, setSourceMode] = useState('live'); // 'live' | 'image'
+  const [imageFile, setImageFile] = useState(null);
+  const [imageURL, setImageURL] = useState('');
+  const [imageDims, setImageDims] = useState({ w: 0, h: 0 });
+  const [query, setQuery] = useState('person');
+  const [confGate, setConfGate] = useState(0.25);
+  const [spectrum, setSpectrum] = useState('filter-standard');
+  const [detections, setDetections] = useState(null); // {query, boxes:[{x1,y1,x2,y2}], latency_ms}
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [inferRunning, setInferRunning] = useState(false);
+  const [hudState, setHudState] = useState('Ready');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isMuted, setIsMuted] = useState(false);
+  const [targetMetrics, setTargetMetrics] = useState(null);
+  const mutedRef = useRef(false);
+  const chirp = useChirp(mutedRef);
+  const fileInputRef = useRef(null);
+  const sourceImgRef = useRef(null);
+  const mainCanvasRef = useRef(null);
+  const canvasHostRef = useRef(null);
+  const cropCanvasRef = useRef(null);
+  const dragRef = useRef({ dragging: false, sx: 0, sy: 0 });
+
+  const filteredBoxes = useMemo(() => {
+    if (!detections?.boxes) return [];
+    return detections.boxes.filter((b) => (b.confidence ?? 0.95) >= confGate);
+  }, [detections, confGate]);
+
+  /* ---- clock ---- */
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date().toLocaleTimeString()), 1000);
-    return () => clearInterval(timer);
+    const t = setInterval(() => setTime(new Date().toISOString().substring(11, 19) + ' UTC'), 1000);
+    return () => clearInterval(t);
   }, []);
 
-  useEffect(() => {
-    configRef.current = config;
-  }, [config]);
+  useEffect(() => { configRef.current = config; }, [config]);
+  useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
 
+  /* ---- backend health watchdog (SENTINEL heartbeat, /api path) ---- */
+  useEffect(() => {
+    let alive = true;
+    const check = async () => {
+      try {
+        const r = await fetch('/api/health');
+        if (!r.ok) throw new Error(String(r.status));
+        if (alive) setBackendOnline(true);
+      } catch (e) { if (alive) setBackendOnline(false); }
+    };
+    check();
+    const t = setInterval(check, 5000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  /* ---- cameras ---- */
   const requestCameras = useCallback(async () => {
     try {
-      const response = await fetch('/api/cameras');
-      if (!response.ok) throw new Error(`Camera request failed: ${response.status}`);
-      const data = await response.json();
+      const r = await fetch('/api/cameras');
+      if (!r.ok) throw new Error(`Camera request failed: ${r.status}`);
+      const data = await r.json();
       setCameras(data.cameras || []);
-    } catch (error) {
-      console.error('Camera request failed:', error);
-    }
+    } catch (e) { console.error('Camera request failed:', e); }
   }, []);
 
-  // WebSocket connection
+  /* ---- WebSocket live stream ---- */
   useEffect(() => {
     let reconnectTimer;
     let disposed = false;
-
     const connect = () => {
       const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
       const streamUrl = import.meta.env.VITE_WS_URL || `${protocol}://${window.location.hostname}:8000/ws/stream`;
       const socket = new WebSocket(streamUrl);
       wsRef.current = socket;
       setConnectionState('connecting');
-
       socket.onopen = () => {
         setConnectionState('connected');
+        setSystemLog('LIVE STREAM LINK ESTABLISHED // RECEIVING TACTICAL FEED');
         socket.send(JSON.stringify({ config: configRef.current }));
         requestCameras();
       };
-
       socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.frame) {
-          setFrame(`data:image/jpeg;base64,${data.frame}`);
-        }
-        if (data.objects) {
-          // Objects are handled in backend drawing
-        }
-        if (data.alerts && data.alerts.length > 0) {
-          setAlerts(prev => [...data.alerts, ...prev].slice(0, 500));
-        }
-        if (data.stats) {
-          setSystemStats(prev => ({ ...prev, ...data.stats }));
-        }
-        if (data.config) {
-          setConfig(data.config);
-        }
-        if (data.cameras) {
-          setCameras(data.cameras);
-          setActiveCameraId(prev => prev || data.cameras[0]?.id || null);
-        }
-      } catch (e) {
-        console.error('WS parse error:', e);
-      }
+        try {
+          const data = JSON.parse(event.data);
+          if (data.frame) setFrame(`data:image/jpeg;base64,${data.frame}`);
+          if (data.alerts && data.alerts.length > 0) {
+            setAlerts((prev) => [...data.alerts.map((a) => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
+            chirp('alert');
+          }
+          if (data.stats) setSystemStats((prev) => ({ ...prev, ...data.stats }));
+          if (data.config) setConfig(data.config);
+          if (data.cameras) {
+            setCameras(data.cameras);
+            setActiveCameraId((prev) => prev || data.cameras[0]?.id || null);
+          }
+        } catch (e) { console.error('WS parse error:', e); }
       };
-
       socket.onerror = () => setConnectionState('error');
       socket.onclose = () => {
         if (!disposed) {
           setConnectionState('offline');
+          setSystemLog('STREAM LINK LOST // AUTO-RECONNECT IN 3S');
           reconnectTimer = window.setTimeout(connect, 3000);
         }
       };
     };
-
     connect();
-
-    return () => {
-      disposed = true;
-      window.clearTimeout(reconnectTimer);
-      wsRef.current?.close();
-    };
-  }, [requestCameras]);
+    return () => { disposed = true; window.clearTimeout(reconnectTimer); wsRef.current?.close(); };
+  }, [requestCameras, chirp]);
 
   const onConfigChange = useCallback((updates) => {
-    setConfig(prev => {
+    setConfig((prev) => {
       const next = { ...prev, ...updates };
-      if (updates.prompts) {
-        next.prompts = { ...prev.prompts, ...updates.prompts };
-      }
+      if (updates.prompts) next.prompts = { ...prev.prompts, ...updates.prompts };
       return next;
     });
   }, []);
 
   useEffect(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ config }));
-    }
+    if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ config }));
   }, [config]);
 
-  const handleCameraSelect = useCallback((cameraId) => {
-    setActiveCameraId(cameraId);
+  /* ---- camera handlers ---- */
+  const handleCameraSelect = useCallback((id) => {
+    setActiveCameraId(id);
     setFrame(null);
-    onConfigChange({ camera_id: cameraId });
+    onConfigChange({ camera_id: id });
+    setSystemLog(`CAMERA SWITCH // ${id}`);
   }, [onConfigChange]);
-
-  const handleAddCamera = useCallback(() => {
-    setCameraModal({ open: true, editing: null });
-  }, []);
-
-  const handleEditCamera = useCallback((cam) => {
-    setCameraModal({ open: true, editing: cam });
-  }, []);
-
-  const handleRemoveCamera = useCallback((cameraId) => {
-    if (window.confirm('Remove this camera?')) {
-      fetch(`/api/cameras/${encodeURIComponent(cameraId)}`, { method: 'DELETE' })
-        .then(response => { if (!response.ok) throw new Error(`Remove failed: ${response.status}`); return requestCameras(); })
-        .catch(error => console.error('Remove camera failed:', error));
-    }
-  }, [requestCameras]);
 
   const handleSaveCamera = useCallback((form) => {
     const payload = {
@@ -946,131 +269,766 @@ export default function App() {
       username: form.username || undefined,
       password: form.password || undefined,
       fps_target: Number(form.fps_target) || 30,
-      resolution: form.resolution
+      resolution: form.resolution,
     };
     const method = form.camera_id && cameraModal.editing ? 'PUT' : 'POST';
     const url = method === 'PUT' ? `/api/cameras/${encodeURIComponent(form.camera_id)}` : '/api/cameras';
     fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      .then(response => { if (!response.ok) throw new Error(`Camera save failed: ${response.status}`); return requestCameras(); })
-      .catch(error => console.error('Save camera failed:', error));
+      .then((r) => { if (!r.ok) throw new Error(`Camera save failed: ${r.status}`); return requestCameras(); })
+      .then(() => setSystemLog('CAMERA REGISTRY UPDATED'))
+      .catch((e) => { console.error('Save camera failed:', e); setSystemLog(`CAMERA SAVE FAULT // ${e.message}`); });
   }, [cameraModal.editing, requestCameras]);
 
-  const handleCanvasClick = useCallback(({ x, y }) => {
-    if (!isDrawing) return;
-    setConfig(prev => ({ ...prev, geofence: [...prev.geofence, [x, y]] }));
-  }, [isDrawing]);
+  const handleRemoveCamera = useCallback((id) => {
+    if (!window.confirm('Remove this camera?')) return;
+    fetch(`/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      .then((r) => { if (!r.ok) throw new Error(`Remove failed: ${r.status}`); return requestCameras(); })
+      .then(() => setSystemLog(`CAMERA REMOVED // ${id}`))
+      .catch((e) => console.error('Remove camera failed:', e));
+  }, [requestCameras]);
 
-  const handleDrawToggle = useCallback(() => {
-    setIsDrawing(prev => !prev);
+  /* ---- SENTINEL: file handling ---- */
+  const handleFile = useCallback((input) => {
+    const file = input.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    const url = URL.createObjectURL(file);
+    setImageURL((prev) => { if (prev) URL.revokeObjectURL(prev); return url; });
+    setDetections(null);
+    setSelectedIndex(-1);
+    setTargetMetrics(null);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setHudState('Ready');
+    chirp('click');
+  }, [chirp]);
+
+  const onSourceImgLoad = useCallback(() => {
+    const img = sourceImgRef.current;
+    if (!img) return;
+    setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
+    setSystemLog(`FRAME MOUNTED // ${imageFile?.name || 'image'} // ${img.naturalWidth}x${img.naturalHeight}px`);
+    fitCanvasToScreen();
+  }, [imageFile]);
+
+  /* ---- SENTINEL: canvas viewport ---- */
+  const fitCanvasToScreen = useCallback(() => {
+    const canvas = mainCanvasRef.current;
+    const host = canvasHostRef.current;
+    const img = sourceImgRef.current;
+    if (!canvas || !host || !img || !img.complete || img.naturalWidth === 0) return;
+    const hostW = host.clientWidth;
+    const hostH = host.clientHeight;
+    if (!hostW || !hostH) return;
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const hostRatio = hostW / hostH;
+    if (hostRatio > imgRatio) {
+      canvas.height = hostH;
+      canvas.width = Math.round(hostH * imgRatio);
+    } else {
+      canvas.width = hostW;
+      canvas.height = Math.round(hostW / imgRatio);
+    }
+    renderCanvas();
   }, []);
 
-  const handleClearGeofence = useCallback(() => {
-    onConfigChange({ geofence: [] });
-    setIsDrawing(false);
-  }, [onConfigChange]);
+  useEffect(() => {
+    window.addEventListener('resize', fitCanvasToScreen);
+    return () => window.removeEventListener('resize', fitCanvasToScreen);
+  }, [fitCanvasToScreen]);
 
-  const handleDismissAlert = useCallback((alert) => {
-    setAlerts(prev => prev.filter(a => a !== alert));
+  const resetCanvasView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    fitCanvasToScreen();
+    chirp('click');
+  }, [fitCanvasToScreen, chirp]);
+
+  const stepZoom = useCallback((factor) => {
+    setZoom((z) => {
+      const nz = Math.min(Math.max(0.8, z * factor), 10);
+      if (nz <= 1) setPan({ x: 0, y: 0 });
+      return nz;
+    });
+    chirp('click');
+  }, [chirp]);
+
+  const renderCanvas = useCallback(() => {
+    const canvas = mainCanvasRef.current;
+    const img = sourceImgRef.current;
+    if (!canvas || !img || !img.src || canvas.width === 0) return;
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(pan.x, pan.y);
+    ctx.scale(zoom, zoom);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (filteredBoxes.length > 0) {
+      const q = (detections?.query || query).toUpperCase();
+      filteredBoxes.forEach((b) => {
+        const origIdx = detections.boxes.indexOf(b);
+        const x = (b.x1 / 1000) * canvas.width;
+        const y = (b.y1 / 1000) * canvas.height;
+        const w = ((b.x2 - b.x1) / 1000) * canvas.width;
+        const h = ((b.y2 - b.y1) / 1000) * canvas.height;
+        const isSel = origIdx === selectedIndex;
+        const stroke = isSel ? '#3b82f6' : '#22c55e';
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = (isSel ? 2 : 1) / zoom;
+        ctx.strokeRect(x, y, w, h);
+        const corner = Math.min(8 / zoom, w / 4, h / 4);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5 / zoom;
+        ctx.beginPath();
+        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+        ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
+        ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
+        ctx.stroke();
+        const label = `#${origIdx + 1} ${q}`;
+        const fontSize = Math.max(10 / zoom, 8);
+        ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+        const textW = ctx.measureText(label).width;
+        ctx.fillStyle = stroke;
+        ctx.fillRect(x, Math.max(0, y - 16 / zoom), textW + 8 / zoom, 16 / zoom);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, x + 4 / zoom, Math.max(fontSize, y - 4 / zoom));
+      });
+    }
+    ctx.restore();
+  }, [filteredBoxes, detections, selectedIndex, zoom, pan, query]);
+
+  useEffect(() => { renderCanvas(); }, [renderCanvas, imageURL]);
+
+  /* canvas pan/zoom gestures */
+  const onWheel = useCallback((e) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 1.15 : 0.85;
+    setZoom((z) => {
+      const nz = Math.min(Math.max(0.8, z * delta), 10);
+      if (nz <= 1) setPan({ x: 0, y: 0 });
+      return nz;
+    });
   }, []);
 
-  const handleExportAlerts = useCallback(() => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(alerts, null, 2));
+  const onMouseDown = useCallback((e) => {
+    if (zoom > 1) dragRef.current = { dragging: true, sx: e.clientX - pan.x, sy: e.clientY - pan.y };
+  }, [zoom, pan]);
+
+  useEffect(() => {
+    const move = (e) => {
+      if (dragRef.current.dragging) setPan({ x: e.clientX - dragRef.current.sx, y: e.clientY - dragRef.current.sy });
+    };
+    const up = () => { dragRef.current.dragging = false; };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+  }, []);
+
+  /* ---- SENTINEL: inference dispatch ---- */
+  const executeInference = useCallback(async () => {
+    if (!imageFile || !query.trim() || inferRunning) return;
+    setInferRunning(true);
+    setHudState('Processing...');
+    setSystemLog('DISPATCHING PAYLOAD TO NEURAL INFERENCE ENGINE...');
+    chirp('click');
+    const t0 = performance.now();
+    const formData = new FormData();
+    formData.append('query', query);
+    formData.append('image', imageFile);
+    try {
+      let response = await fetch('/api/detect', { method: 'POST', body: formData });
+      if (response.status === 404) response = await fetch('/detect', { method: 'POST', body: formData });
+      if (!response.ok) throw new Error(`HTTP Fault: ${response.status}`);
+      const data = await response.json();
+      const elapsed = Math.round(performance.now() - t0);
+      setDetections({ ...data, latency_ms: data.latency_ms ?? elapsed });
+      setSelectedIndex(-1);
+      setTargetMetrics(null);
+      setHudState(data.boxes?.length ? 'Active Tracking' : 'No Signatures');
+      setSystemLog(`SUCCESS: ${data.boxes?.length || 0} SIGNATURES DETECTED IN ${elapsed}MS`);
+      chirp('lock');
+    } catch (err) {
+      setHudState('Fault');
+      setSystemLog(`INFERENCE FAULT: ${err.message}`);
+      chirp('alert');
+    } finally {
+      setInferRunning(false);
+    }
+  }, [imageFile, query, inferRunning, chirp]);
+
+  /* ---- SENTINEL: manifest + inspector ---- */
+  const focusTarget = useCallback((idx) => {
+    if (!detections?.boxes?.[idx]) return;
+    setSelectedIndex(idx);
+    chirp('click');
+    const b = detections.boxes[idx];
+    const img = sourceImgRef.current;
+    if (!img || !img.naturalWidth) return;
+    const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
+    const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
+    const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
+    const estDist = Math.max(5, (100 - areaPct) * 1.8);
+    setTargetMetrics({ dims: `${pixelW} x ${pixelH} px`, dist: `${estDist.toFixed(1)} m`, area: `${areaPct.toFixed(1)} %`, threat: areaPct > 15 ? 'HIGH (CLOSE)' : 'MONITORED' });
+    const crop = cropCanvasRef.current;
+    if (crop) {
+      const cctx = crop.getContext('2d');
+      crop.width = Math.max(1, pixelW);
+      crop.height = Math.max(1, pixelH);
+      const sx = (b.x1 / 1000) * img.naturalWidth;
+      const sy = (b.y1 / 1000) * img.naturalHeight;
+      cctx.clearRect(0, 0, crop.width, crop.height);
+      cctx.drawImage(img, sx, sy, pixelW, pixelH, 0, 0, pixelW, pixelH);
+    }
+    renderCanvas();
+  }, [detections, chirp, renderCanvas]);
+
+  /* ---- SENTINEL: exports ---- */
+  const exportManifestJSON = useCallback(() => {
+    if (!detections) return;
+    const blob = new Blob([JSON.stringify(detections, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = dataStr;
-    a.download = "ibvap_alerts.json";
+    a.href = URL.createObjectURL(blob);
+    a.download = `SENTINEL_MISSION_${Date.now()}.json`;
     a.click();
-  }, [alerts]);
+    chirp('click');
+  }, [detections, chirp]);
 
-  const handleSnapshot = useCallback(() => {
+  const exportManifestCSV = useCallback(() => {
+    if (!detections?.boxes) return;
+    let csv = 'Index,Class,X1,Y1,X2,Y2,Width,Height\n';
+    detections.boxes.forEach((b, i) => {
+      csv += `${i + 1},${detections.query},${b.x1},${b.y1},${b.x2},${b.y2},${b.x2 - b.x1},${b.y2 - b.y1}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `SENTINEL_MANIFEST_${Date.now()}.csv`;
+    a.click();
+    chirp('click');
+  }, [detections, chirp]);
+
+  const captureSnapshot = useCallback(() => {
+    const canvas = mainCanvasRef.current;
+    if (!canvas || canvas.width === 0) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `SURVEILLANCE_CAPTURE_${Date.now()}.png`;
+    a.click();
+    chirp('click');
+  }, [chirp]);
+
+  const snapshotLive = useCallback(() => {
     if (!frame) return;
     const a = document.createElement('a');
     a.href = frame;
     a.download = `snapshot_${Date.now()}.jpg`;
     a.click();
-  }, [frame]);
+    chirp('click');
+  }, [frame, chirp]);
 
-  const activeCamera = cameras.find(c => c.id === activeCameraId);
+  const exportAlerts = useCallback(() => {
+    const blob = new Blob([JSON.stringify(alerts, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ibvap_alerts.json';
+    a.click();
+    chirp('click');
+  }, [alerts, chirp]);
+
+  const clearDetections = useCallback(() => {
+    setDetections(null);
+    setSelectedIndex(-1);
+    setTargetMetrics(null);
+    const crop = cropCanvasRef.current;
+    if (crop) crop.getContext('2d').clearRect(0, 0, crop.width, crop.height);
+    setSystemLog('DATA PURGED // OPERATIONAL BUFFER RESET');
+    renderCanvas();
+    chirp('click');
+  }, [renderCanvas, chirp]);
+
+  /* ---- live geofence drawing ---- */
+  const liveImgRef = useRef(null);
+  const geoCanvasRef = useRef(null);
+  const [liveImgReady, setLiveImgReady] = useState(false);
+
+  const drawGeofenceOverlay = useCallback(() => {
+    const canvas = geoCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const img = liveImgRef.current;
+    if (config.geofence.length > 0 && img?.naturalWidth) {
+      const imageRect = img.getBoundingClientRect();
+      const scale = Math.min(imageRect.width / img.naturalWidth, imageRect.height / img.naturalHeight);
+      const iw = img.naturalWidth * scale;
+      const ih = img.naturalHeight * scale;
+      const ox = imageRect.left - rect.left + (imageRect.width - iw) / 2;
+      const oy = imageRect.top - rect.top + (imageRect.height - ih) / 2;
+      ctx.strokeStyle = 'rgba(239,68,68,0.85)';
+      ctx.fillStyle = 'rgba(239,68,68,0.15)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash(isDrawing ? [8, 4] : []);
+      ctx.beginPath();
+      config.geofence.forEach((p, i) => {
+        const x = ox + p[0] * iw;
+        const y = oy + p[1] * ih;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      config.geofence.forEach((p) => {
+        const x = ox + p[0] * iw;
+        const y = oy + p[1] * ih;
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ef4444'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+    }
+  }, [config.geofence, isDrawing]);
+
+  useEffect(() => { drawGeofenceOverlay(); }, [drawGeofenceOverlay, liveImgReady, frame]);
+
+  const onLiveOverlayClick = useCallback((e) => {
+    if (!isDrawing || !liveImgRef.current?.naturalWidth) return;
+    const canvas = geoCanvasRef.current;
+    const canvasRect = canvas.getBoundingClientRect();
+    const imageRect = liveImgRef.current.getBoundingClientRect();
+    const scale = Math.min(imageRect.width / liveImgRef.current.naturalWidth, imageRect.height / liveImgRef.current.naturalHeight);
+    const iw = liveImgRef.current.naturalWidth * scale;
+    const ih = liveImgRef.current.naturalHeight * scale;
+    const ox = imageRect.left - canvasRect.left + (imageRect.width - iw) / 2;
+    const oy = imageRect.top - canvasRect.top + (imageRect.height - ih) / 2;
+    const x = (e.clientX - canvasRect.left - ox) / iw;
+    const y = (e.clientY - canvasRect.top - oy) / ih;
+    if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+      onConfigChange({ geofence: [...config.geofence, [x, y]] });
+      chirp('click');
+    }
+  }, [isDrawing, config.geofence, onConfigChange, chirp]);
+
+  /* ---- misc handlers ---- */
+  const handleDismissAlert = useCallback((alert) => {
+    setAlerts((prev) => prev.filter((a) => a !== alert));
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setIsMuted((m) => !m);
+    chirp('click');
+  }, [chirp]);
+
+  const activeCamera = cameras.find((c) => c.id === activeCameraId);
+  const runDisabled = !imageFile || !query.trim() || inferRunning;
+  const visibleAlerts = alertFilter === 'ALL' ? alerts : alerts.filter((a) => a.severity === alertFilter);
 
   return (
-    <div className="ibvap-layout h-screen">
-      <Header
-        stats={systemStats}
-        onCameraSelect={handleCameraSelect}
-        cameras={cameras}
-        time={time}
-        connectionState={connectionState}
-        onOpenSettings={() => setSettingsModal(true)}
-        onExportAlerts={handleExportAlerts}
-        onSnapshot={handleSnapshot}
-      />
-
-      <main className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar - Camera Tree */}
-        <CameraSidebar
-          cameras={cameras}
-          activeCameraId={activeCameraId}
-          onSelect={handleCameraSelect}
-          onAdd={handleAddCamera}
-          onEdit={handleEditCamera}
-          onRemove={handleRemoveCamera}
-        />
-
-        {/* Center - Video View */}
-        <section className="flex-1 flex flex-col min-w-0">
-          <StatsPanel stats={{
-            frames_processed: systemStats.frames_processed,
-            total_detections: systemStats.total_detections,
-            total_alerts: alerts.length,
-            avg_inference_ms: systemStats.avg_inference_ms,
-            fps: systemStats.fps,
-            detections: systemStats.detections,
-            tracks: systemStats.tracks
-          }} />
-
-          <div className="flex-1 relative min-h-0">
-            <VideoView
-              frame={frame}
-              geofence={config.geofence}
-              isDrawing={isDrawing}
-              onCanvasClick={handleCanvasClick}
-              onDrawToggle={handleDrawToggle}
-              onClearGeofence={handleClearGeofence}
-              stats={{ inference_ms: systemStats.inference_ms || systemStats.avg_inference_ms, detections: systemStats.detections, tracks: systemStats.tracks, fps: systemStats.fps, inference_available: systemStats.inference_available }}
-              cameraName={activeCamera?.name}
-            />
+    <>
+      <header>
+        <div className="nav-brand">
+          <span className="brand-badge">PRO-VLM 3B</span>
+          <span className="brand-title">SENTINEL RECON &amp; SURVEILLANCE SUITE</span>
+        </div>
+        <div className="header-meta">
+          <div className="meta-tag">
+            <span className="indicator-dot" id="systemDot" style={backendOnline ? undefined : { background: 'var(--status-red)', boxShadow: '0 0 0 3px rgba(198,40,40,0.10)' }} />
+            <span id="systemStatus">{backendOnline ? 'ENGINE ONLINE' : 'BACKEND OFFLINE'}</span>
           </div>
-        </section>
+          <div className="meta-tag"><span>LINK: <b>{connectionState.toUpperCase()}</b></span></div>
+          <div className="meta-tag"><span>PORT: <b>8000</b></span></div>
+          <div className="meta-tag"><span id="systemClock">{time}</span></div>
+        </div>
+      </header>
 
-        <ControlPanel
-          config={config}
-          onConfigChange={onConfigChange}
-          availablePrompts={AVAILABLE_PROMPTS}
-          inferenceAvailable={systemStats.inference_available}
-        />
+      <div className="workspace-grid">
+        {/* ============ LEFT: controls & ingestion ============ */}
+        <aside className="sidebar" aria-label="Controls">
+          <div className="panel-block">
+            <div className="panel-title"><span>OPTICAL SOURCE &amp; SENSOR PIPELINE</span></div>
+            <div className="panel-body">
+              <div className="field">
+                <label>Source Mode</label>
+                <div className="presets-row" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                  <button className="btn-chip" style={sourceMode === 'live' ? { color: 'var(--intel-blue)', borderColor: '#a9c4ed', background: '#edf4ff' } : undefined} onClick={() => { setSourceMode('live'); chirp('click'); }}>Live Stream</button>
+                  <button className="btn-chip" style={sourceMode === 'image' ? { color: 'var(--intel-blue)', borderColor: '#a9c4ed', background: '#edf4ff' } : undefined} onClick={() => { setSourceMode('image'); chirp('click'); }}>Still Image</button>
+                </div>
+              </div>
 
-        {/* Right Sidebar - Alerts */}
-        <AlertPanel
-          alerts={alerts}
-          onDismiss={handleDismissAlert}
-          filter={alertFilter}
-          onFilterChange={setAlertFilter}
-        />
-      </main>
+              {sourceMode === 'live' ? (
+                <>
+                  <div className="field">
+                    <label>Active Camera</label>
+                    <select value={activeCameraId || ''} onChange={(e) => handleCameraSelect(e.target.value)}>
+                      <option value="" disabled>Select camera</option>
+                      {cameras.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name} ({Number(c.fps || 0).toFixed(1)} FPS)</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Camera Registry</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
+                      {cameras.length === 0 && <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>No cameras configured</span>}
+                      {cameras.map((c) => (
+                        <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                          <span className="indicator-dot" style={!c.healthy ? { background: 'var(--status-red)', boxShadow: 'none' } : undefined} />
+                          <button className="btn-chip" style={{ flex: 1, textAlign: 'left' }} onClick={() => handleCameraSelect(c.id)} title={c.source_type}>{c.name}</button>
+                          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => setCameraModal({ open: true, editing: c })} title="Edit">E</button>
+                          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => handleRemoveCamera(c.id)} title="Remove">X</button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <button className="btn-secondary" onClick={() => setCameraModal({ open: true, editing: null })}>+ Add Camera</button>
+                </>
+              ) : (
+                <div className="file-box" id="dropArea" onClick={() => fileInputRef.current?.click()}>
+                  <input ref={fileInputRef} type="file" id="imageInput" accept="image/*" onChange={(e) => handleFile(e.target)} />
+                  <div className="file-box-title" id="dropTitle">{imageFile ? imageFile.name : 'Mount Local Surveillance Frame'}</div>
+                  <div className="file-box-sub" id="dropSub">
+                    {imageFile ? `${(imageFile.size / (1024 * 1024)).toFixed(2)} MB${imageDims.w ? ` // ${imageDims.w}x${imageDims.h}px` : ''}` : 'PNG, JPEG, WebP, TIFF supported'}
+                  </div>
+                </div>
+              )}
 
-      {/* Modals */}
+              <div className="field">
+                <label>Sensor Spectrum Filter</label>
+                <select id="spectrumSelect" value={spectrum} onChange={(e) => { setSpectrum(e.target.value); chirp('click'); }}>
+                  {SPECTRUM_FILTERS.map((f) => (<option key={f.value} value={f.value}>{f.label}</option>))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel-block">
+            <div className="panel-title"><span>TARGET DETECTION QUERY</span></div>
+            <div className="panel-body">
+              <div className="field">
+                <label>Target Query String</label>
+                <input type="text" id="queryInput" className="input-text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. person, backpack, vehicle, plate" />
+              </div>
+              <div className="field">
+                <label>Tactical Quick-Presets</label>
+                <div className="presets-row">
+                  <button className="btn-chip" onClick={() => { setQuery('person, pedestrian'); chirp('click'); }}>Personnel</button>
+                  <button className="btn-chip" onClick={() => { setQuery('car, truck, suv, van'); chirp('click'); }}>Vehicles</button>
+                  <button className="btn-chip" onClick={() => { setQuery('backpack, bag, luggage'); chirp('click'); }}>Packages</button>
+                </div>
+              </div>
+              <div className="field">
+                <label><span>Target Confidence Gate</span><span className="field-mono-val" id="confDisplay">{confGate.toFixed(2)}</span></label>
+                <input type="range" id="confSlider" min="0.05" max="0.95" step="0.05" value={confGate} onChange={(e) => setConfGate(parseFloat(e.target.value))} />
+              </div>
+              <div className="field">
+                <label>Inference Mode (Live + Still)</label>
+                <select value={config.inference_mode} onChange={(e) => onConfigChange({ inference_mode: e.target.value })}>
+                  <option value="fast">Fast (MTP Only)</option>
+                  <option value="hybrid">Hybrid (Recommended)</option>
+                  <option value="slow">Slow (Auto-regressive)</option>
+                </select>
+              </div>
+              <button id="runBtn" className="btn-primary" onClick={executeInference} disabled={sourceMode !== 'image' || runDisabled}>
+                {inferRunning ? 'Running Detection...' : 'Run Zero-Shot Detection'}
+              </button>
+              {sourceMode === 'live' && (
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                  Live detections run server-side from AI Controls prompts below.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="panel-block">
+            <div className="panel-title"><span>AI CONTROLS</span><span className={cn('badge', systemStats.inference_available ? 'badge-green' : 'badge-amber')}>{systemStats.inference_available ? 'MODEL READY' : 'MODEL OFFLINE'}</span></div>
+            <div className="panel-body">
+              {AVAILABLE_PROMPTS.map((p) => (
+                <SentinelToggle key={p.key} checked={!!config.prompts[p.key]} onChange={(v) => onConfigChange({ prompts: { [p.key]: v } })} label={p.label} />
+              ))}
+              <div className="field">
+                <label><span>Global Confidence</span><span className="field-mono-val">{Number(config.confidence_threshold).toFixed(2)}</span></label>
+                <input type="range" min="0.1" max="0.9" step="0.05" value={config.confidence_threshold} onChange={(e) => onConfigChange({ confidence_threshold: parseFloat(e.target.value) })} />
+              </div>
+              <SentinelToggle checked={!!config.tracking_enabled} onChange={(v) => onConfigChange({ tracking_enabled: v })} label="Object Tracking" />
+            </div>
+          </div>
+
+          <div className="panel-block">
+            <div className="panel-title"><span>VIRTUAL PERIMETER</span></div>
+            <div className="panel-body">
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>Points: {config.geofence.length} {isDrawing ? '// DRAWING (click live feed)' : ''}</div>
+              <div className="btn-group" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                <button className="btn-secondary" onClick={() => { setIsDrawing((d) => !d); chirp('click'); }}>{isDrawing ? 'Finish Drawing' : 'Draw Geofence'}</button>
+                <button className="btn-secondary" onClick={() => { onConfigChange({ geofence: [] }); setIsDrawing(false); chirp('click'); }}>Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel-block">
+            <div className="panel-title"><span>TELEMETRY ACTIONS</span></div>
+            <div className="panel-body">
+              <div className="btn-group">
+                <button className="btn-secondary" onClick={exportManifestJSON}>JSON Data</button>
+                <button className="btn-secondary" onClick={exportManifestCSV}>CSV Data</button>
+                <button className="btn-secondary" onClick={sourceMode === 'image' ? captureSnapshot : snapshotLive}>Snap Frame</button>
+              </div>
+              <div className="btn-group">
+                <button className="btn-secondary" onClick={resetCanvasView}>Reset Zoom</button>
+                <button className="btn-secondary" onClick={toggleMute} id="muteBtn">Audio: {isMuted ? 'MUTED' : 'ON'}</button>
+                <button className="btn-secondary" onClick={clearDetections}>Purge</button>
+              </div>
+              <div className="btn-group" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                <button className="btn-secondary" onClick={exportAlerts}>Export Alerts</button>
+                <button className="btn-secondary" onClick={() => setSettingsModal(true)}>System Config</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* ============ CENTER: viewport ============ */}
+        <main className="viewport-container" id="viewportContainer">
+          <div className="viewport-hud">
+            <div className="hud-top-bar">
+              <span className="hud-pill" id="hudRes">Resolution: <b>{sourceMode === 'image' ? (imageDims.w ? `${imageDims.w} x ${imageDims.h}` : '-- x --') : (activeCamera?.name || 'LIVE FEED')}</b></span>
+              <span className="hud-pill" id="hudZoom">Zoom: <b>{zoom.toFixed(2)}x</b></span>
+              <span className="hud-pill" id="hudCount">Signatures: <b>{sourceMode === 'image' ? `${filteredBoxes.length} Locked` : `${systemStats.detections || 0} Det / ${systemStats.tracks || 0} Trk`}</b></span>
+            </div>
+            <div className="hud-bottom-bar">
+              <span className="hud-pill" id="hudTime">Latency: <b>{sourceMode === 'image' ? `${detections?.latency_ms ?? 0} ms` : `${systemStats.inference_ms || systemStats.avg_inference_ms || 0} ms`}</b></span>
+              <span className="hud-pill">Coordinates: <b>Normalized [0-1000]</b></span>
+              <span className="hud-pill" id="hudState">{sourceMode === 'image' ? hudState : connectionState.toUpperCase()}</span>
+            </div>
+          </div>
+
+          <div className="viewport-tools">
+            <button className="tool-btn" onClick={() => stepZoom(1.2)} title="Zoom In">+</button>
+            <button className="tool-btn" onClick={() => stepZoom(0.8)} title="Zoom Out">-</button>
+            <button className="tool-btn" onClick={resetCanvasView} title="Fit to Screen">&#10227;</button>
+          </div>
+
+          <div
+            className="viewport-canvas-host"
+            id="canvasHost"
+            ref={canvasHostRef}
+            onWheel={sourceMode === 'image' ? onWheel : undefined}
+            onMouseDown={sourceMode === 'image' ? onMouseDown : undefined}
+            onDoubleClick={sourceMode === 'image' ? resetCanvasView : undefined}
+          >
+            {sourceMode === 'image' ? (
+              <>
+                <img ref={sourceImgRef} id="sourceImage" src={imageURL || undefined} style={{ display: imageURL ? 'none' : undefined, maxWidth: imageURL ? undefined : 0 }} onLoad={onSourceImgLoad} alt="" />
+                {!imageURL && <div className="crop-placeholder">Mount a surveillance frame from OPTICAL SOURCE panel to begin recon</div>}
+                {imageURL && <canvas ref={mainCanvasRef} id="mainCanvas" className={spectrum} />}
+              </>
+            ) : (
+              <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {frame ? (
+                  <>
+                    <img ref={liveImgRef} src={frame} alt="Live Stream" className={spectrum} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', opacity: isDrawing ? 0.7 : 1 }} onLoad={() => setLiveImgReady(true)} />
+                    <canvas ref={geoCanvasRef} onClick={onLiveOverlayClick} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: isDrawing ? 'crosshair' : 'default' }} />
+                    {!systemStats.inference_available && (
+                      <div style={{ position: 'absolute', bottom: 52, left: 12, maxWidth: 340, border: '1px solid rgba(245,184,0,0.4)', background: 'rgba(0,0,0,0.75)', padding: '6px 10px', fontSize: 11, color: '#f5b800' }}>
+                        Live video connected. Detection disabled: real AI model unavailable.
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="crop-placeholder">Connecting to video stream...<br />{activeCamera?.name || 'No camera selected'}</div>
+                )}
+              </div>
+            )}
+          </div>
+        </main>
+
+        {/* ============ RIGHT: inspector + manifest + alerts ============ */}
+        <aside className="sidebar right" aria-label="Analysis">
+          <div className="panel-block">
+            <div className="panel-title"><span>ISOLATED TARGET INSPECTOR</span></div>
+            <div className="panel-body">
+              <div className="target-crop-box" id="cropBox">
+                <canvas ref={cropCanvasRef} id="cropCanvas" style={{ display: targetMetrics ? undefined : 'none' }} />
+                {!targetMetrics && <div className="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target crop</div>}
+              </div>
+              <div className="metrics-grid">
+                <div className="metric-card"><div className="metric-label">BOUNDING RECT</div><div className="metric-value" id="targDims">{targetMetrics?.dims || '-- x --'}</div></div>
+                <div className="metric-card"><div className="metric-label">EST. DISTANCE</div><div className="metric-value" id="targDist">{targetMetrics?.dist || '-- m'}</div></div>
+                <div className="metric-card"><div className="metric-label">FRAME OCCUPANCY</div><div className="metric-value" id="targArea">{targetMetrics?.area || '-- %'}</div></div>
+                <div className="metric-card"><div className="metric-label">THREAT MATRIX</div><div className="metric-value" id="targThreat">{targetMetrics?.threat || '--'}</div></div>
+              </div>
+              <div className="metrics-grid">
+                <div className="metric-card"><div className="metric-label">CAM FPS</div><div className="metric-value">{Number(systemStats.fps || 0).toFixed(1)}</div></div>
+                <div className="metric-card"><div className="metric-label">FRAMES</div><div className="metric-value">{Number(systemStats.frames_processed || 0).toLocaleString()}</div></div>
+                <div className="metric-card"><div className="metric-label">DETECTIONS</div><div className="metric-value">{Number(systemStats.total_detections || 0).toLocaleString()}</div></div>
+                <div className="metric-card"><div className="metric-label">ALERTS</div><div className="metric-value">{alerts.length}</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel-block" style={{ flex: 1 }}>
+            <div className="panel-title"><span>DETECTED SIGNATURES</span><span id="manifestTotalCount" style={{ fontFamily: 'var(--font-mono)' }}>{filteredBoxes.length} items</span></div>
+            <div className="panel-body" style={{ padding: 10 }}>
+              <div className="table-wrap">
+                <table className="manifest-table">
+                  <thead>
+                    <tr><th>#</th><th>Target Class</th><th>Coords [X1, Y1, X2, Y2]</th><th>Level</th></tr>
+                  </thead>
+                  <tbody id="manifestTableBody">
+                    {filteredBoxes.length === 0 ? (
+                      <tr><td colSpan="4" style={{ textAlign: 'center', padding: 20, color: 'var(--text-dim)' }}>{detections ? 'No targets match current filters' : 'No target signatures logged'}</td></tr>
+                    ) : (
+                      filteredBoxes.map((b) => {
+                        const origIdx = detections.boxes.indexOf(b);
+                        const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
+                        const t = threatOf(areaPct);
+                        return (
+                          <tr key={origIdx} id={`row-${origIdx}`} className={origIdx === selectedIndex ? 'active-row' : ''} onClick={() => focusTarget(origIdx)}>
+                            <td style={{ fontWeight: 600, color: 'var(--text-white)' }}>{origIdx + 1}</td>
+                            <td>{detections.query}</td>
+                            <td>[{b.x1}, {b.y1}, {b.x2}, {b.y2}]</td>
+                            <td><span className={cn('tag-threat', t.cls)}>{t.label}</span></td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel-block" style={{ flex: 1 }}>
+            <div className="panel-title">
+              <span>INCIDENT LOG</span>
+              <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <span style={{ fontFamily: 'var(--font-mono)' }}>{alerts.length}</span>
+                <select value={alertFilter} onChange={(e) => setAlertFilter(e.target.value)} style={{ width: 'auto', padding: '3px 6px', fontSize: 10 }}>
+                  {['ALL', 'CRITICAL', 'WARNING', 'INFO', 'SUCCESS'].map((f) => (<option key={f} value={f}>{f}</option>))}
+                </select>
+              </span>
+            </div>
+            <div className="panel-body" style={{ padding: 10 }}>
+              <div className="table-wrap" style={{ maxHeight: 300 }}>
+                <table className="manifest-table">
+                  <thead><tr><th>Time</th><th>Severity</th><th>Event</th><th></th></tr></thead>
+                  <tbody>
+                    {visibleAlerts.length === 0 ? (
+                      <tr><td colSpan="4" style={{ textAlign: 'center', padding: 20, color: 'var(--text-dim)' }}>No events recorded</td></tr>
+                    ) : (
+                      visibleAlerts.slice(0, 100).map((a, i) => (
+                        <tr key={i}>
+                          <td>{new Date((a.timestamp || Date.now() / 1000) * 1000).toLocaleTimeString()}</td>
+                          <td><span className={cn('tag-threat', a.severity === 'CRITICAL' ? 'threat-high' : a.severity === 'WARNING' ? 'threat-med' : 'threat-low')}>{a.severity}</span></td>
+                          <td>{a.message || a.type}</td>
+                          <td><button className="btn-secondary" style={{ width: 'auto', padding: '2px 7px' }} onClick={() => handleDismissAlert(a)} aria-label="Dismiss">X</button></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        <div className="footer-log" id="systemLog">{systemLog}</div>
+        <div>SENTINEL-3B C2 VLM ENGINE</div>
+      </footer>
+
       <CameraModal
         isOpen={cameraModal.open}
         onClose={() => setCameraModal({ open: false, editing: null })}
         onSave={handleSaveCamera}
         editingCamera={cameraModal.editing}
       />
-
       <SettingsModal
         isOpen={settingsModal}
         onClose={() => setSettingsModal(false)}
         config={config}
         onConfigChange={onConfigChange}
       />
-    </div>
+      <style>{`
+        .sentinel-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 2px 0; }
+        .sentinel-toggle-disabled { opacity: 0.55; cursor: not-allowed; }
+        .sentinel-toggle-track { width: 30px; min-width: 30px; height: 17px; border-radius: 999px; background: #d6dee7; border: 1px solid #c2ccd7; position: relative; transition: background 0.15s ease; }
+        .sentinel-toggle-on { background: var(--intel-blue); border-color: #0d4fd5; }
+        .sentinel-toggle-thumb { position: absolute; top: 1px; left: 1px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,0.25); transition: left 0.15s ease; }
+        .sentinel-toggle-on .sentinel-toggle-thumb { left: 14px; }
+        .sentinel-toggle-label { font-size: 12px; color: var(--text-primary); }
+        .sentinel-modal-overlay { position: fixed; inset: 0; background: rgba(16,24,40,0.45); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+        .sentinel-modal { width: 520px; max-width: 100%; max-height: 90vh; overflow-y: auto; background: #fff; border: 1px solid var(--border); border-radius: 7px; box-shadow: var(--shadow-md); }
+      `}</style>
+    </>
+  );
+}
+
+/* ================= Modals ================= */
+function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
+  const [form, setForm] = useState({ sourceType: 'webcam', source: '', name: '', camera_id: '', username: '', password: '', fps_target: 30, width: '', height: '' });
+
+  useEffect(() => {
+    if (editingCamera) {
+      setForm({
+        sourceType: editingCamera.source_type === 'rtsp' ? 'rtsp' : editingCamera.source_type === 'http_mjpeg' ? 'http' : editingCamera.source_type === 'file' ? 'file' : 'webcam',
+        source: editingCamera.source ?? '',
+        name: editingCamera.name ?? '',
+        camera_id: editingCamera.id ?? '',
+        username: editingCamera.username || '',
+        password: editingCamera.password || '',
+        fps_target: editingCamera.fps_target ?? 30,
+        width: editingCamera.resolution?.[0] || '',
+        height: editingCamera.resolution?.[1] || '',
+      });
+    } else {
+      setForm({ sourceType: 'webcam', source: '', name: '', camera_id: '', username: '', password: '', fps_target: 30, width: '', height: '' });
+    }
+  }, [editingCamera, isOpen]);
+
+  const submit = () => {
+    onSave({ ...form, resolution: form.width && form.height ? [Number(form.width), Number(form.height)] : undefined });
+    onClose();
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={editingCamera ? 'Edit Camera' : 'Add Camera'}
+      footer={<div className="btn-group" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}><button className="btn-secondary" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>{editingCamera ? 'Save Changes' : 'Add Camera'}</button></div>}>
+      <div className="field">
+        <label>Source Type</label>
+        <select value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}>
+          <option value="webcam">Webcam (index)</option>
+          <option value="rtsp">RTSP Stream</option>
+          <option value="http">HTTP/MJPEG</option>
+          <option value="file">Video File</option>
+        </select>
+      </div>
+      <div className="field"><label>Source (URL or Index)</label><input className="input-text" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder={form.sourceType === 'webcam' ? '0' : 'rtsp://...'} /></div>
+      <div className="field"><label>Camera ID</label><input className="input-text" value={form.camera_id} onChange={(e) => setForm({ ...form, camera_id: e.target.value })} placeholder="Auto-generated if empty" /></div>
+      <div className="field"><label>Display Name</label><input className="input-text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="BOP-ALPHA-CAM-01" /></div>
+      <div className="field"><label>FPS Target</label><input className="input-text" type="number" value={form.fps_target} onChange={(e) => setForm({ ...form, fps_target: e.target.value })} /></div>
+    </Modal>
+  );
+}
+
+function SettingsModal({ isOpen, onClose, config, onConfigChange }) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="System Settings"
+      footer={<button className="btn-secondary" onClick={onClose}>Close</button>}>
+      <div className="field">
+        <label>Model Configuration</label>
+        <select value={config.inference_mode} onChange={(e) => onConfigChange({ inference_mode: e.target.value })}>
+          <option value="fast">Fast - MTP Only (Lowest Latency)</option>
+          <option value="hybrid">Hybrid - Balanced (Recommended)</option>
+          <option value="slow">Slow - Auto-regressive (Highest Accuracy)</option>
+        </select>
+      </div>
+      <div className="field">
+        <label><span>Global Confidence</span><span className="field-mono-val">{Number(config.confidence_threshold).toFixed(2)}</span></label>
+        <input type="range" min="0.1" max="0.9" step="0.05" value={config.confidence_threshold} onChange={(e) => onConfigChange({ confidence_threshold: parseFloat(e.target.value) })} />
+      </div>
+      <SentinelToggle checked={!!config.tracking_enabled} onChange={(v) => onConfigChange({ tracking_enabled: v })} label="Enable Multi-Object Tracking" />
+    </Modal>
   );
 }

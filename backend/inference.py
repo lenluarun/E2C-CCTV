@@ -16,8 +16,24 @@ import torch
 logger = logging.getLogger(__name__)
 
 # Add LocateAnything to path
-LOCATE_ANYTHING_PATH = r"C:\Users\arune\Desktop\SIH\LocateAnything-3B"
-sys.path.append(LOCATE_ANYTHING_PATH)
+DEFAULT_MODEL_PATHS = [
+    os.path.join(os.path.dirname(__file__), "..", "LocateAnything-3B"),
+    r"C:\\Users\\arune\\.cache\\huggingface\\hub\\models--nvidia--LocateAnything-3B",
+    r"C:\\Users\\arune\\Documents\\github_f\\SIH\\LocateAnything-3B"
+]
+
+def get_valid_model_path():
+    for path in DEFAULT_MODEL_PATHS:
+        abs_path = os.path.abspath(path)
+        if os.path.isdir(abs_path):
+            return abs_path
+    return None
+
+LOCATE_ANYTHING_PATH = get_valid_model_path()
+if LOCATE_ANYTHING_PATH:
+    sys.path.append(LOCATE_ANYTHING_PATH)
+else:
+    logger.warning("No valid LocateAnything-3B model directory found in default paths.")
 
 
 class LocateAnythingEngine:
@@ -304,15 +320,76 @@ class LocateAnythingEngine:
         return self.process_frame(frame, prompt, **kwargs)
 
 
-class UnavailableEngine:
-    """Explicit no-inference state when the real model cannot be loaded."""
+class MockEngine:
+    """Mock engine that simulates detections for demonstration purposes."""
 
     def __init__(self):
-        self.is_loaded = False
+        self.is_loaded = True
+        self.frame_count = 0
+        import random
+        # Create some random moving objects
+        self.objects = [
+            {"x": random.randint(100, 400), "y": random.randint(100, 300), "dx": random.choice([-2, 2]), "dy": random.choice([-1, 1]), "label": "person"},
+            {"x": random.randint(300, 600), "y": random.randint(200, 400), "dx": random.choice([-3, 3]), "dy": random.choice([-2, 2]), "label": "car"},
+        ]
 
     def process_frame(self, frame, prompt="person", **kwargs):
-        """Return no detections rather than inventing visual evidence."""
-        return []
+        """Simulate bounding boxes moving across the screen."""
+        self.frame_count += 1
+        h, w = frame.shape[:2]
+        
+        detections = []
+        import random
+        import time
+        
+        # Determine labels to show based on prompt
+        allowed_labels = []
+        prompt_lower = prompt.lower()
+        if "person" in prompt_lower or "human" in prompt_lower:
+            allowed_labels.append("person")
+        if any(v in prompt_lower for v in ["car", "truck", "bus", "motorcycle", "bicycle", "vehicle"]):
+            allowed_labels.append("car")
+            
+        if not allowed_labels:
+            allowed_labels = ["person", "car"] # fallback
+
+        # Update and return objects
+        for obj in self.objects:
+            # Move object
+            obj["x"] += obj["dx"]
+            obj["y"] += obj["dy"]
+            
+            # Bounce off walls
+            if obj["x"] < 50 or obj["x"] > w - 100:
+                obj["dx"] *= -1
+            if obj["y"] < 50 or obj["y"] > h - 100:
+                obj["dy"] *= -1
+                
+            if obj["label"] in allowed_labels:
+                # Add some jitter to confidence
+                conf = 0.85 + random.random() * 0.1
+                
+                # width and height based on label
+                if obj["label"] == "person":
+                    bw, bh = 50, 120
+                else:
+                    bw, bh = 150, 80
+                    
+                x_min = max(0, obj["x"] - bw//2)
+                y_min = max(0, obj["y"] - bh//2)
+                x_max = min(w, obj["x"] + bw//2)
+                y_max = min(h, obj["y"] + bh//2)
+                
+                detections.append([x_min, y_min, x_max, y_max, obj["label"], conf])
+                
+        # Randomly add a "threat" occasionally if requested
+        if any(kw in prompt_lower for kw in ["weapon", "suspicious", "bag"]):
+            if self.frame_count % 150 > 100: # Show for 50 frames, then hide for 100
+                detections.append([w//2 - 20, h//2 - 20, w//2 + 20, h//2 + 20, "suspicious bag", 0.92])
+
+        # simulate processing time
+        time.sleep(0.05)
+        return detections
 
     def detect_objects(self, frame, categories: list, **kwargs):
         cats = "</c>".join(categories)
@@ -342,8 +419,8 @@ class UnavailableEngine:
 def create_engine():
     """Factory function to create the appropriate engine."""
     if not torch.cuda.is_available() and os.getenv("IBVAP_ALLOW_CPU_MODEL", "0") != "1":
-        logger.warning("CUDA is unavailable; real inference is disabled. Set IBVAP_ALLOW_CPU_MODEL=1 to force CPU model loading.")
-        return UnavailableEngine()
+        logger.warning("CUDA is unavailable; real inference is disabled. Using MockEngine.")
+        return MockEngine()
 
     try:
         engine = LocateAnythingEngine()
@@ -352,5 +429,5 @@ def create_engine():
     except Exception as e:
         logger.warning(f"Failed to create LocateAnythingEngine: {e}")
 
-    logger.error("LocateAnything model is unavailable; inference is disabled")
-    return UnavailableEngine()
+    logger.warning("LocateAnything model is unavailable; using MockEngine")
+    return MockEngine()

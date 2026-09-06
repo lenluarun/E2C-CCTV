@@ -12,14 +12,37 @@ from typing import Dict, List, Optional, Any
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, File, UploadFile, Form
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, File, UploadFile, Form, Depends, Security
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+import aiohttp
+
+security = HTTPBearer()
+
+def require_admin(credentials: HTTPAuthorizationCredentials = Security(security)):
+    if credentials.credentials != "admin_secret":
+        raise HTTPException(status_code=403, detail="Admin role required")
+    return "admin"
+
+def require_operator(credentials: HTTPAuthorizationCredentials = Security(security)):
+    if credentials.credentials not in ["admin_secret", "operator_secret"]:
+        raise HTTPException(status_code=403, detail="Operator or Admin role required")
+    return "operator"
 
 from camera_stream import CameraManager, CameraConfig, StreamSourceType, create_camera_from_source
 from inference import create_engine, LocateAnythingEngine
 from tracker import ObjectTracker
+
+import os
+import easyocr
+import threading
+import collections
+try:
+    from deepface import DeepFace
+except ImportError:
+    DeepFace = None
 
 # Configure logging
 logging.basicConfig(
@@ -32,6 +55,21 @@ logger = logging.getLogger(__name__)
 camera_manager = CameraManager()
 engine = None
 tracker = ObjectTracker(iou_threshold=0.3, max_age=30, min_hits=2)
+if easyocr:
+    import sys
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except AttributeError:
+        pass
+    ocr_reader = easyocr.Reader(['en'])
+else:
+    ocr_reader = None
+
+# Extracted metadata cache (obj_id -> extracted info)
+extracted_metadata: Dict[str, str] = {}
+processing_objects = set()
+WATCHLIST_DIR = "backend/watchlist"
+os.makedirs(WATCHLIST_DIR, exist_ok=True)
 
 # Configuration state
 config = {
@@ -44,6 +82,8 @@ config = {
         "night_time": False
     },
     "geofence": [],
+    "tripwires": [],
+    "webhooks": [],
     "camera_id": None,
     "inference_mode": "hybrid",
     "confidence_threshold": 0.5,
@@ -56,8 +96,11 @@ config = {
 # Active WebSocket connections
 active_websockets: List[WebSocket] = []
 
+import hashlib
+
 # Alert history
 alert_history: List[Dict] = []
+blockchain_last_hash = "GENESIS_BLOCK"
 max_alert_history = 500
 alert_last_seen: Dict[tuple, float] = {}
 alert_cooldown_seconds = 2.0
@@ -79,22 +122,34 @@ LOGS_DIR = "logs"
 os.makedirs(LOGS_DIR, exist_ok=True)
 
 def save_alert_snapshot(alert, frame, tracked_objects):
+    global blockchain_last_hash
     try:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         alert_id = f"alert_{timestamp}_{alert.get('object_id', 'unknown')}"
         
-        # Save image
-        img_filename = os.path.join(LOGS_DIR, f"{alert_id}.jpg")
+        # Save frame
+        img_filename = f"{LOGS_DIR}/{alert_id}.jpg"
         cv2.imwrite(img_filename, frame)
+        alert["snapshot"] = f"logs/{alert_id}.jpg"
         
-        # Save log info
-        log_filename = os.path.join(LOGS_DIR, f"{alert_id}.json")
+        # Construct payload
+        payload = {
+            "alert": alert,
+            "tracked_objects": tracked_objects,
+            "timestamp": timestamp,
+            "previous_hash": blockchain_last_hash
+        }
+        
+        # Calculate current hash (Blockchain Audit Trail)
+        payload_str = json.dumps(payload, sort_keys=True)
+        current_hash = hashlib.sha256(payload_str.encode()).hexdigest()
+        payload["hash"] = current_hash
+        blockchain_last_hash = current_hash
+        
+        # Save JSON
+        log_filename = f"{LOGS_DIR}/{alert_id}.json"
         with open(log_filename, 'w') as f:
-            json.dump({
-                "alert": alert,
-                "tracked_objects": tracked_objects,
-                "timestamp": timestamp
-            }, f, indent=2)
+            json.dump(payload, f, indent=2)
     except Exception as e:
         logger.error(f"Error saving alert snapshot: {e}")
 
@@ -113,12 +168,21 @@ def build_prompt_from_config(cfg: Dict) -> str:
     if p.get("anpr"):
         prompts.append("license plate")
     if p.get("suspicious"):
-        prompts.append("weapon</c>bag</c>suspicious object</c>unattended baggage")
+        prompts.append("weapon</c>bag</c>suspicious object</c>unattended baggage</c>person climbing fence</c>person scaling wall")
 
     if not prompts:
         prompts.append("person")
 
     return "</c>".join(prompts)
+
+
+def ccw(A, B, C):
+    """Check if three points are listed in a counter-clockwise order."""
+    return (C[1]-A[1]) * (B[0]-A[0]) > (B[1]-A[1]) * (C[0]-A[0])
+
+def line_intersects(A, B, C, D):
+    """Return true if line segments AB and CD intersect."""
+    return ccw(A, C, D) != ccw(B, C, D) and ccw(A, B, C) != ccw(A, B, D)
 
 
 def point_in_polygon(point: tuple, polygon: List[List[float]]) -> bool:
@@ -139,7 +203,68 @@ def point_in_polygon(point: tuple, polygon: List[List[float]]) -> bool:
         j = i
 
     return inside
+    
+async def process_crop_background(obj_id: str, frame: np.ndarray, bbox: list, label: str):
+    """Run heavy OCR or Face Recognition in the background."""
+    if obj_id in processing_objects or obj_id in extracted_metadata:
+        return
+    
+    processing_objects.add(obj_id)
+    x_min, y_min, x_max, y_max = [int(v) for v in bbox]
+    # Ensure bounds
+    h, w = frame.shape[:2]
+    x_min, y_min = max(0, x_min), max(0, y_min)
+    x_max, y_max = min(w, x_max), min(h, y_max)
+    
+    if x_max <= x_min or y_max <= y_min:
+        processing_objects.remove(obj_id)
+        return
+        
+    crop = frame[y_min:y_max, x_min:x_max]
+    
+    try:
+        if "license plate" in label and ocr_reader:
+            results = await asyncio.to_thread(ocr_reader.readtext, crop)
+            text = " ".join([r[1] for r in results if r[2] > 0.3])
+            if text:
+                extracted_metadata[obj_id] = f"Plate: {text}"
+                logger.info(f"ANPR Extracted: {text}")
+        elif "face" in label and DeepFace:
+            # Only search if watchlist has images
+            if any(f.endswith(('.jpg', '.png', '.jpeg')) for f in os.listdir(WATCHLIST_DIR)):
+                dfs = await asyncio.to_thread(
+                    DeepFace.find, 
+                    img_path=crop, 
+                    db_path=WATCHLIST_DIR, 
+                    enforce_detection=False,
+                    silent=True
+                )
+                if dfs and len(dfs) > 0 and len(dfs[0]) > 0:
+                    match_path = dfs[0].iloc[0]['identity']
+                    name = os.path.basename(match_path).split('.')[0].upper()
+                    extracted_metadata[obj_id] = f"MATCH: {name}"
+                    logger.info(f"FRS Match: {name}")
+    except Exception as e:
+        logger.error(f"Background processing error for {label}: {e}")
+    finally:
+        processing_objects.remove(obj_id)
 
+
+async def dispatch_webhook(alert_data: Dict):
+    """Dispatch alert to configured webhooks."""
+    urls = config.get("webhooks", [])
+    if not urls:
+        return
+    async with aiohttp.ClientSession() as session:
+        for url in urls:
+            try:
+                # Strip out large base64 snapshot string if present to keep payload light
+                payload = {k: v for k, v in alert_data.items() if k != "snapshot_base64"}
+                async with session.post(url, json=payload, timeout=5) as resp:
+                    if resp.status >= 400:
+                        logger.error(f"Webhook failed {url}: {resp.status}")
+            except Exception as e:
+                logger.error(f"Webhook error {url}: {e}")
 
 async def process_video_loop():
     """Background task to process video frames continuously."""
@@ -148,6 +273,11 @@ async def process_video_loop():
     # Initialize engine
     if engine is None:
         engine = await asyncio.to_thread(create_engine)
+
+    last_inference_task = None
+    last_detections = []
+    inference_time = 0
+    inference_start_time = 0
 
     while True:
         try:
@@ -163,22 +293,41 @@ async def process_video_loop():
                 await asyncio.sleep(0.033)
                 continue
 
-            # Run inference
-            detections = []
-            inference_time = 0
+            # Low-light enhancement (Night Time)
+            if config.get("prompts", {}).get("night_time", False):
+                # Convert to LAB space and apply CLAHE to L-channel
+                lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
+                l, a, b = cv2.split(lab)
+                clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8,8))
+                cl = clahe.apply(l)
+                limg = cv2.merge((cl,a,b))
+                frame = cv2.cvtColor(limg, cv2.COLOR_LAB2BGR)
+
+            # Run inference asynchronously to avoid blocking the video loop
+            detections = last_detections
             if config.get("inference_enabled", True):
-                start_time = time.time()
                 prompt = build_prompt_from_config(config)
 
-                detections = await asyncio.to_thread(
-                    engine.process_frame,
-                    frame,
-                    prompt,
-                    generation_mode=config.get("inference_mode", "hybrid"),
-                    max_new_tokens=128,
-                    temperature=0.1
-                )
-                inference_time = time.time() - start_time
+                if last_inference_task is None or last_inference_task.done():
+                    if last_inference_task is not None:
+                        try:
+                            last_detections = last_inference_task.result()
+                            detections = last_detections
+                            inference_time = time.time() - inference_start_time
+                        except Exception as e:
+                            logger.error(f"Inference error: {e}")
+                    
+                    inference_start_time = time.time()
+                    last_inference_task = asyncio.create_task(
+                        asyncio.to_thread(
+                            engine.process_frame,
+                            frame.copy(),
+                            prompt,
+                            generation_mode=config.get("inference_mode", "hybrid"),
+                            max_new_tokens=128,
+                            temperature=0.1
+                        )
+                    )
 
 
             # Update statistics
@@ -201,10 +350,11 @@ async def process_video_loop():
                         "id": f"det-{index}",
                         "bbox": [x_min, y_min, x_max, y_max],
                         "label": label,
-                        "confidence": conf
+                        "confidence": conf,
+                        "is_loitering": False,
+                        "is_erratic": False,
+                        "history": []
                     })
-
-            # Draw on frame
             annotated_frame = frame.copy()
             for obj in tracked_objects:
                 x_min, y_min, x_max, y_max = obj["bbox"]
@@ -212,17 +362,33 @@ async def process_video_loop():
                 obj_id = obj["id"]
                 conf = obj.get("confidence", 0.0)
 
+                # Trigger background OCR/FRS on first few hits
+                if obj.get("hits", 0) > 2 and obj.get("hits", 0) < 10:
+                    if "license plate" in label.lower() or "face" in label.lower():
+                        asyncio.create_task(process_crop_background(obj_id, frame, obj["bbox"], label.lower()))
+
+                # Append extracted metadata if available
+                ext_meta = extracted_metadata.get(obj_id)
+                display_label = f"ID:{obj_id} {label} {conf:.2f}"
+                if ext_meta:
+                    display_label += f" [{ext_meta}]"
+
                 # Color based on label type
                 color = get_label_color(label)
 
                 # Draw bbox
-                cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), color, 2)
+                cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+                
+                # Draw trajectory path
+                history = obj.get("history", [])
+                if len(history) > 1:
+                    pts = np.array(history, np.int32).reshape((-1, 1, 2))
+                    cv2.polylines(annotated_frame, [pts], False, color, 2)
 
                 # Draw label background
-                label_text = f"ID:{obj_id} {label} {conf:.2f}"
-                (tw, th), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
-                cv2.rectangle(annotated_frame, (x_min, y_min - th - 8), (x_min + tw + 4, y_min), color, -1)
-                cv2.putText(annotated_frame, label_text, (x_min + 2, y_min - 4),
+                (tw, th), _ = cv2.getTextSize(display_label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+                cv2.rectangle(annotated_frame, (int(x_min), int(y_min) - th - 8), (int(x_min) + tw + 4, int(y_min)), color, -1)
+                cv2.putText(annotated_frame, display_label, (int(x_min) + 2, int(y_min) - 4),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
             # Draw geofence
@@ -234,6 +400,15 @@ async def process_video_loop():
                 cv2.polylines(annotated_frame, [pts], True, (0, 0, 255), 2)
                 cv2.fillPoly(annotated_frame, [pts], (0, 0, 255, 30))
 
+            # Draw tripwires
+            tripwires = config.get("tripwires", [])
+            for tw in tripwires:
+                if len(tw) == 2:
+                    h, w = frame.shape[:2]
+                    pt1 = (int(tw[0][0] * w), int(tw[0][1] * h))
+                    pt2 = (int(tw[1][0] * w), int(tw[1][1] * h))
+                    cv2.line(annotated_frame, pt1, pt2, (0, 255, 255), 2)
+
             # Alert Logic
             alerts = []
             poly_pts = geofence
@@ -242,39 +417,73 @@ async def process_video_loop():
                 x_min, y_min, x_max, y_max = obj["bbox"]
                 label = obj["label"].lower()
                 obj_id = obj["id"]
+                ext_meta = extracted_metadata.get(obj_id, "")
+                is_loitering = obj.get("is_loitering", False)
+                is_erratic = obj.get("is_erratic", False)
+
+                alert = None
 
                 # Threat detection alerts
                 if any(kw in label for kw in ["weapon", "bag", "suspicious", "unattended"]):
-                    alerts.append({
+                    alert = {
                         "type": "THREAT DETECTED",
                         "severity": "CRITICAL",
-                        "message": f"Suspicious object identified: {obj['label']}",
-                        "object_id": obj_id,
-                        "bbox": obj["bbox"],
-                        "timestamp": time.time()
-                    })
+                        "message": f"Suspicious object identified: {obj['label']} {ext_meta}",
+                    }
+                elif any(kw in label for kw in ["climbing", "scaling"]):
+                    alert = {
+                        "type": "PERIMETER SCALING",
+                        "severity": "CRITICAL",
+                        "message": f"Scaling activity identified: {obj['label']} {ext_meta}",
+                    }
 
-                # Vehicle classification
-                elif any(v in label for v in ["car", "truck", "bus", "motorcycle", "bicycle"]):
-                    alerts.append({
+                # Face Recognition Watchlist
+                elif "face" in label and "MATCH:" in ext_meta:
+                    alert = {
+                        "type": "WATCHLIST MATCH",
+                        "severity": "CRITICAL",
+                        "message": f"Watchlist subject identified: {ext_meta}",
+                    }
+                    
+                # Loitering
+                elif is_loitering and ("person" in label or "vehicle" in label or "car" in label):
+                    alert = {
+                        "type": "LOITERING DETECTED",
+                        "severity": "WARNING",
+                        "message": f"Loitering suspected for {obj['label']} (ID: {obj_id})",
+                    }
+                    
+                # Erratic Movement
+                elif is_erratic and ("person" in label or "vehicle" in label or "car" in label):
+                    alert = {
+                        "type": "ERRATIC MOVEMENT",
+                        "severity": "WARNING",
+                        "message": f"Erratic trajectory for {obj['label']} (ID: {obj_id})",
+                    }
+
+                # Vehicle / ANPR
+                elif any(v in label for v in ["car", "truck", "bus", "motorcycle", "bicycle", "license plate"]):
+                    alert = {
                         "type": "VEHICLE DETECTED",
                         "severity": "INFO",
-                        "message": f"{obj['label'].title()} detected (ID: {obj_id})",
-                        "object_id": obj_id,
-                        "bbox": obj["bbox"],
-                        "timestamp": time.time()
-                    })
+                        "message": f"{obj['label'].title()} detected (ID: {obj_id}) {ext_meta}",
+                    }
 
                 # Human detection
                 elif "person" in label or "human" in label:
-                    alerts.append({
+                    alert = {
                         "type": "HUMAN DETECTED",
                         "severity": "INFO",
-                        "message": f"Person detected (ID: {obj_id})",
+                        "message": f"Person detected (ID: {obj_id}) {ext_meta}",
+                    }
+
+                if alert:
+                    alert.update({
                         "object_id": obj_id,
                         "bbox": obj["bbox"],
                         "timestamp": time.time()
                     })
+                    alerts.append(alert)
 
                 # Virtual fence / Geofencing
                 if poly_pts and len(poly_pts) >= 3:
@@ -293,6 +502,41 @@ async def process_video_loop():
                             "timestamp": time.time()
                         })
 
+                # Tripwire intersection
+                history = obj.get("history", [])
+                if len(history) >= 2 and tripwires:
+                    p1 = history[-2]
+                    p2 = history[-1]
+                    for tw_idx, tw in enumerate(tripwires):
+                        if len(tw) == 2:
+                            h, w = frame.shape[:2]
+                            tw_p1 = (tw[0][0] * w, tw[0][1] * h)
+                            tw_p2 = (tw[1][0] * w, tw[1][1] * h)
+                            if line_intersects(p1, p2, tw_p1, tw_p2):
+                                alerts.append({
+                                    "type": "TRIPWIRE CROSSED",
+                                    "severity": "CRITICAL",
+                                    "message": f"Tripwire breached by: {obj['label']} (ID: {obj_id})",
+                                    "object_id": obj_id,
+                                    "bbox": obj["bbox"],
+                                    "zone": f"tripwire_{tw_idx}",
+                                    "timestamp": time.time()
+                                })
+
+            # Unauthorized Night Gathering
+            if config.get("prompts", {}).get("night_time", False):
+                human_count = sum(1 for obj in tracked_objects if "person" in obj["label"].lower() or "human" in obj["label"].lower())
+                if human_count >= 3:
+                    alerts.append({
+                        "type": "UNAUTHORIZED GATHERING",
+                        "severity": "WARNING",
+                        "message": f"Unauthorized night gathering detected ({human_count} persons)",
+                        "object_id": "group",
+                        "bbox": [0,0,0,0],
+                        "zone": "global",
+                        "timestamp": time.time()
+                    })
+
             # Add to alert history
             now = time.time()
             filtered_alerts = []
@@ -304,10 +548,36 @@ async def process_video_loop():
                 filtered_alerts.append(alert)
             alerts = filtered_alerts
 
+            # Frame buffer for video evidence (5 seconds before)
+            if 'frame_buffer' not in locals():
+                frame_buffer = collections.deque(maxlen=150)
+                record_frames_left = 0
+                video_writer = None
+
+            frame_buffer.append(annotated_frame.copy())
+            
             for alert in alerts:
                 alert_history.insert(0, alert)
                 stats["total_alerts"] += 1
                 save_alert_snapshot(alert, annotated_frame, tracked_objects)
+                if alert.get("severity") == "CRITICAL":
+                    asyncio.create_task(dispatch_webhook(alert))
+                    if record_frames_left == 0:
+                        record_frames_left = 150 # record next 5 seconds
+                    filename = f"logs/clip_{int(time.time())}.mp4"
+                    h, w = annotated_frame.shape[:2]
+                    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                    video_writer = cv2.VideoWriter(filename, fourcc, 30.0, (w, h))
+                    for f in frame_buffer:
+                        video_writer.write(f)
+                    alert["video_clip"] = filename
+
+            if record_frames_left > 0 and video_writer:
+                video_writer.write(annotated_frame)
+                record_frames_left -= 1
+                if record_frames_left == 0:
+                    video_writer.release()
+                    video_writer = None
                 
             if len(alert_history) > max_alert_history:
                 alert_history[:] = alert_history[:max_alert_history]
@@ -393,6 +663,8 @@ def get_label_color(label: str) -> tuple:
 class ConfigUpdate(BaseModel):
     prompts: Optional[Dict[str, bool]] = None
     geofence: Optional[List[List[float]]] = None
+    tripwires: Optional[List[List[List[float]]]] = None
+    webhooks: Optional[List[str]] = None
     camera_id: Optional[str] = None
     inference_mode: Optional[str] = None
     confidence_threshold: Optional[float] = None
@@ -439,6 +711,18 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+import os
+from fastapi.responses import FileResponse
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+from fastapi.staticfiles import StaticFiles
+
+@app.get("/")
+async def serve_frontend():
+    return FileResponse(os.path.join(PROJECT_ROOT, "integrated_frontend.html"))
+
+app.mount("/logs", StaticFiles(directory="logs"), name="logs")
 
 app.add_middleware(
     CORSMiddleware,
@@ -604,7 +888,7 @@ async def health_check():
 
 
 @app.get("/api/config")
-async def get_config():
+async def get_config(role: str = Depends(require_operator)):
     return {
         "config": config,
         "cameras": camera_manager.list_cameras(),
@@ -613,7 +897,7 @@ async def get_config():
 
 
 @app.post("/api/config")
-async def update_config(update: ConfigUpdate):
+async def update_config(update: ConfigUpdate, role: str = Depends(require_admin)):
     update_dict = update.model_dump(exclude_unset=True)
     config.update(update_dict)
 
@@ -635,12 +919,30 @@ async def update_config(update: ConfigUpdate):
 
 
 @app.get("/api/cameras")
-async def list_cameras():
+async def list_cameras(role: str = Depends(require_operator)):
     return {"cameras": camera_manager.list_cameras()}
+
+@app.get("/api/cameras/scan")
+async def scan_cameras(role: str = Depends(require_admin)):
+    available = []
+    # Test indices 0 to 4
+    for i in range(5):
+        # Skip if already in use by our manager to prevent conflict
+        if any(c.get("source") == i for c in camera_manager.list_cameras()):
+            available.append({"id": i, "status": "in_use"})
+            continue
+            
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            ret, frame = cap.read()
+            if ret:
+                available.append({"id": i, "status": "available"})
+            cap.release()
+    return {"available_cameras": available}
 
 
 @app.post("/api/cameras")
-async def add_camera(camera_data: CameraAdd):
+async def add_camera(camera_data: CameraAdd, role: str = Depends(require_admin)):
     cam_config = create_camera_from_source(
         source=camera_data.source,
         camera_id=camera_data.camera_id,
@@ -664,14 +966,14 @@ async def add_camera(camera_data: CameraAdd):
 
 
 @app.delete("/api/cameras/{camera_id}")
-async def remove_camera(camera_id: str):
+async def remove_camera(camera_id: str, role: str = Depends(require_admin)):
     success = camera_manager.remove_camera(camera_id)
     if not success:
         raise HTTPException(status_code=404, detail="Camera not found")
     return {"status": "success"}
 
 @app.post("/api/cameras/{camera_id}/start")
-async def start_camera(camera_id: str):
+async def start_camera(camera_id: str, role: str = Depends(require_admin)):
     camera = camera_manager.get_camera(camera_id)
     if not camera:
         raise HTTPException(status_code=404, detail="Camera not found")
@@ -681,7 +983,7 @@ async def start_camera(camera_id: str):
     return {"status": "success", "camera": camera_id}
 
 @app.post("/api/cameras/{camera_id}/stop")
-async def stop_camera(camera_id: str):
+async def stop_camera(camera_id: str, role: str = Depends(require_admin)):
     camera = camera_manager.get_camera(camera_id)
     if not camera:
         raise HTTPException(status_code=404, detail="Camera not found")
@@ -690,7 +992,7 @@ async def stop_camera(camera_id: str):
 
 
 @app.put("/api/cameras/{camera_id}")
-async def update_camera(camera_id: str, camera_data: CameraAdd):
+async def update_camera(camera_id: str, camera_data: CameraAdd, role: str = Depends(require_admin)):
     if camera_id not in camera_manager.cameras:
         raise HTTPException(status_code=404, detail="Camera not found")
 
@@ -714,7 +1016,7 @@ async def update_camera(camera_id: str, camera_data: CameraAdd):
 
 
 @app.post("/api/cameras/{camera_id}/activate")
-async def activate_camera(camera_id: str):
+async def activate_camera(camera_id: str, role: str = Depends(require_admin)):
     success = camera_manager.set_active_camera(camera_id)
     if not success:
         raise HTTPException(status_code=404, detail="Camera not found")
@@ -722,15 +1024,27 @@ async def activate_camera(camera_id: str):
 
 
 @app.get("/api/alerts")
-async def get_alerts(limit: int = 100, severity: Optional[str] = None):
-    alerts = alert_history[:limit]
+async def get_alerts(limit: int = 100, severity: Optional[str] = None, query: Optional[str] = None, start_time: Optional[float] = None, end_time: Optional[float] = None, role: str = Depends(require_operator)):
+    alerts = alert_history
+    
     if severity:
         alerts = [a for a in alerts if a.get("severity") == severity.upper()]
-    return {"alerts": alerts, "total": len(alert_history)}
+        
+    if query:
+        q = query.lower()
+        alerts = [a for a in alerts if q in a.get("message", "").lower() or q in a.get("type", "").lower() or q in str(a.get("object_id", "")).lower()]
+        
+    if start_time is not None:
+        alerts = [a for a in alerts if a.get("timestamp", 0) >= start_time]
+        
+    if end_time is not None:
+        alerts = [a for a in alerts if a.get("timestamp", 0) <= end_time]
+        
+    return {"alerts": alerts[:limit], "total": len(alerts)}
 
 
 @app.get("/api/stats")
-async def get_stats():
+async def get_stats(role: str = Depends(require_operator)):
     camera = camera_manager.get_active_camera()
     return {
         "frames_processed": stats["frames_processed"],
@@ -745,12 +1059,12 @@ async def get_stats():
 
 
 @app.get("/api/tracks")
-async def get_tracks():
+async def get_tracks(role: str = Depends(require_operator)):
     return {"tracks": tracker.get_all_tracks()}
 
 
 @app.post("/api/reset")
-async def reset_system():
+async def reset_system(role: str = Depends(require_admin)):
     global stats, alert_history, alert_last_seen
     tracker.reset()
     alert_history.clear()

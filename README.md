@@ -1,4 +1,4 @@
-# IBVAP — Intelligent Border Video Analytics Platform
+# E2C — Intelligent Border Video Analytics Platform
 
 <div align="center">
 
@@ -158,8 +158,8 @@ sequenceDiagram
 
 ```bash
 # 1. Clone repository and initialize Git LFS
-git clone [https://github.com/your-org/ibvap.git](https://github.com/your-org/ibvap.git)
-cd ibvap
+git clone [https://github.com/lenluarun/SIH.git](https://github.com/lenluarun/SIH.git)
+cd E2C
 git lfs install
 
 # 2. Acquire LocateAnything-3B weights
@@ -279,7 +279,7 @@ SIH/
 
 ## 🛡 SIH Compliance Matrix
 
-| Track Requirements (PS ID: 26187) | IBVAP Implementation Mechanism | Verification Status |
+| Track Requirements (PS ID: 26187) | E2C Implementation Mechanism | Verification Status |
 | --- | --- | --- |
 | **Human Localization & Tracking** | Zero-shot LocateAnything-3B localization + ByteTrack-style Kalman tracking | **Passed** |
 | **Vehicle Taxonomy Classification** | Multi-class target queries (*truck, off-road vehicle, motorcycle, bus*) | **Passed** |
@@ -296,3 +296,4 @@ SIH/
 * **Software**: Distributed under the standard project license for **Smart India Hackathon 2026**.
 * **Weights & Base Engine**: LocateAnything-3B is governed by the [NVIDIA Research License](https://huggingface.co/nvidia/LocateAnything-3B/blob/main/LICENSE).
 * **Credits**: Built with NVIDIA LocateAnything, OpenCV, FastAPI, and React. Special thanks to the Ministry of Home Affairs / SSB for defining Problem Statement 26187.
+

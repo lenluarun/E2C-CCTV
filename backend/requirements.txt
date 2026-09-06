@@ -33,3 +33,10 @@ python-json-logger>=2.0.0
 # Optional: For production deployment
 # gunicorn>=21.0.0
 # redis>=5.0.0
+
+easyocr
+deepface
+tf-keras
+pandas>=2.1.4
+numpy<2.0
+aiohttp
