@@ -47,17 +47,16 @@
             line-height: 1.7;
         }
 
-        /* 10 Second Background Transition Text */
+        /* Highly Visible 10 Second Background Transition Text */
         .bg-text-container {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
             z-index: -1;
-            font-size: 28vw;
+            font-size: 25vw;
             font-family: 'Orbitron', sans-serif;
             font-weight: 900;
-            color: rgba(0, 0, 0, 0.02);
             text-align: center;
             white-space: nowrap;
             pointer-events: none;
@@ -72,7 +71,8 @@
         .bg-text-1, .bg-text-2 {
             position: absolute;
             transition: all 1s ease-in-out;
-            background: linear-gradient(135deg, rgba(26, 86, 219, 0.05), rgba(255, 122, 0, 0.05));
+            /* Increased visibility */
+            background: linear-gradient(135deg, rgba(26, 86, 219, 0.08), rgba(255, 122, 0, 0.08));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -101,50 +101,45 @@
             justify-content: space-between;
             align-items: center;
             z-index: 1000;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(255,255,255,0.3);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
             transition: all 0.3s ease;
         }
 
         .nav-brand {
             display: flex;
             align-items: center;
-            gap: 15px;
             text-decoration: none;
         }
 
         .nav-logo {
-            height: 45px;
+            height: 60px; /* Increased logo size since text is removed */
             width: auto;
             object-fit: contain;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
-            transition: transform 0.3s;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         
         .nav-brand:hover .nav-logo {
-            transform: scale(1.05);
+            transform: scale(1.1) rotate(-2deg);
         }
 
-        .logo-text {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.4rem;
-            font-weight: 800;
-            color: var(--primary);
-            letter-spacing: 1px;
+        .nav-links {
+            display: flex;
+            gap: 30px;
         }
 
         .nav-links a {
             color: var(--text-dark);
             text-decoration: none;
-            margin-left: 35px;
             font-size: 0.95rem;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            transition: 0.3s;
             position: relative;
+            padding: 5px 0;
         }
 
         .nav-links a::after {
@@ -152,7 +147,7 @@
             position: absolute;
             width: 0;
             height: 3px;
-            bottom: -6px;
+            bottom: 0;
             left: 0;
             background: linear-gradient(90deg, var(--primary), var(--secondary));
             transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -171,27 +166,27 @@
             justify-content: center;
             align-items: center;
             text-align: center;
-            padding: 100px 20px 20px;
+            padding: 120px 20px 40px;
             position: relative;
         }
 
         .hero-badge {
-            background: var(--primary-light);
+            background: #fff;
             color: var(--primary);
-            padding: 8px 16px;
+            padding: 10px 20px;
             border-radius: 30px;
             font-size: 0.85rem;
-            font-weight: 700;
-            letter-spacing: 1px;
-            margin-bottom: 25px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            margin-bottom: 30px;
             text-transform: uppercase;
-            border: 1px solid rgba(26, 86, 219, 0.2);
-            box-shadow: 0 4px 15px rgba(26, 86, 219, 0.1);
+            border: 1px solid var(--primary-light);
+            box-shadow: 0 4px 15px rgba(26, 86, 219, 0.08);
         }
 
         .hero h1 {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(2.5rem, 5vw, 4.5rem);
+            font-size: clamp(2.5rem, 5vw, 4.8rem);
             font-weight: 900;
             margin-bottom: 25px;
             color: var(--text-dark);
@@ -212,46 +207,54 @@
             font-weight: 400;
         }
 
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
         .btn {
-            padding: 16px 45px;
+            padding: 16px 40px;
             background: linear-gradient(135deg, var(--primary), #3b82f6);
             color: #fff;
             text-decoration: none;
             font-family: 'Inter', sans-serif;
-            font-weight: 600;
-            font-size: 1.1rem;
-            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            border-radius: 12px;
             letter-spacing: 0.5px;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 10px 25px rgba(26, 86, 219, 0.3);
+            box-shadow: 0 10px 25px rgba(26, 86, 219, 0.25);
             border: none;
             cursor: pointer;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .btn:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 15px 35px rgba(26, 86, 219, 0.4);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(26, 86, 219, 0.35);
         }
         
         .btn-outline {
-            background: transparent;
+            background: #fff;
             color: var(--primary);
-            border: 2px solid var(--primary);
-            box-shadow: none;
-            margin-left: 20px;
+            border: 2px solid var(--primary-light);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
         }
         
         .btn-outline:hover {
-            background: var(--primary-light);
-            box-shadow: none;
+            border-color: var(--primary);
+            background: var(--bg-light);
         }
 
         /* Main Container */
         .container {
             max-width: 1400px;
             margin: 0 auto;
-            padding: 60px 20px;
+            padding: 0 20px 80px;
         }
 
         .section-header {
@@ -261,34 +264,23 @@
         
         .section-header h2 {
             font-family: 'Orbitron', sans-serif;
-            font-size: 2.5rem;
+            font-size: clamp(2rem, 4vw, 2.8rem);
             color: var(--text-dark);
             margin-bottom: 15px;
+            font-weight: 800;
         }
         
         .section-header p {
             color: var(--text-muted);
-            font-size: 1.1rem;
-            max-width: 600px;
+            font-size: 1.15rem;
+            max-width: 700px;
             margin: 0 auto;
         }
 
-        /* Styled Panels */
-        .panel {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-light);
-            border-radius: 24px;
-            padding: 40px;
-            margin-bottom: 100px;
-            box-shadow: var(--shadow-lg);
-            position: relative;
-            overflow: hidden;
-        }
-
-        /* Features Grid */
+        /* Perfect Grid System */
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 30px;
             margin-bottom: 100px;
         }
@@ -296,12 +288,14 @@
         .feature-card {
             background: #fff;
             border: 1px solid var(--border-light);
-            border-radius: 16px;
-            padding: 35px;
+            border-radius: 20px;
+            padding: 40px;
             box-shadow: var(--shadow-sm);
-            transition: all 0.4s ease;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .feature-card::before {
@@ -310,7 +304,7 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: 4px;
+            height: 5px;
             background: linear-gradient(90deg, var(--primary), var(--secondary));
             transform: scaleX(0);
             transform-origin: left;
@@ -318,7 +312,7 @@
         }
 
         .feature-card:hover {
-            transform: translateY(-10px);
+            transform: translateY(-12px);
             box-shadow: var(--shadow-lg);
         }
 
@@ -328,196 +322,175 @@
 
         .feature-icon {
             font-size: 2.5rem;
-            margin-bottom: 20px;
-            display: inline-block;
-            background: var(--primary-light);
-            width: 70px;
-            height: 70px;
-            line-height: 70px;
-            text-align: center;
-            border-radius: 16px;
+            margin-bottom: 25px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-light);
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
             color: var(--primary);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+            border: 1px solid var(--primary-light);
         }
 
         .feature-card h3 {
-            font-size: 1.3rem;
+            font-size: 1.4rem;
             margin-bottom: 15px;
             color: var(--text-dark);
-            font-weight: 700;
+            font-weight: 800;
+            font-family: 'Inter', sans-serif;
         }
 
         .feature-card p {
             color: var(--text-muted);
-            font-size: 1rem;
-            line-height: 1.6;
+            font-size: 1.05rem;
+            line-height: 1.7;
+            flex-grow: 1;
         }
 
-        /* Beautiful PDF Presentation Frame (iMac Style) */
-        .presentation-display {
-            background: #e2e8f0;
-            padding: 20px 20px 40px 20px;
-            border-radius: 20px 20px 0 0;
-            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05), 0 25px 50px -12px rgba(0,0,0,0.25);
-            border: 1px solid #cbd5e1;
-            position: relative;
-            margin: 0 auto;
-            max-width: 1100px;
-        }
-        
-        .presentation-display::after {
-            content: '';
-            position: absolute;
-            bottom: -20px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 150px;
-            height: 20px;
-            background: linear-gradient(to bottom, #cbd5e1, #94a3b8);
-            border-radius: 0 0 10px 10px;
-        }
-        
-        .presentation-display::before {
-            content: '';
-            position: absolute;
-            bottom: -30px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 300px;
-            height: 10px;
-            background: #cbd5e1;
-            border-radius: 5px;
-        }
-
-        .presentation-screen {
-            background: #000;
-            width: 100%;
-            height: 65vh;
-            min-height: 500px;
-            border-radius: 8px;
-            overflow: hidden;
-            position: relative;
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
-        }
-        
-        /* Frontend App Frame (Browser Style) */
-        .browser-frame {
+        /* Export Options / Frame Controls */
+        .frame-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             background: #fff;
+            padding: 15px 25px;
+            border-radius: 16px 16px 0 0;
             border: 1px solid var(--border-light);
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: var(--shadow-lg);
+            border-bottom: none;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.02);
         }
-        
-        .browser-header {
-            background: #f1f5f9;
-            padding: 12px 20px;
+
+        .frame-title {
+            font-weight: 700;
+            color: var(--text-dark);
+            font-size: 1.1rem;
             display: flex;
             align-items: center;
-            border-bottom: 1px solid var(--border-light);
+            gap: 10px;
         }
-        
-        .browser-dots {
+
+        .frame-actions {
             display: flex;
-            gap: 8px;
+            gap: 15px;
         }
-        
-        .dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
+
+        .action-btn {
+            background: var(--bg-light);
+            color: var(--primary);
+            border: 1px solid var(--primary-light);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .dot-red { background: #ef4444; }
-        .dot-yellow { background: #f59e0b; }
-        .dot-green { background: #10b981; }
-        
-        .browser-url {
-            margin: 0 auto;
-            background: #fff;
-            padding: 4px 15px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            color: var(--text-muted);
+
+        .action-btn:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        /* Container for iframes */
+        .iframe-container {
             border: 1px solid var(--border-light);
-            width: 50%;
-            text-align: center;
-            font-family: var(--font-mono);
+            border-radius: 0 0 16px 16px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: var(--shadow-lg);
+            position: relative;
         }
 
         iframe {
             width: 100%;
-            height: 100%;
-            border: none;
             display: block;
+            border: none;
+            background: #fff;
+        }
+
+        .presentation-iframe {
+            height: 70vh;
+            min-height: 500px;
+        }
+
+        .preview-iframe {
+            height: 80vh;
+            min-height: 600px;
         }
         
-        .pdf-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
+        /* Fallback for fullscreen */
+        ::backdrop {
             background: #fff;
         }
 
         /* Fully Expanded Markdown Styling (Light Theme) */
         .markdown-wrapper {
             background: #fff;
-            padding: 60px;
+            padding: 60px clamp(20px, 5vw, 60px);
             border-radius: 24px;
-            box-shadow: var(--shadow-sm);
+            box-shadow: var(--shadow-lg);
             border: 1px solid var(--border-light);
         }
         
         .markdown-body {
             font-family: 'Inter', sans-serif;
             color: var(--text-dark);
-            font-size: 1.05rem;
+            font-size: 1.1rem;
             max-width: 1000px;
             margin: 0 auto;
         }
         
         .markdown-body h1 {
             font-family: 'Orbitron', sans-serif;
-            font-size: 2.5rem;
-            color: var(--primary);
-            margin-bottom: 1.5rem;
+            font-size: clamp(2rem, 4vw, 3rem);
+            color: var(--text-dark);
+            margin-bottom: 2rem;
             padding-bottom: 1rem;
-            border-bottom: 2px solid var(--primary-light);
+            border-bottom: 3px solid var(--primary);
             text-align: center;
+            font-weight: 900;
         }
         
         .markdown-body h2 {
             font-family: 'Orbitron', sans-serif;
-            font-size: 1.8rem;
-            color: var(--text-dark);
-            margin-top: 3rem;
+            font-size: 2rem;
+            color: var(--primary);
+            margin-top: 3.5rem;
             margin-bottom: 1.5rem;
             padding-bottom: 0.5rem;
             border-bottom: 1px solid var(--border-light);
-            display: flex;
-            align-items: center;
-            gap: 10px;
+            font-weight: 800;
         }
         
         .markdown-body h3 {
-            font-size: 1.4rem;
+            font-size: 1.5rem;
             color: var(--text-dark);
-            margin-top: 2rem;
+            margin-top: 2.5rem;
             margin-bottom: 1rem;
+            font-weight: 700;
         }
         
-        .markdown-body p { margin-bottom: 1.2rem; line-height: 1.8; color: #334155; }
-        .markdown-body a { color: var(--primary); text-decoration: none; font-weight: 500; transition: color 0.2s; }
-        .markdown-body a:hover { color: var(--secondary); text-decoration: underline; }
+        .markdown-body p { margin-bottom: 1.5rem; line-height: 1.8; color: #334155; }
+        .markdown-body a { color: var(--primary); text-decoration: none; font-weight: 600; transition: color 0.2s; border-bottom: 1px dashed var(--primary); padding-bottom: 2px;}
+        .markdown-body a:hover { color: var(--secondary); border-bottom-style: solid; }
         .markdown-body ul, .markdown-body ol { margin-bottom: 1.5rem; padding-left: 2rem; }
-        .markdown-body li { margin-bottom: 0.5rem; color: #334155; }
-        .markdown-body img { max-width: 100%; height: auto; border-radius: 12px; box-shadow: var(--shadow-sm); margin: 2rem 0; display: block; }
+        .markdown-body li { margin-bottom: 0.8rem; color: #334155; line-height: 1.6;}
+        .markdown-body img { max-width: 100%; height: auto; border-radius: 16px; box-shadow: var(--shadow-sm); margin: 2.5rem auto; display: block; }
         
         .markdown-body pre { 
             background: #0f172a; 
             padding: 1.5rem; 
-            border-radius: 12px; 
+            border-radius: 16px; 
             overflow-x: auto; 
-            margin: 1.5rem 0;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+            margin: 2rem 0;
+            box-shadow: inset 0 4px 6px rgba(0,0,0,0.5);
         }
         .markdown-body code { 
             font-family: 'JetBrains Mono', monospace; 
@@ -527,48 +500,56 @@
         .markdown-body p code, .markdown-body li code {
             background: var(--bg-light);
             color: #b91c1c;
-            padding: 0.2em 0.4em;
-            border-radius: 4px;
-            border: 1px solid var(--border-light);
+            padding: 0.2em 0.5em;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            font-weight: 600;
         }
         
-        .markdown-body table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2rem 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-light); }
-        .markdown-body th, .markdown-body td { padding: 16px; text-align: left; border-bottom: 1px solid var(--border-light); }
-        .markdown-body th { background: var(--bg-light); font-weight: 700; color: var(--text-dark); }
+        .markdown-body table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2.5rem 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
+        .markdown-body th, .markdown-body td { padding: 18px; text-align: left; border-bottom: 1px solid var(--border-light); }
+        .markdown-body th { background: #f8fafc; font-weight: 800; color: var(--text-dark); text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px;}
         .markdown-body tr:last-child td { border-bottom: none; }
         
         .markdown-body blockquote { 
-            border-left: 5px solid var(--primary); 
+            border-left: 6px solid var(--primary); 
             background: var(--primary-light); 
-            padding: 1.5rem; 
-            border-radius: 0 12px 12px 0;
-            margin: 1.5rem 0;
+            padding: 1.5rem 2rem; 
+            border-radius: 0 16px 16px 0;
+            margin: 2rem 0;
             color: #1e293b;
             font-style: italic;
+            font-size: 1.15rem;
         }
 
-        /* Responsive adjustments */
-        @media (max-width: 992px) {
-            .nav-links { display: none; }
-            .hero h1 { font-size: 3rem; }
-            .markdown-wrapper { padding: 30px; }
-            .bg-text-container { font-size: 35vw; }
+        /* Mobile Adjustments */
+        @media (max-width: 1024px) {
+            .bg-text-container { font-size: 30vw; }
         }
         
         @media (max-width: 768px) {
             nav { padding: 15px 20px; }
-            .hero { padding-top: 120px; }
-            .hero h1 { font-size: 2.2rem; }
-            .btn-outline { margin-left: 0; margin-top: 15px; }
-            .presentation-screen { height: 40vh; min-height: 300px; }
-            .presentation-display { padding: 10px 10px 20px 10px; }
-            .presentation-display::after, .presentation-display::before { display: none; } /* Hide stand on mobile */
+            .nav-logo { height: 45px; }
+            .nav-links { display: none; }
+            .hero { padding-top: 140px; }
+            .bg-text-container { font-size: 38vw; }
+            .features-grid { grid-template-columns: 1fr; gap: 20px; }
+            .frame-controls { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .frame-actions { width: 100%; justify-content: space-between; }
+            .action-btn { flex: 1; justify-content: center; }
+            .presentation-iframe { height: 50vh; min-height: 400px; }
+        }
+        
+        @media (max-width: 480px) {
+            .btn-group { flex-direction: column; width: 100%; }
+            .btn { width: 100%; justify-content: center; }
+            .markdown-wrapper { padding: 30px 15px; border-radius: 16px;}
         }
     </style>
 </head>
 <body>
 
-    <!-- 10s Fading Background Text -->
+    <!-- Highly Visible 10s Fading Background Text -->
     <div class="bg-text-container">
         <div class="bg-text-1">E2C</div>
         <div class="bg-text-2">SIH</div>
@@ -577,8 +558,8 @@
     <!-- Navigation -->
     <nav>
         <a href="#" class="nav-brand">
-            <img src="assets/logo.png" alt="E2C Logo" class="nav-logo">
-            <span class="logo-text">E2C</span>
+            <img src="assets/logo.png" alt="Logo" class="nav-logo">
+            <!-- Removed text from nav brand as requested -->
         </a>
         <div class="nav-links">
             <a href="#home">Home</a>
@@ -592,11 +573,11 @@
     <!-- Hero Section -->
     <div class="hero" id="home">
         <div class="hero-badge" data-aos="fade-down" data-aos-duration="1000">Smart India Hackathon 2026 // PS 26187</div>
-        <h1 data-aos="zoom-in" data-aos-duration="1000">Intelligent Border <span>Video Analytics</span> Platform</h1>
+        <h1 data-aos="zoom-in" data-aos-duration="1000">Intelligent Border <span>Video Analytics</span></h1>
         <p data-aos="fade-up" data-aos-delay="200" data-aos-duration="1000">Zero-latency threat triage converting standard border optical & thermal feeds into actionable defense intelligence. Powered by an advanced Vision-Language architecture.</p>
-        <div data-aos="fade-up" data-aos-delay="400">
+        <div class="btn-group" data-aos="fade-up" data-aos-delay="400">
             <a href="#preview" class="btn">Launch Live Demo</a>
-            <a href="#presentation" class="btn btn-outline">View Slides</a>
+            <a href="#presentation" class="btn btn-outline">View Presentation</a>
         </div>
     </div>
 
@@ -646,16 +627,20 @@
         <!-- Presentation Section -->
         <div id="presentation" style="padding-top: 40px; margin-bottom: 120px;">
             <div class="section-header" data-aos="fade-up">
-                <h2>Official Pitch Presentation</h2>
+                <h2>Pitch Presentation</h2>
                 <p>Review the end-to-end architecture, technical methodologies, and SIH impact statement.</p>
             </div>
             
             <div data-aos="zoom-in-up" data-aos-duration="1000">
-                <div class="presentation-display">
-                    <div class="presentation-screen">
-                        <!-- Adding #view=FitH to PDF to make it fit nicely -->
-                        <iframe src="E2C-SIH2026-Presentation.pdf#toolbar=0&navpanes=0&view=FitH" class="pdf-iframe" title="SIH Presentation Deck"></iframe>
+                <div class="frame-controls">
+                    <div class="frame-title">📄 Slide Deck View</div>
+                    <div class="frame-actions">
+                        <button onclick="openFullscreen('pres-frame')" class="action-btn">⛶ Full Screen</button>
+                        <a href="E2C-SIH2026-Presentation.pdf" download class="action-btn">⬇ Download PDF</a>
                     </div>
+                </div>
+                <div class="iframe-container" id="pres-frame">
+                    <iframe src="E2C-SIH2026-Presentation.pdf#toolbar=0&navpanes=0&view=FitH" class="presentation-iframe" title="SIH Presentation Deck"></iframe>
                 </div>
             </div>
         </div>
@@ -667,17 +652,16 @@
                 <p>Interact with the SENTINEL-3B tactical frontend. Explore geofencing, threat logs, and telemetry.</p>
             </div>
             
-            <div class="browser-frame" data-aos="fade-up">
-                <div class="browser-header">
-                    <div class="browser-dots">
-                        <div class="dot dot-red"></div>
-                        <div class="dot dot-yellow"></div>
-                        <div class="dot dot-green"></div>
+            <div data-aos="fade-up">
+                <div class="frame-controls">
+                    <div class="frame-title">🔴 Live Terminal Preview</div>
+                    <div class="frame-actions">
+                        <button onclick="openFullscreen('app-frame')" class="action-btn">⛶ Full Screen</button>
+                        <a href="integrated_frontend.html" target="_blank" class="action-btn">↗ Open in New Tab</a>
                     </div>
-                    <div class="browser-url">secure.sih.gov.in/e2c/command-center</div>
                 </div>
-                <div style="height: 75vh; min-height: 600px;">
-                    <iframe src="integrated_frontend.html" title="Integrated Frontend Preview"></iframe>
+                <div class="iframe-container" id="app-frame">
+                    <iframe src="integrated_frontend.html" class="preview-iframe" title="Integrated Frontend Preview"></iframe>
                 </div>
             </div>
         </div>
@@ -706,6 +690,18 @@
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 
     <script>
+        // Fullscreen API Helper
+        function openFullscreen(elemId) {
+            var elem = document.getElementById(elemId);
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) { /* Safari */
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE11 */
+                elem.msRequestFullscreen();
+            }
+        }
+
         // Initialize Scroll Animations
         AOS.init({
             once: true,
@@ -718,7 +714,6 @@
         fetch('README.md')
             .then(response => response.text())
             .then(text => {
-                // Parse markdown and inject it fully (no scrolling container)
                 document.getElementById('readme-content').innerHTML = marked.parse(text);
             })
             .catch(error => {
