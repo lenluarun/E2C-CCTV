@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 .env
 .pytest_cache/
+
+LocateAnything-3B/
+Eagle/
+MagiAttention/
