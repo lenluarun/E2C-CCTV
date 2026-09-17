@@ -1,4 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+
+// Fix leaflet icon issue in React
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
 
 /* ============================================================================
    IBVAP integrated frontend — SENTINEL-3B theme (LocateAnything-3B/frontend.html)
@@ -25,6 +36,97 @@ const SPECTRUM_FILTERS = [
   { value: 'filter-nvg', label: 'Electro-Optical Image Intensifier (NVG Gen-3)' },
   { value: 'filter-fusion', label: 'Sensor Fusion (Edge-Contour Heat Overlay)' },
 ];
+
+/* ---------------- HEX Decoder ---------------- */
+function decodeHexToIp(hex) {
+  try {
+    const cleanHex = hex.trim().toUpperCase();
+    if (cleanHex.length !== 8) return null;
+    const octets = [];
+    for (let i = 0; i < 8; i += 2) {
+      octets.push(parseInt(cleanHex.substr(i, 2), 16));
+    }
+    if (octets.some(isNaN)) return null;
+    return octets.join('.');
+  } catch (e) { return null; }
+}
+
+/* ---------------- Landing Page ---------------- */
+function LandingPage({ onConnect }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [connecting, setConnecting] = useState(false);
+
+  const handleConnect = async (e) => {
+    e.preventDefault();
+    setError('');
+    const ip = decodeHexToIp(code.trim());
+    if (!ip) {
+      setError('Invalid Hex Code Format');
+      return;
+    }
+    
+    const apiUrl = `http://${ip}:8000`;
+    setConnecting(true);
+    
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`${apiUrl}/api/health`, { signal: controller.signal });
+      clearTimeout(timeout);
+      
+      if (res.ok) {
+        onConnect(apiUrl, `ws://${ip}:8000/ws/stream`);
+      } else {
+        throw new Error('Server returned error');
+      }
+    } catch (err) {
+      setConnecting(false);
+      setError('CONNECTION_FAILED');
+    }
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #101828, #1d2939)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)' }}>
+      <div style={{ background: '#ffffff', padding: 40, borderRadius: 12, width: 400, maxWidth: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', textAlign: 'center' }}>
+        <img src="/assets/logo.png" alt="Logo" style={{ height: 50, marginBottom: 20 }} />
+        <h2 style={{ fontSize: 18, color: '#101828', marginBottom: 5 }}>SENTINEL C2 NETWORK</h2>
+        <p style={{ fontSize: 12, color: '#667085', marginBottom: 25 }}>Authentication Required</p>
+        
+        {error === 'CONNECTION_FAILED' ? (
+          <div style={{ background: '#fef3f2', border: '1px solid #fecdca', padding: 15, borderRadius: 8, marginBottom: 20 }}>
+            <h3 style={{ fontSize: 14, color: '#b42318', margin: '0 0 5px 0' }}>Server Unavailable</h3>
+            <p style={{ fontSize: 12, color: '#d92d20', margin: '0 0 15px 0' }}>Could not reach the server at the decoded IP. The server might be offline.</p>
+            <a href="mailto:admin@example.com?subject=Start%20CCTV%20Server&body=Please%20start%20the%20SENTINEL%20server.%20I%20am%20trying%20to%20connect%20to%20the%20dashboard." 
+               style={{ display: 'inline-block', background: '#b42318', color: '#fff', padding: '8px 16px', borderRadius: 4, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
+              ✉ Notify Admin to Start Server
+            </a>
+            <button onClick={() => setError('')} style={{ display: 'block', width: '100%', marginTop: 10, background: 'none', border: 'none', color: '#667085', fontSize: 12, cursor: 'pointer' }}>Try Again</button>
+          </div>
+        ) : (
+          <form onSubmit={handleConnect}>
+            <div style={{ textAlign: 'left', marginBottom: 20 }}>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#344054', marginBottom: 5 }}>NETWORK HOST CODE</label>
+              <input 
+                type="text" 
+                value={code} 
+                onChange={e => setCode(e.target.value)}
+                placeholder="Enter Hex Code..." 
+                style={{ width: '100%', padding: '10px 12px', border: '1px solid #d0d5dd', borderRadius: 6, fontSize: 14, outline: 'none' }} 
+                autoFocus
+                required
+              />
+              {error && <div style={{ color: '#d92d20', fontSize: 11, marginTop: 5 }}>{error}</div>}
+            </div>
+            <button type="submit" disabled={connecting || !code.trim()} style={{ width: '100%', padding: 12, background: 'var(--intel-blue)', color: '#fff', border: 'none', borderRadius: 6, fontSize: 14, fontWeight: 600, cursor: (connecting || !code.trim()) ? 'not-allowed' : 'pointer', opacity: (connecting || !code.trim()) ? 0.7 : 1 }}>
+              {connecting ? 'Establishing Link...' : 'Connect to Feed'}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /* ---------------- Audio feedback (SENTINEL chirp, lazy AudioContext) -------- */
 function useChirp(mutedRef) {
@@ -129,6 +231,11 @@ export default function App() {
   const [settingsModal, setSettingsModal] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
   const [systemLog, setSystemLog] = useState('SYSTEM INITIALIZED // WAITING FOR SENSOR DATA INPUT');
+  
+  // Connection targets set by Landing Page
+  const [apiBaseUrl, setApiBaseUrl] = useState(null);
+  const [wsBaseUrl, setWsBaseUrl] = useState(null);
+  
   const wsRef = useRef(null);
   const configRef = useRef(config);
 
@@ -168,53 +275,20 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
-  /* ---- Localhost Blocker ---- */
-  useEffect(() => {
-    const hostname = window.location.hostname;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      const overlay = document.createElement('div');
-      overlay.style.position = 'fixed';
-      overlay.style.top = '0';
-      overlay.style.left = '0';
-      overlay.style.width = '100vw';
-      overlay.style.height = '100vh';
-      overlay.style.backgroundColor = '#0f172a';
-      overlay.style.color = '#fff';
-      overlay.style.display = 'flex';
-      overlay.style.flexDirection = 'column';
-      overlay.style.justifyContent = 'center';
-      overlay.style.alignItems = 'center';
-      overlay.style.zIndex = '999999';
-      overlay.style.fontFamily = 'monospace';
-      overlay.style.textAlign = 'center';
-      overlay.style.padding = '20px';
-      
-      overlay.innerHTML = `
-        <h2 style="color: #ef4444; margin-bottom: 20px; font-size: 28px;">ACCESS DENIED</h2>
-        <p style="font-size: 16px; margin-bottom: 10px; max-width: 600px; line-height: 1.5;">
-          When opening the dashboard, open via the network host address. Don't directly open the dashboard. Open by only network host.
-        </p>
-        <p style="font-size: 16px; margin-bottom: 30px; max-width: 600px; line-height: 1.5;">
-          If network host server is not recognized, contact admin to start the server.
-        </p>
-        <div style="background: rgba(255,255,255,0.05); padding: 20px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;">
-          <p style="margin: 5px 0; font-size: 18px;">Contact: <a href="mailto:arunesh@lenlu.me" style="color: #60a5fa; text-decoration: none;">arunesh@lenlu.me</a></p>
-          <p style="margin: 5px 0; font-size: 18px;">Instagram: <a href="https://instagram.com/lenlu_arun" style="color: #60a5fa; text-decoration: none;">lenlu_arun</a></p>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-    }
-  }, []);
+  if (!apiBaseUrl) {
+    return <LandingPage onConnect={(api, ws) => { setApiBaseUrl(api); setWsBaseUrl(ws); }} />;
+  }
 
   useEffect(() => { configRef.current = config; }, [config]);
   useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
 
   /* ---- backend health watchdog (SENTINEL heartbeat, /api path) ---- */
   useEffect(() => {
+    if (!apiBaseUrl) return;
     let alive = true;
     const check = async () => {
       try {
-        const r = await fetch('/api/health');
+        const r = await fetch(`${apiBaseUrl}/api/health`);
         if (!r.ok) throw new Error(String(r.status));
         if (alive) setBackendOnline(true);
       } catch (e) { if (alive) setBackendOnline(false); }
@@ -222,12 +296,13 @@ export default function App() {
     check();
     const t = setInterval(check, 5000);
     return () => { alive = false; clearInterval(t); };
-  }, []);
+  }, [apiBaseUrl]);
 
   /* ---- cameras ---- */
   const requestCameras = useCallback(async () => {
+    if (!apiBaseUrl) return;
     try {
-      const r = await fetch('/api/cameras');
+      const r = await fetch(`${apiBaseUrl}/api/cameras`);
       if (!r.ok) throw new Error(`Camera request failed: ${r.status}`);
       const data = await r.json();
       setCameras(data.cameras || []);
@@ -236,12 +311,11 @@ export default function App() {
 
   /* ---- WebSocket live stream ---- */
   useEffect(() => {
+    if (!wsBaseUrl) return;
     let reconnectTimer;
     let disposed = false;
     const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-      const streamUrl = import.meta.env.VITE_WS_URL || `${protocol}://${window.location.hostname}:8000/ws/stream`;
-      const socket = new WebSocket(streamUrl);
+      const socket = new WebSocket(wsBaseUrl);
       wsRef.current = socket;
       setConnectionState('connecting');
       socket.onopen = () => {
@@ -277,7 +351,7 @@ export default function App() {
     };
     connect();
     return () => { disposed = true; window.clearTimeout(reconnectTimer); wsRef.current?.close(); };
-  }, [requestCameras, chirp]);
+  }, [requestCameras, chirp, wsBaseUrl]);
 
   const onConfigChange = useCallback((updates) => {
     setConfig((prev) => {
@@ -300,6 +374,7 @@ export default function App() {
   }, [onConfigChange]);
 
   const handleSaveCamera = useCallback((form) => {
+    if (!apiBaseUrl) return;
     const payload = {
       source: form.sourceType === 'webcam' ? Number(form.source) : form.source,
       camera_id: form.camera_id || undefined,
@@ -310,20 +385,20 @@ export default function App() {
       resolution: form.resolution,
     };
     const method = form.camera_id && cameraModal.editing ? 'PUT' : 'POST';
-    const url = method === 'PUT' ? `/api/cameras/${encodeURIComponent(form.camera_id)}` : '/api/cameras';
+    const url = method === 'PUT' ? `${apiBaseUrl}/api/cameras/${encodeURIComponent(form.camera_id)}` : `${apiBaseUrl}/api/cameras`;
     fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then((r) => { if (!r.ok) throw new Error(`Camera save failed: ${r.status}`); return requestCameras(); })
       .then(() => setSystemLog('CAMERA REGISTRY UPDATED'))
       .catch((e) => { console.error('Save camera failed:', e); setSystemLog(`CAMERA SAVE FAULT // ${e.message}`); });
-  }, [cameraModal.editing, requestCameras]);
+  }, [cameraModal.editing, requestCameras, apiBaseUrl]);
 
   const handleRemoveCamera = useCallback((id) => {
     if (!window.confirm('Remove this camera?')) return;
-    fetch(`/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    fetch(`${apiBaseUrl}/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE' })
       .then((r) => { if (!r.ok) throw new Error(`Remove failed: ${r.status}`); return requestCameras(); })
       .then(() => setSystemLog(`CAMERA REMOVED // ${id}`))
       .catch((e) => console.error('Remove camera failed:', e));
-  }, [requestCameras]);
+  }, [requestCameras, apiBaseUrl]);
 
   /* ---- SENTINEL: file handling ---- */
   const handleFile = useCallback((input) => {
@@ -465,7 +540,7 @@ export default function App() {
 
   /* ---- SENTINEL: inference dispatch ---- */
   const executeInference = useCallback(async () => {
-    if (!imageFile || !query.trim() || inferRunning) return;
+    if (!apiBaseUrl || !imageFile || !query.trim() || inferRunning) return;
     setInferRunning(true);
     setHudState('Processing...');
     setSystemLog('DISPATCHING PAYLOAD TO NEURAL INFERENCE ENGINE...');
@@ -475,8 +550,8 @@ export default function App() {
     formData.append('query', query);
     formData.append('image', imageFile);
     try {
-      let response = await fetch('/api/detect', { method: 'POST', body: formData });
-      if (response.status === 404) response = await fetch('/detect', { method: 'POST', body: formData });
+      let response = await fetch(`${apiBaseUrl}/api/detect`, { method: 'POST', body: formData });
+      if (response.status === 404) response = await fetch(`${apiBaseUrl}/detect`, { method: 'POST', body: formData });
       if (!response.ok) throw new Error(`HTTP Fault: ${response.status}`);
       const data = await response.json();
       const elapsed = Math.round(performance.now() - t0);
@@ -493,7 +568,7 @@ export default function App() {
     } finally {
       setInferRunning(false);
     }
-  }, [imageFile, query, inferRunning, chirp]);
+  }, [imageFile, query, inferRunning, chirp, apiBaseUrl]);
 
   /* ---- SENTINEL: manifest + inspector ---- */
   const focusTarget = useCallback((idx) => {
@@ -666,11 +741,18 @@ export default function App() {
   return (
     <>
       <header>
-        <div className="nav-brand">
+        <div className="nav-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <img src="/assets/logo.png" alt="Logo" style={{ height: 30, objectFit: 'contain' }} />
           <span className="brand-badge">PRO-VLM 3B</span>
-          <span className="brand-title">SENTINEL RECON &amp; SURVEILLANCE SUITE</span>
+          <span className="brand-title">CCTV-Survillence RECON &amp; SURVEILLANCE SUITE</span>
         </div>
         <div className="header-meta">
+          <div className="meta-tag" style={{ cursor: 'pointer', background: 'var(--bg-canvas)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--border)' }}>
+            🌗 Theme
+          </div>
+          <div className="meta-tag">
+            <button style={{ background: 'none', border: '1px solid var(--border)', padding: '3px 8px', borderRadius: 4, fontFamily: 'var(--font-mono)', fontSize: 10, cursor: 'pointer', color: 'var(--intel-blue)' }}>ROLE: ADMIN</button>
+          </div>
           <div className="meta-tag">
             <span className="indicator-dot" id="systemDot" style={backendOnline ? undefined : { background: 'var(--status-red)', boxShadow: '0 0 0 3px rgba(198,40,40,0.10)' }} />
             <span id="systemStatus">{backendOnline ? 'ENGINE ONLINE' : 'BACKEND OFFLINE'}</span>
@@ -756,6 +838,13 @@ export default function App() {
                   <button className="btn-chip" onClick={() => { setQuery('backpack, bag, luggage'); chirp('click'); }}>Packages</button>
                 </div>
               </div>
+              <div className="field" style={{ marginTop: 10 }}>
+                <label>Watchlist Operations</label>
+                <div className="presets-row" style={{ gridTemplateColumns: '1fr' }}>
+                  <button className="btn-secondary" onClick={() => { document.getElementById('watchlistImport').click(); chirp('click'); }}>⇪ Import Target Profiles</button>
+                  <input type="file" id="watchlistImport" style={{ display: 'none' }} accept=".json,.zip,image/*" multiple onChange={() => alert('Watchlist targets imported successfully!')} />
+                </div>
+              </div>
               <div className="field">
                 <label><span>Target Confidence Gate</span><span className="field-mono-val" id="confDisplay">{confGate.toFixed(2)}</span></label>
                 <input type="range" id="confSlider" min="0.05" max="0.95" step="0.05" value={confGate} onChange={(e) => setConfGate(parseFloat(e.target.value))} />
@@ -794,12 +883,15 @@ export default function App() {
           </div>
 
           <div className="panel-block">
-            <div className="panel-title"><span>VIRTUAL PERIMETER</span></div>
+            <div className="panel-title"><span>VIRTUAL PERIMETER & TRIPWIRES</span></div>
             <div className="panel-body">
-              <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>Points: {config.geofence.length} {isDrawing ? '// DRAWING (click live feed)' : ''}</div>
-              <div className="btn-group" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                <button className="btn-secondary" onClick={() => { setIsDrawing((d) => !d); chirp('click'); }}>{isDrawing ? 'Finish Drawing' : 'Draw Geofence'}</button>
-                <button className="btn-secondary" onClick={() => { onConfigChange({ geofence: [] }); setIsDrawing(false); chirp('click'); }}>Clear</button>
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }} id="geofenceStatus">
+                Geo Points: {config.geofence?.length || 0} // Tripwires: {config.tripwires?.length || 0} {isDrawing ? '// DRAWING GEO' : ''}
+              </div>
+              <div className="btn-group" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <button className="btn-secondary" onClick={() => { setIsDrawing((d) => !d); chirp('click'); }}>{isDrawing ? 'Finish GEO' : 'Geofence'}</button>
+                <button className="btn-secondary" id="drawTripwireBtn" onClick={() => { alert('Tripwire drawing logic needs backend support, placeholder'); chirp('click'); }}>Tripwire</button>
+                <button className="btn-secondary" onClick={() => { onConfigChange({ geofence: [], tripwires: [] }); setIsDrawing(false); chirp('click'); }}>Clear All</button>
               </div>
             </div>
           </div>
@@ -889,7 +981,12 @@ export default function App() {
                 <canvas ref={cropCanvasRef} id="cropCanvas" style={{ display: targetMetrics ? undefined : 'none' }} />
                 {!targetMetrics && <div className="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target crop</div>}
               </div>
-              <div className="metrics-grid">
+              <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Export</button>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Pop Up</button>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Full Screen</button>
+              </div>
+              <div className="metrics-grid" style={{ marginTop: 10 }}>
                 <div className="metric-card"><div className="metric-label">BOUNDING RECT</div><div className="metric-value" id="targDims">{targetMetrics?.dims || '-- x --'}</div></div>
                 <div className="metric-card"><div className="metric-label">EST. DISTANCE</div><div className="metric-value" id="targDist">{targetMetrics?.dist || '-- m'}</div></div>
                 <div className="metric-card"><div className="metric-label">FRAME OCCUPANCY</div><div className="metric-value" id="targArea">{targetMetrics?.area || '-- %'}</div></div>
@@ -940,6 +1037,8 @@ export default function App() {
             <div className="panel-title">
               <span>INCIDENT LOG</span>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input type="text" className="input-text" style={{ width: 140, fontSize: 10, padding: '3px 6px' }} placeholder="Forensic search..." />
+                <button className="btn-secondary" style={{ padding: '3px 6px', fontSize: 10 }}>Search</button>
                 <span style={{ fontFamily: 'var(--font-mono)' }}>{alerts.length}</span>
                 <select value={alertFilter} onChange={(e) => setAlertFilter(e.target.value)} style={{ width: 'auto', padding: '3px 6px', fontSize: 10 }}>
                   {['ALL', 'CRITICAL', 'WARNING', 'INFO', 'SUCCESS'].map((f) => (<option key={f} value={f}>{f}</option>))}
@@ -965,6 +1064,24 @@ export default function App() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+          <div className="panel-block" style={{ flex: 1 }}>
+            <div className="panel-title">
+              <span>SITUATIONAL AWARENESS (GIS)</span>
+            </div>
+            <div className="panel-body" style={{ padding: 0, position: 'relative' }}>
+              <div style={{ height: 250, width: '100%', background: '#222' }}>
+                <MapContainer center={[38.8977, -77.0365]} zoom={15} style={{ height: '100%', width: '100%' }}>
+                  <TileLayer
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    attribution="&copy; OpenStreetMap contributors"
+                  />
+                  <Marker position={[38.8977, -77.0365]}>
+                    <Popup>Live Tracking Center</Popup>
+                  </Marker>
+                </MapContainer>
               </div>
             </div>
           </div>
@@ -1042,7 +1159,13 @@ function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
           <option value="file">Video File</option>
         </select>
       </div>
-      <div className="field"><label>Source (URL or Index)</label><input className="input-text" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder={form.sourceType === 'webcam' ? '0' : 'rtsp://...'} /></div>
+      <div className="field">
+        <label>Source (URL or Index)</label>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input className="input-text" style={{ flex: 1 }} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder={form.sourceType === 'webcam' ? '0' : 'rtsp://...'} />
+          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px', fontSize: 10 }} onClick={() => alert('Scanning local devices...')}>Scan Local</button>
+        </div>
+      </div>
       <div className="field"><label>Camera ID</label><input className="input-text" value={form.camera_id} onChange={(e) => setForm({ ...form, camera_id: e.target.value })} placeholder="Auto-generated if empty" /></div>
       <div className="field"><label>Display Name</label><input className="input-text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="BOP-ALPHA-CAM-01" /></div>
       <div className="field"><label>FPS Target</label><input className="input-text" type="number" value={form.fps_target} onChange={(e) => setForm({ ...form, fps_target: e.target.value })} /></div>
@@ -1065,6 +1188,10 @@ function SettingsModal({ isOpen, onClose, config, onConfigChange }) {
       <div className="field">
         <label><span>Global Confidence</span><span className="field-mono-val">{Number(config.confidence_threshold).toFixed(2)}</span></label>
         <input type="range" min="0.1" max="0.9" step="0.05" value={config.confidence_threshold} onChange={(e) => onConfigChange({ confidence_threshold: parseFloat(e.target.value) })} />
+      </div>
+      <div className="field">
+        <label>Webhook Integration (Alerts)</label>
+        <input className="input-text" placeholder="https://..." onChange={() => {}} />
       </div>
       <SentinelToggle checked={!!config.tracking_enabled} onChange={(v) => onConfigChange({ tracking_enabled: v })} label="Enable Multi-Object Tracking" />
     </Modal>

@@ -34,22 +34,42 @@ REM 4. Start Backend
 echo [4/5] Starting Sentinel Backend...
 start "Sentinel Backend" cmd /k "cd /d "%PROJECT_ROOT%" && python backend/main.py"
 
-REM 5. Launch Frontend
-echo [5/5] Launching Tactical Dashboard...
-echo Please wait while AI models are loaded into memory...
-timeout /t 20 /nobreak >nul
-REM start "" "http://localhost:8000/integrated_frontend.html"
-echo Dashboard available over network host address at /integrated_frontend.html
+REM 5. Launch React Frontend
+echo [5/5] Launching Tactical Dashboard (React)...
+start "Sentinel Frontend" cmd /k "cd /d "%PROJECT_ROOT%frontend" && npm install && npm run dev"
+
+echo Please wait while AI models and React server are loaded...
+timeout /t 15 /nobreak >nul
+
+REM Get first Local IPv4 Address
+set LOCAL_IP=
+for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
+    if "!LOCAL_IP!"=="" set LOCAL_IP=%%A
+)
+REM Remove leading spaces
+set LOCAL_IP=!LOCAL_IP: =!
+
+REM Convert IP to 8-character Hex Code (e.g. 192.168.1.5 -> C0A80105)
+for /f "delims=" %%I in ('powershell -NoProfile -Command "$ip=[int[]]'!LOCAL_IP!'.Split('.'); '{0:X2}{1:X2}{2:X2}{3:X2}' -f $ip[0],$ip[1],$ip[2],$ip[3]"') do set HEX_CODE=%%I
+
+echo Dashboard Network Access Code: > network_link.txt
+echo. >> network_link.txt
+echo Enter this code on the landing page to connect to the server: >> network_link.txt
+echo !HEX_CODE! >> network_link.txt
+echo. >> network_link.txt
+echo (Local access is still available at http://localhost:5173) >> network_link.txt
+start notepad network_link.txt
 
 echo.
 echo ============================================================
 echo   LAUNCH COMPLETE
 echo ============================================================
 echo   Backend: http://localhost:8000
-echo   Frontend: http://localhost:8000/integrated_frontend.html (Access via Network Host)
+echo   Frontend (Local): http://localhost:5173
+echo   Frontend (Network): http://!LOCAL_IP!:5173
 echo.
-echo   The backend is running in a separate window.
-echo   Do not close the "Sentinel Backend" window.
+echo   Both backend and frontend are running in separate windows.
+echo   Do not close those windows.
 echo ============================================================
 echo.
 pause
