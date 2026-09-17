@@ -1,6 +1,6 @@
-Network Dashboard Address: 
+Dashboard Network Access Code: 
  
-To access the dashboard from another device on the same network, use this link: 
-http://10.20.146.169:5173 
+Enter this code on the landing page to connect to the server: 
+0A43AB62 
  
 (Local access is still available at http://localhost:5173) 

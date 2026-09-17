@@ -825,6 +825,19 @@ footer {
     </div>
 
     <script>
+        function decodeHexToIp(hex) {
+            try {
+                const cleanHex = hex.trim().toUpperCase();
+                if (cleanHex.length !== 8) return null;
+                const octets = [];
+                for (let i = 0; i < 8; i += 2) {
+                    octets.push(parseInt(cleanHex.substr(i, 2), 16));
+                }
+                if (octets.some(isNaN)) return null;
+                return octets.join('.');
+            } catch (e) { return null; }
+        }
+
         // Parse URL params for host and port, fallback to window.location
         const urlParams = new URLSearchParams(window.location.search);
         
@@ -835,7 +848,11 @@ footer {
         const portParam = urlParams.get('port');
         
         if (hostParam) {
-            const h = hostParam;
+            let h = hostParam;
+            const decodedH = decodeHexToIp(h);
+            if (decodedH) {
+                h = decodedH;
+            }
             const p = portParam || '8000';
             API_URL = `http://${h}:${p}`;
             WS_URL = `ws://${h}:${p}/ws/stream`;

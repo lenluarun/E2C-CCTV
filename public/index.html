@@ -1070,6 +1070,19 @@
             document.getElementById('host-modal').classList.remove('open');
         }
 
+        function decodeHexToIp(hex) {
+            try {
+                const cleanHex = hex.trim().toUpperCase();
+                if (cleanHex.length !== 8) return null;
+                const octets = [];
+                for (let i = 0; i < 8; i += 2) {
+                    octets.push(parseInt(cleanHex.substr(i, 2), 16));
+                }
+                if (octets.some(isNaN)) return null;
+                return octets.join('.');
+            } catch (e) { return null; }
+        }
+
         async function launchDashboard() {
             const btn = document.querySelector('.modal-btn.confirm');
             const originalText = btn.textContent;
@@ -1085,6 +1098,12 @@
                 const parts = host.split(":");
                 host = parts[0];
                 port = parts[1];
+            }
+
+            // Attempt to decode hex if it looks like a hex code
+            const decodedHost = decodeHexToIp(host);
+            if (decodedHost) {
+                host = decodedHost;
             }
 
             const targetUrl = `http://${host}:${port}`;
