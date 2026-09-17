@@ -825,12 +825,25 @@ footer {
     </div>
 
     <script>
-        // Parse URL params for host and port
+        // Parse URL params for host and port, fallback to window.location
         const urlParams = new URLSearchParams(window.location.search);
-        const hostParam = urlParams.get('host') || 'localhost';
-        const portParam = urlParams.get('port') || '8000';
-        const API_URL = `http://${hostParam}:${portParam}`;
-        const WS_URL = `ws://${hostParam}:${portParam}/ws/stream`;
+        
+        let API_URL = '';
+        let WS_URL = '';
+        
+        const hostParam = urlParams.get('host');
+        const portParam = urlParams.get('port');
+        
+        if (hostParam) {
+            const h = hostParam;
+            const p = portParam || '8000';
+            API_URL = `http://${h}:${p}`;
+            WS_URL = `ws://${h}:${p}/ws/stream`;
+        } else {
+            API_URL = window.location.origin;
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            WS_URL = `${wsProtocol}//${window.location.host}/ws/stream`;
+        }
         
         let currentUserRole = 'admin';
         let apiToken = 'admin_secret';

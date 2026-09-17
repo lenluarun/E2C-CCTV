@@ -38,14 +38,15 @@ REM 5. Launch Frontend
 echo [5/5] Launching Tactical Dashboard...
 echo Please wait while AI models are loaded into memory...
 timeout /t 20 /nobreak >nul
-start "" "http://localhost:8000/integrated_frontend.html"
+REM start "" "http://localhost:8000/integrated_frontend.html"
+echo Dashboard available over network host address at /integrated_frontend.html
 
 echo.
 echo ============================================================
 echo   LAUNCH COMPLETE
 echo ============================================================
 echo   Backend: http://localhost:8000
-echo   Frontend: integrated_frontend.html (Opened in browser)
+echo   Frontend: http://localhost:8000/integrated_frontend.html (Access via Network Host)
 echo.
 echo   The backend is running in a separate window.
 echo   Do not close the "Sentinel Backend" window.
