@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 
 # Add LocateAnything to path
 DEFAULT_MODEL_PATHS = [
-    os.path.join(os.path.dirname(__file__), "..", "LocateAnything-3B"),
+    os.path.join(os.path.dirname(__file__), "..", "models", "LocateAnything-3B"),
     r"C:\\Users\\arune\\.cache\\huggingface\\hub\\models--nvidia--LocateAnything-3B",
-    r"C:\\Users\\arune\\Documents\\github_f\\SIH\\LocateAnything-3B"
+    r"C:\\Users\\arune\\Documents\\github_f\\SIH\\models\\LocateAnything-3B"
 ]
 
 def get_valid_model_path():

@@ -248,7 +248,7 @@ npm run dev
 
 ---
 
-## 📂 Repository Structure
+## 📁 Repository Structure
 
 ```
 SIH/
@@ -256,23 +256,20 @@ SIH/
 │   ├── logs/                # Automated forensic snapshots and JSON threat logs
 │   ├── main.py              # FastAPI core: REST router and WebSocket hub
 │   ├── inference.py         # LocateAnything-3B inference & batch execution
-│   ├── camera_stream.py     # Multi-threaded stream ingestion (RTSP/Webcam/File)
+│   ├── camera_stream.py     # Multi-threaded stream ingestion
 │   ├── tracker.py           # Kalman state filter and IoU association
 │   └── requirements.txt     # Python dependency specifications
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx          # Tactical operations dashboard component
-│   │   ├── main.jsx         # Vite entry script
-│   │   └── index.css        # Tailwind style variables & CRT overlays
-│   ├── package.json         # Node runtime configurations
-│   ├── vite.config.js       # Vite build configurations
-│   └── tailwind.config.js   # Tailwind design system mappings
-├── LocateAnything-3B/       # NVIDIA model weights & utility bindings
+├── public/
+│   ├── assets/              # Media assets (images, videos, logo)
+│   ├── index.html           # Landing Page (Cloudflare Pages deploy root)
+│   └── integrated_frontend.html # Tactical C2 Dashboard
+├── docs/                    # Presentations and PDF assets
+├── models/                  # NVIDIA model weights & utility bindings
 │   ├── batch_utils/         # CUDA sparse-attention batch tools
 │   └── *.safetensors        # Model tensor weights
-├── run_project.bat          # Automated startup script for Windows
+├── start_project.bat        # Automated startup script for Windows
+├── verify_frontend.spec.js  # Playwright E2E UI Test Suite
 └── README.md                # System documentation
-
 ```
 
 ---

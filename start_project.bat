@@ -25,20 +25,20 @@ if errorlevel 1 (
 
 REM 3. Install Dependencies
 echo [3/5] Installing dependencies...
-pip install -r %BACKEND_DIR%\requirements.txt --quiet
+pip install -r "%BACKEND_DIR%\requirements.txt" --quiet
 if errorlevel 1 (
     echo [WARN] Some dependencies failed to install.
 )
 
 REM 4. Start Backend
 echo [4/5] Starting Sentinel Backend...
-start "Sentinel Backend" cmd /k "cd /d %PROJECT_ROOT% && python backend/main.py"
+start "Sentinel Backend" cmd /k "cd /d "%PROJECT_ROOT%" && python backend/main.py"
 
 REM 5. Launch Frontend
-echo [5/5] Launching Integrated Frontend...
+echo [5/5] Launching Tactical Dashboard...
 echo Please wait while AI models are loaded into memory...
 timeout /t 20 /nobreak >nul
-start "" "http://localhost:8000"
+start "" "http://localhost:8000/integrated_frontend.html"
 
 echo.
 echo ============================================================

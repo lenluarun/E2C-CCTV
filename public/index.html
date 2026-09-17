@@ -68,27 +68,23 @@
             user-select: none;
         }
         
-        .bg-text-1, .bg-text-2 {
+        .bg-text {
             position: absolute;
             transition: all 1s ease-in-out;
-            /* Increased visibility */
             background: linear-gradient(135deg, rgba(26, 86, 219, 0.08), rgba(255, 122, 0, 0.08));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transform: scale(0.95) translateY(20px);
         }
-        
-        .bg-text-1 { animation: fade1 20s infinite ease-in-out; }
-        .bg-text-2 { animation: fade2 20s infinite ease-in-out; }
 
-        @keyframes fade1 {
-            0%, 45% { opacity: 1; transform: scale(1); }
-            50%, 95% { opacity: 0; transform: scale(1.05) translateY(-20px); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-        @keyframes fade2 {
-            0%, 45% { opacity: 0; transform: scale(0.95) translateY(20px); }
-            50%, 95% { opacity: 1; transform: scale(1); }
-            100% { opacity: 0; transform: scale(0.95) translateY(20px); }
+        .bg-text-1 { animation: cycleText 10s infinite ease-in-out; animation-delay: 0s; }
+        .bg-text-2 { animation: cycleText 10s infinite ease-in-out; animation-delay: 3.33s; }
+        .bg-text-3 { animation: cycleText 10s infinite ease-in-out; animation-delay: 6.66s; }
+
+        @keyframes cycleText {
+            0%, 25% { opacity: 1; transform: scale(1) translateY(0); }
+            33%, 100% { opacity: 0; transform: scale(1.05) translateY(-20px); }
         }
 
         /* Navigation */
@@ -215,27 +211,34 @@
         }
 
         .btn {
-            padding: 16px 40px;
-            background: linear-gradient(135deg, var(--primary), #3b82f6);
-            color: #fff;
-            text-decoration: none;
-            font-family: 'Inter', sans-serif;
-            font-weight: 700;
-            font-size: 1.05rem;
-            border-radius: 12px;
-            letter-spacing: 0.5px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 10px 25px rgba(26, 86, 219, 0.25);
-            border: none;
-            cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            padding: 15px 35px;
+            background: var(--primary);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 20px -5px rgba(26, 86, 219, 0.4);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
         }
 
+        .btn::after {
+            content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.2);
+            transform: scaleX(0); transform-origin: right; transition: transform 0.4s ease;
+        }
+
+        .btn:hover::after { transform: scaleX(1); transform-origin: left; }
+
         .btn:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(26, 86, 219, 0.35);
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -5px rgba(26, 86, 219, 0.5);
+            background: #1e40af;
         }
         
         .btn-outline {
@@ -406,6 +409,12 @@
             background: #fff;
             box-shadow: var(--shadow-lg);
             position: relative;
+            transition: all 0.4s ease;
+        }
+
+        .iframe-container:hover {
+            box-shadow: 0 25px 50px -12px rgba(26, 86, 219, 0.25);
+            transform: translateY(-2px);
         }
 
         iframe {
@@ -533,13 +542,48 @@
             .nav-links { display: none; }
             .hero { padding-top: 140px; }
             .bg-text-container { font-size: 38vw; }
+            
+            /* Text feature cards stack 1x1, but image galleries get a 2x2 grid */
             .features-grid { grid-template-columns: 1fr; gap: 20px; }
+            .features-grid.gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            
             .frame-controls { flex-direction: column; align-items: flex-start; gap: 15px; }
             .frame-actions { width: 100%; justify-content: space-between; }
             .action-btn { flex: 1; justify-content: center; }
             .presentation-iframe { height: 50vh; min-height: 400px; }
         }
         
+        /* Dashboard Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 2000;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.open { display: flex; opacity: 1; }
+        .modal-box {
+            background: #ffffff; width: 420px; max-width: 90%; border-radius: 16px;
+            padding: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transform: translateY(20px) scale(0.95); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .modal-overlay.open .modal-box { transform: translateY(0) scale(1); }
+        .modal-title { font-size: 1.25rem; font-weight: 800; color: var(--text-dark); margin-bottom: 10px; }
+        .modal-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 25px; line-height: 1.5; }
+        .modal-input {
+            width: 100%; padding: 12px 16px; border: 2px solid var(--border-light);
+            border-radius: 8px; font-size: 1rem; font-family: var(--font-mono); color: var(--text-dark);
+            transition: all 0.2s ease; outline: none; margin-bottom: 25px;
+        }
+        .modal-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
+        .modal-btn {
+            padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; transition: all 0.2s ease; border: none;
+        }
+        .modal-btn.cancel { background: var(--bg-light); color: var(--text-muted); }
+        .modal-btn.cancel:hover { background: #e2e8f0; color: var(--text-dark); }
+        .modal-btn.confirm { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(26, 86, 219, 0.2); }
+        .modal-btn.confirm:hover { background: #1e40af; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(26, 86, 219, 0.3); }
+
         @media (max-width: 480px) {
             .btn-group { flex-direction: column; width: 100%; }
             .btn { width: 100%; justify-content: center; }
@@ -548,35 +592,40 @@
     </style>
 </head>
 <body>
+    <!-- Scripts for Network Host Options -->
+    <script>
+        // Init happens at the bottom
+    </script>
 
     <!-- Highly Visible 10s Fading Background Text -->
     <div class="bg-text-container">
-        <div class="bg-text-1">E2C</div>
-        <div class="bg-text-2">SIH</div>
+        <div class="bg-text bg-text-1">E2C</div>
+        <div class="bg-text bg-text-2">CCTV</div>
+        <div class="bg-text bg-text-3">SIH</div>
     </div>
 
     <!-- Navigation -->
     <nav>
         <a href="#" class="nav-brand">
-            <img src="assets/logo.png" alt="Logo" class="nav-logo">
-            <!-- Removed text from nav brand as requested -->
+            <img src="assets/logo.png" alt="E2C Logo" class="nav-logo" style="height: 60px; object-fit: contain;">
         </a>
         <div class="nav-links">
             <a href="#home">Home</a>
             <a href="#features">Features</a>
+            <a href="#gallery">Gallery</a>
             <a href="#presentation">Presentation</a>
-            <a href="#preview">Live Platform</a>
             <a href="#docs">Documentation</a>
+            <a href="#" onclick="openDashboard(); return false;" style="color: var(--primary);">Open Dashboard</a>
         </div>
     </nav>
 
     <!-- Hero Section -->
     <div class="hero" id="home">
-        <div class="hero-badge" data-aos="fade-down" data-aos-duration="1000">Smart India Hackathon 2026 // PS 26187</div>
+        <div class="hero-badge" data-aos="fade-down" data-aos-duration="1000">CCTV-Survillence // E2C</div>
         <h1 data-aos="zoom-in" data-aos-duration="1000">Intelligent Border <span>Video Analytics</span></h1>
         <p data-aos="fade-up" data-aos-delay="200" data-aos-duration="1000">Zero-latency threat triage converting standard border optical & thermal feeds into actionable defense intelligence. Powered by an advanced Vision-Language architecture.</p>
         <div class="btn-group" data-aos="fade-up" data-aos-delay="400">
-            <a href="#preview" class="btn">Launch Live Demo</a>
+            <a href="#" onclick="openDashboard(); return false;" class="btn">Launch Live Demo</a>
             <a href="#presentation" class="btn btn-outline">View Presentation</a>
         </div>
     </div>
@@ -636,11 +685,11 @@
                     <div class="frame-title">📄 Slide Deck View</div>
                     <div class="frame-actions">
                         <button onclick="openFullscreen('pres-frame')" class="action-btn">⛶ Full Screen</button>
-                        <a href="E2C-SIH2026-Presentation.pdf" download class="action-btn">⬇ Download PDF</a>
+                        <a href="../docs/E2C-SIH2026-Presentation.pdf" download class="action-btn">⬇ Download PDF</a>
                     </div>
                 </div>
                 <div class="iframe-container" id="pres-frame">
-                    <iframe src="E2C-SIH2026-Presentation.pdf#toolbar=0&navpanes=0&view=FitH" class="presentation-iframe" title="SIH Presentation Deck"></iframe>
+                    <iframe src="../docs/E2C-SIH2026-Presentation.pdf#toolbar=0&navpanes=0&view=FitH" class="presentation-iframe" title="SIH Presentation Deck"></iframe>
                 </div>
             </div>
         </div>
@@ -657,7 +706,7 @@
                     <div class="frame-title">🔴 Live Terminal Preview</div>
                     <div class="frame-actions">
                         <button onclick="openFullscreen('app-frame')" class="action-btn">⛶ Full Screen</button>
-                        <a href="integrated_frontend.html" target="_blank" class="action-btn">↗ Open in New Tab</a>
+                        <a href="#" onclick="openDashboard(); return false;" class="action-btn">↗ Open in New Tab</a>
                     </div>
                 </div>
                 <div class="iframe-container" id="app-frame">
@@ -666,7 +715,37 @@
             </div>
         </div>
 
-        <!-- Full Documentation Section -->
+        
+        <!-- Media Gallery Section -->
+        <div id="gallery" style="padding-top: 60px;">
+            <div class="section-header" data-aos="fade-up">
+                <h2>Field Demonstrations</h2>
+                <p>Live captures and decoding demos from the tactical operations center.</p>
+            </div>
+            
+            <div class="features-grid" style="grid-template-columns: 1fr;">
+                <div class="feature-card" data-aos="zoom-in" style="padding: 20px;">
+                    <div class="frame-title" style="margin-bottom: 15px;">📹 Real-Time Decoding Demo</div>
+                    <div class="iframe-container" style="padding: 10px; text-align: center;">
+                        <video src="assets/videos/decoding_demo.mp4" controls autoplay muted loop style="max-width: 100%; border-radius: 8px;"></video>
+                    </div>
+                </div>
+            </div>
+
+            <div class="features-grid gallery-grid">
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/1.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/2.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/3.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/4.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/5.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/6.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/7.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/8.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/9.jpeg" style="width:100%; border-radius:10px;"></div>
+                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/10.jpeg" style="width:100%; border-radius:10px;"></div>
+            </div>
+        </div>
+<!-- Full Documentation Section -->
         <div id="docs" style="padding-top: 40px; margin-bottom: 100px;">
             <div class="section-header" data-aos="fade-up">
                 <h2>Technical Documentation</h2>
@@ -711,18 +790,60 @@
         });
 
         // Fetch and render Full Markdown
-        fetch('README.md')
-            .then(response => response.text())
+
+        // Fetch and render Full Markdown
+        fetch("../README.md")
+            .then(response => {
+                if(!response.ok) throw new Error('Network response was not ok');
+                return response.text();
+            })
             .then(text => {
                 document.getElementById('readme-content').innerHTML = marked.parse(text);
             })
             .catch(error => {
-                document.getElementById('readme-content').innerHTML = `
-                    <div style="background: #fee2e2; border-left: 4px solid #ef4444; padding: 20px; border-radius: 4px;">
-                        <h3 style="color: #b91c1c; margin-bottom: 10px; margin-top: 0;">Error Loading Documentation</h3>
-                        <p style="color: #7f1d1d; margin: 0;">Could not retrieve README.md file. Ensure it exists in the root directory.</p>
-                    </div>`;
+                console.warn("Could not fetch README.md via network (likely CORS). Using embedded fallback.");
+                const fallbackMarkdown = "# E2C \u2014 Intelligent Border Video Analytics Platform\n\n<div align=\"center\">\n\n[![SIH 2026](https://img.shields.io/badge/SIH-2026-FF9933?style=for-the-badge&logo=target&logoColor=white)](https://www.sih.gov.in/)\n[![Problem Statement](https://img.shields.io/badge/PS_ID-26187-138808?style=for-the-badge&logo=shield)](https://www.sih.gov.in/)\n[![Model](https://img.shields.io/badge/Model-LocateAnything--3B-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://huggingface.co/nvidia/LocateAnything-3B)\n[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)\n[![React](https://img.shields.io/badge/Frontend-React_18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)\n[![CUDA](https://img.shields.io/badge/Inference-CUDA_12.1-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)\n\n**Autonomous zero-latency threat triage converting standard border optical & thermal feeds into actionable defense intelligence.**\n\n[Key Highlights](#-key-highlights) \u2022 [Architecture](#-system-architecture) \u2022 [Processing Pipeline](#-live-processing-pipeline) \u2022 [Quick Start](#-quick-start) \u2022 [API & Telemetry](#-api--websocket-protocol) \u2022 [SIH Compliance](#-sih-compliance-matrix)\n\n</div>\n\n---\n\n## \ud83c\udfa5 System Demonstration\n\n<div align=\"center\">\n  <h3>Product Walkthrough</h3>\n  <video src=\"assets/videos/demo.mp4\" width=\"800\" controls></video>\n  <p><i>Full system demonstration: Live stream ingestion, zero-shot VLM detection, and real-time geofencing alerts.</i></p>\n</div>\n\n---\n\n## \ud83c\udfaf Key Highlights\n\n<div align=\"center\">\n  <img src=\"assets/images/1.jpeg\" width=\"400\" alt=\"Highlight 1\">\n  <img src=\"assets/images/2.jpeg\" width=\"400\" alt=\"Highlight 2\">\n</div>\n\n* **Hardware-Agnostic Edge Retrofit**: Operates over existing analog, IP (RTSP), ONVIF, and drone links without dedicated proprietary edge chips.\n* **LocateAnything-3B VLM Engine**: Employs an open-vocabulary Vision-Language architecture capable of localized zero-shot querying (e.g., *\"armed individual\"*, *\"unattended backpack\"*).\n* **Accelerated Parallel Box Decoding (PBD)**: Bypasses sequential autoregressive token generation, accelerating bounding box extraction by **2.5\u00d7** at **sub-100ms latency**.\n* **Interactive Geofencing**: In-browser vector polygon boundary configuration running real-time point-in-polygon trajectory intersections.\n* **Persistent Kalman Association**: Preserves track identities through dense dust, foliage, optical occlusions, and thermal handoffs.\n* **Unlimited Uncapped Processing**: FPS limiters removed for maximum throughput and instantaneous streaming capabilities.\n* **Automated Forensic Logging**: Automatically captures and saves high-resolution threat snapshots and JSON metadata to `backend/logs/` during live detections.\n\n---\n\n## \ud83c\udfd7 System Architecture\n\n```mermaid\nflowchart TB\n    subgraph INGEST[\"1. Data Ingestion & Demux\"]\n        direction TB\n        C1[\"Legacy IP / RTSP\"]\n        C2[\"Thermal / IR Optronics\"]\n        C3[\"PTZ Mast Cameras\"]\n        C4[\"Drone / Offline Video Files\"]\n    end\n\n    subgraph BACKEND[\"2. High-Throughput Processing Core (FastAPI)\"]\n        direction TB\n        BUF[\"Asynchronous Stream Ingestion<br/><i>OpenCV Multi-threaded Frame Buffer</i>\"]\n        \n        subgraph VLM[\"NVIDIA LocateAnything-3B Engine\"]\n            ENC[\"MoonViT Vision Encoder\"]\n            LLM[\"Qwen2.5-3B LLM Core\"]\n            PBD[\"Parallel Box Decoder (PBD)\"]\n            ENC --> LLM --> PBD\n        end\n\n        subgraph ANALYTICS[\"State Estimation & Spatial Logic\"]\n            TRK[\"Kalman Filter + IoU Tracker<br/><i>Persistent Trajectory Tracking</i>\"]\n            GEO[\"Point-in-Polygon Engine<br/><i>Breach Vector Resolution</i>\"]\n            SEV[\"Threat & Alert Evaluator<br/><i>CRITICAL | WARNING | INFO</i>\"]\n        end\n\n        BUF --> ENC\n        PBD --> TRK\n        TRK --> GEO\n        GEO --> SEV\n    end\n\n    subgraph CLIENT[\"3. Tactical Command & Control Interface (React + Vite)\"]\n        direction TB\n        WS[\"WebSocket Stream Receiver<br/><i>Base64 Feed + Detection Overlays</i>\"]\n        CANVAS[\"Interactive Vector Canvas<br/><i>Click-to-Draw Polygon Geofencing</i>\"]\n        ALERT[\"Alert Terminal<br/><i>Audited Threat Incident Log</i>\"]\n        METRICS[\"Telemetry HUD<br/><i>FPS, VRAM, and Latency Monitoring</i>\"]\n    end\n\n    INGEST --> BUF\n    SEV -->|\"ws:// (Payload Broadcast)\"| WS\n    WS --> ALERT\n    WS --> METRICS\n    WS --> CANVAS\n    CANVAS -->|\"REST / POST (Updated Polygons)\"| GEO\n\n```\n\n---\n\n## \ud83d\udd04 Live Processing Pipeline\n\n<div align=\"center\">\n  <h3>Inference Pipeline Demo</h3>\n  <video src=\"assets/videos/decoding_demo.mp4\" width=\"800\" controls></video>\n</div>\n\n```mermaid\nsequenceDiagram\n    autonumber\n    participant Camera as Border Video Feed\n    participant Capture as Ingestion Thread\n    participant VLM as LocateAnything-3B (CUDA)\n    participant Tracker as Kalman/IoU Tracker\n    participant Rules as Spatial Boundary Engine\n    participant C2 as Tactical C2 Frontend\n\n    Camera->>Capture: Transmit uncompressed raw frames (RTSP/MJPEG)\n    Capture->>VLM: Non-blocking batch dispatch via asyncio.to_thread()\n    Note over VLM: Parallel Box Decoding + FlashAttention\n    VLM-->>Tracker: Raw coordinate tuples [x1, y1, x2, y2] + confidence\n    Tracker->>Tracker: Assign / update persistent tracking IDs\n    Tracker->>Rules: Transmit entity centroid & motion vector\n    Rules->>Rules: Compute point-in-polygon intersection test\n\n    alt Virtual Perimeter Breached\n        Rules->>C2: WebSocket Alert: [CRITICAL - Perimeter Incursion]\n    else Nominal Target Movement\n        Rules->>C2: WebSocket Frame: [INFO - Tracking Entity]\n    end\n\n    C2->>Rules: Synchronize updated polygon nodes\n\n```\n\n---\n\n## \u26a1 Performance Benchmarks\n\n| Inference Profile | Processing Latency | Native Resolution | VRAM Footprint | Operational Context |\n| --- | --- | --- | --- | --- |\n| **Fast** | `~14 - 18 ms` | $640 \\times 640$ | 7.8 GB | Low-latency scanning across multiple wide-area streams |\n| **Hybrid** *(Default)* | `~22 - 32 ms` | $1024 \\times 1024$ | 11.7 GB | **Recommended:** Balanced real-time perimeter defense |\n| **Slow** | `~60 - 85 ms` | Native 4K / UHD | 18.2 GB | Deep forensic examination and small-target detection |\n\n---\n\n## \ud83d\ude80 Quick Start\n\n### System Requirements\n\n* **Python**: 3.10+\n* **Node.js**: 18+\n* **CUDA Hardware**: NVIDIA GPU (RTX 3080+, A100, H100 recommended)\n* **Compute Toolkit**: CUDA 12.1+\n\n### Installation & Run\n\n```bash\n# 1. Clone repository and initialize Git LFS\ngit clone [https://github.com/lenluarun/SIH.git](https://github.com/lenluarun/SIH.git)\ncd E2C\ngit lfs install\n\n# 2. Acquire LocateAnything-3B weights\nhuggingface-cli download nvidia/LocateAnything-3B --local-dir LocateAnything-3B\n\n# 3. Setup Python Backend Environment\ncd backend\npython -m venv venv\n# Linux/macOS: source venv/bin/activate | Windows: .\\venv\\Scripts\\activate\npip install torch torchvision --index-url [https://download.pytorch.org/whl/cu121](https://download.pytorch.org/whl/cu121)\npip install -r requirements.txt\nuvicorn main:app --host 0.0.0.0 --port 8000 --reload\n\n# 4. Setup React Frontend Dashboard (in a separate terminal)\ncd ../frontend\nnpm install\nnpm run dev\n\n```\n\n> **Windows Users:** Run `run_project.bat` from the root directory to initialize and run both the FastAPI server and the Vite dev server concurrently.\n\n---\n\n## \ud83d\udce1 API & WebSocket Protocol\n\n### Live Stream Endpoint\n\n`ws://localhost:8000/ws/stream`\n\n```json\n{\n  \"camera_id\": \"mast_north_04\",\n  \"active_prompts\": [\n    \"armed trespasser\",\n    \"unattended cargo\",\n    \"tactical vehicle\"\n  ],\n  \"geofences\": [\n    {\n      \"zone_id\": \"sector_bravo_exclusion\",\n      \"severity\": \"CRITICAL\",\n      \"polygon\": [\n        [0.12, 0.45],\n        [0.34, 0.48],\n        [0.38, 0.95],\n        [0.10, 0.92]\n      ]\n    }\n  ]\n}\n\n```\n\n```json\n{\n  \"timestamp\": 1772648400.124,\n  \"frame\": \"data:image/jpeg;base64,/9j/4AAQSkZJRg...\",\n  \"tracks\": [\n    {\n      \"track_id\": 402,\n      \"label\": \"armed trespasser\",\n      \"confidence\": 0.942,\n      \"bbox\": [0.245, 0.612, 0.312, 0.845],\n      \"velocity_vector\": [-0.02, 0.08]\n    }\n  ],\n  \"alerts\": [\n    {\n      \"id\": \"alt_10842\",\n      \"severity\": \"CRITICAL\",\n      \"rule\": \"PERIMETER_BREACH\",\n      \"zone_id\": \"sector_bravo_exclusion\",\n      \"track_id\": 402,\n      \"message\": \"Target breach in Sector Bravo Exclusion Zone\"\n    }\n  ],\n  \"stats\": {\n    \"fps\": 31.2,\n    \"inference_ms\": 21.8,\n    \"gpu_memory_gb\": 11.4\n  }\n}\n\n```\n\n---\n\n## \ud83d\udcc2 Repository Structure\n\n```\nSIH/\n\u251c\u2500\u2500 backend/\n\u2502   \u251c\u2500\u2500 logs/                # Automated forensic snapshots and JSON threat logs\n\u2502   \u251c\u2500\u2500 main.py              # FastAPI core: REST router and WebSocket hub\n\u2502   \u251c\u2500\u2500 inference.py         # LocateAnything-3B inference & batch execution\n\u2502   \u251c\u2500\u2500 camera_stream.py     # Multi-threaded stream ingestion (RTSP/Webcam/File)\n\u2502   \u251c\u2500\u2500 tracker.py           # Kalman state filter and IoU association\n\u2502   \u2514\u2500\u2500 requirements.txt     # Python dependency specifications\n\u251c\u2500\u2500 frontend/\n\u2502   \u251c\u2500\u2500 src/\n\u2502   \u2502   \u251c\u2500\u2500 App.jsx          # Tactical operations dashboard component\n\u2502   \u2502   \u251c\u2500\u2500 main.jsx         # Vite entry script\n\u2502   \u2502   \u2514\u2500\u2500 index.css        # Tailwind style variables & CRT overlays\n\u2502   \u251c\u2500\u2500 package.json         # Node runtime configurations\n\u2502   \u251c\u2500\u2500 vite.config.js       # Vite build configurations\n\u2502   \u2514\u2500\u2500 tailwind.config.js   # Tailwind design system mappings\n\u251c\u2500\u2500 LocateAnything-3B/       # NVIDIA model weights & utility bindings\n\u2502   \u251c\u2500\u2500 batch_utils/         # CUDA sparse-attention batch tools\n\u2502   \u2514\u2500\u2500 *.safetensors        # Model tensor weights\n\u251c\u2500\u2500 run_project.bat          # Automated startup script for Windows\n\u2514\u2500\u2500 README.md                # System documentation\n\n```\n\n---\n\n## \ud83d\udee1 SIH Compliance Matrix\n\n| Track Requirements (PS ID: 26187) | E2C Implementation Mechanism | Verification Status |\n| --- | --- | --- |\n| **Human Localization & Tracking** | Zero-shot LocateAnything-3B localization + ByteTrack-style Kalman tracking | **Passed** |\n| **Vehicle Taxonomy Classification** | Multi-class target queries (*truck, off-road vehicle, motorcycle, bus*) | **Passed** |\n| **Perimeter Violation Detection** | Dynamic vector ray-casting verifying boundary crossings in real time | **Passed** |\n| **Facial & License Plate Detection** | Dedicated Region-of-Interest (ROI) text and feature detection pipelines | **Passed** |\n| **Night-Time & Adverse Optics** | IR/Thermal high-frequency dynamic noise-filtering and contrast balancing | **Passed** |\n| **Hardware Agnostic Ingestion** | Native OpenCV/FFmpeg abstraction over HTTP, MJPEG, RTSP, and direct USB | **Passed** |\n| **C2 Command Center Integration** | Fully decoupled JSON over WebSocket and standardized REST API bindings | **Passed** |\n\n---\n\n## \u2696\ufe0f License & Acknowledgements\n\n* **Software**: Distributed under the standard project license for **Smart India Hackathon 2026**.\n* **Weights & Base Engine**: LocateAnything-3B is governed by the [NVIDIA Research License](https://huggingface.co/nvidia/LocateAnything-3B/blob/main/LICENSE).\n* **Credits**: Built with NVIDIA LocateAnything, OpenCV, FastAPI, and React. Special thanks to the Ministry of Home Affairs / SSB for defining Problem Statement 26187.\n\n";
+                document.getElementById('readme-content').innerHTML = marked.parse(fallbackMarkdown);
             });
+
+
+        // Modal Logic
+        function openDashboard() {
+            document.getElementById('host-modal').classList.add('open');
+            document.getElementById('host-input').focus();
+        }
+
+        function closeDashboardModal() {
+            document.getElementById('host-modal').classList.remove('open');
+        }
+
+        function launchDashboard() {
+            const ip = document.getElementById('host-input').value;
+            let port = "8000";
+            let host = ip.trim();
+            if (host === "") host = "localhost";
+            
+            if (host.includes(":")) {
+                const parts = host.split(":");
+                host = parts[0];
+                port = parts[1];
+            }
+            window.open(`integrated_frontend.html?host=${host}&port=${port}`, '_blank');
+            closeDashboardModal();
+        }
     </script>
+
+    <!-- Host Prompt Modal -->
+    <div class="modal-overlay" id="host-modal" onclick="if(event.target===this)closeDashboardModal()">
+        <div class="modal-box">
+            <h3 class="modal-title">Launch Dashboard</h3>
+            <p class="modal-desc">Enter the network address of your CCTV-Survillence backend server. If you are running it on this machine, leave it as localhost.</p>
+            <input type="text" id="host-input" class="modal-input" placeholder="e.g. 192.168.1.50 or localhost" value="localhost" onkeydown="if(event.key === 'Enter') launchDashboard()">
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeDashboardModal()">Cancel</button>
+                <button class="modal-btn confirm" onclick="launchDashboard()">Connect</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -324,7 +324,7 @@ async def process_video_loop():
                             frame.copy(),
                             prompt,
                             generation_mode=config.get("inference_mode", "hybrid"),
-                            max_new_tokens=128,
+                            max_new_tokens=2048,
                             temperature=0.1
                         )
                     )
@@ -718,12 +718,23 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 from fastapi.staticfiles import StaticFiles
 
+PUBLIC_DIR = os.path.join(PROJECT_ROOT, "public")
+
 @app.get("/")
-async def serve_frontend():
-    return FileResponse(os.path.join(PROJECT_ROOT, "integrated_frontend.html"))
+async def serve_landing():
+    return FileResponse(os.path.join(PUBLIC_DIR, "index.html"), headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
-app.mount("/logs", StaticFiles(directory="logs"), name="logs")
+@app.get("/integrated_frontend.html")
+async def serve_dashboard():
+    return FileResponse(os.path.join(PUBLIC_DIR, "integrated_frontend.html"), headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
+@app.get("/README.md")
+async def serve_readme():
+    return FileResponse(os.path.join(PROJECT_ROOT, "README.md"))
+
+app.mount("/assets", StaticFiles(directory=os.path.join(PUBLIC_DIR, "assets")), name="assets")
+app.mount("/docs", StaticFiles(directory=os.path.join(PROJECT_ROOT, "docs")), name="docs")
+app.mount("/logs", StaticFiles(directory=os.path.join(PROJECT_ROOT, "logs")), name="logs")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -824,7 +835,7 @@ async def detect_image(query: str = Form("person"), image: UploadFile = File(...
         frame,
         prompt,
         generation_mode=config.get("inference_mode", "hybrid"),
-        max_new_tokens=128,
+        max_new_tokens=2048,
         temperature=0.1,
     )
 
