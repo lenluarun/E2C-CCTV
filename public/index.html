@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E2C // Smart India Hackathon</title>
-    <script>tailwind = { config: { corePlugins: { preflight: false } } }</script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { corePlugins: { preflight: false } }</script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <!-- Link Icon (Favicon) -->
@@ -26,6 +26,8 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
 
         .gdg-blue { color: #4285F4; }
         .gdg-red { color: #EA4335; }
@@ -38,8 +40,6 @@
             .section-padding { padding-top: 5rem; padding-bottom: 5rem; }
         }
 
-        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
         body {
             font-family: 'Google Sans', sans-serif;
         }
@@ -1036,18 +1036,6 @@
                         <p style="margin-top:20px; font-weight:600; color:var(--text-muted);">Compiling System
                             Documentation...</p>
                         <style>
-
-        .gdg-blue { color: #4285F4; }
-        .gdg-red { color: #EA4335; }
-        .gdg-yellow { color: #FBBC04; }
-        .gdg-green { color: #34A853; }
-        .bg-gdg-blue { background-color: #4285F4; }
-        .bg-gdg-blue:hover { background-color: #3367D6; }
-        .section-padding { padding-top: 4rem; padding-bottom: 4rem; }
-        @media (min-width: 768px) {
-            .section-padding { padding-top: 5rem; padding-bottom: 5rem; }
-        }
-
                             @keyframes spin {
                                 to {
                                     transform: rotate(360deg);
