@@ -168,6 +168,44 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
+  /* ---- Localhost Blocker ---- */
+  useEffect(() => {
+    const hostname = window.location.hostname;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      const overlay = document.createElement('div');
+      overlay.style.position = 'fixed';
+      overlay.style.top = '0';
+      overlay.style.left = '0';
+      overlay.style.width = '100vw';
+      overlay.style.height = '100vh';
+      overlay.style.backgroundColor = '#0f172a';
+      overlay.style.color = '#fff';
+      overlay.style.display = 'flex';
+      overlay.style.flexDirection = 'column';
+      overlay.style.justifyContent = 'center';
+      overlay.style.alignItems = 'center';
+      overlay.style.zIndex = '999999';
+      overlay.style.fontFamily = 'monospace';
+      overlay.style.textAlign = 'center';
+      overlay.style.padding = '20px';
+      
+      overlay.innerHTML = `
+        <h2 style="color: #ef4444; margin-bottom: 20px; font-size: 28px;">ACCESS DENIED</h2>
+        <p style="font-size: 16px; margin-bottom: 10px; max-width: 600px; line-height: 1.5;">
+          When opening the dashboard, open via the network host address. Don't directly open the dashboard. Open by only network host.
+        </p>
+        <p style="font-size: 16px; margin-bottom: 30px; max-width: 600px; line-height: 1.5;">
+          If network host server is not recognized, contact admin to start the server.
+        </p>
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;">
+          <p style="margin: 5px 0; font-size: 18px;">Contact: <a href="mailto:arunesh@lenlu.me" style="color: #60a5fa; text-decoration: none;">arunesh@lenlu.me</a></p>
+          <p style="margin: 5px 0; font-size: 18px;">Instagram: <a href="https://instagram.com/lenlu_arun" style="color: #60a5fa; text-decoration: none;">lenlu_arun</a></p>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+  }, []);
+
   useEffect(() => { configRef.current = config; }, [config]);
   useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
 
