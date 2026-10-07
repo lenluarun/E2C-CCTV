@@ -215,7 +215,8 @@ export default function App() {
     prompts: { human: true, vehicle: true, face: true, anpr: true, suspicious: false, night_time: false },
     geofence: [],
     camera_id: null,
-    inference_mode: 'hybrid',
+    inference_mode: 'fast',
+    detection_style: 'standard',
     confidence_threshold: 0.5,
     tracking_enabled: true,
     recording: false,
@@ -549,6 +550,8 @@ export default function App() {
     const formData = new FormData();
     formData.append('query', query);
     formData.append('image', imageFile);
+    formData.append('inference_mode', config.inference_mode || 'fast');
+    formData.append('detection_style', config.detection_style || 'standard');
     try {
       let response = await fetch(`${apiBaseUrl}/api/detect`, { method: 'POST', body: formData });
       if (response.status === 404) response = await fetch(`${apiBaseUrl}/detect`, { method: 'POST', body: formData });
@@ -828,14 +831,17 @@ export default function App() {
             <div className="panel-body">
               <div className="field">
                 <label>Target Query String</label>
-                <input type="text" id="queryInput" className="input-text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. person, backpack, vehicle, plate" />
+                <input type="text" id="queryInput" className="input-text" value={query} onChange={(e) => {
+                  setQuery(e.target.value);
+                  onConfigChange({ custom_prompt: e.target.value });
+                }} placeholder="e.g. person, backpack, vehicle, plate" />
               </div>
               <div className="field">
                 <label>Tactical Quick-Presets</label>
                 <div className="presets-row">
-                  <button className="btn-chip" onClick={() => { setQuery('person, pedestrian'); chirp('click'); }}>Personnel</button>
-                  <button className="btn-chip" onClick={() => { setQuery('car, truck, suv, van'); chirp('click'); }}>Vehicles</button>
-                  <button className="btn-chip" onClick={() => { setQuery('backpack, bag, luggage'); chirp('click'); }}>Packages</button>
+                  <button className="btn-chip" onClick={() => { setQuery('person, pedestrian'); onConfigChange({ custom_prompt: 'person, pedestrian' }); chirp('click'); }}>Personnel</button>
+                  <button className="btn-chip" onClick={() => { setQuery('car, truck, suv, van'); onConfigChange({ custom_prompt: 'car, truck, suv, van' }); chirp('click'); }}>Vehicles</button>
+                  <button className="btn-chip" onClick={() => { setQuery('backpack, bag, luggage'); onConfigChange({ custom_prompt: 'backpack, bag, luggage' }); chirp('click'); }}>Packages</button>
                 </div>
               </div>
               <div className="field" style={{ marginTop: 10 }}>
@@ -855,6 +861,16 @@ export default function App() {
                   <option value="fast">Fast (MTP Only)</option>
                   <option value="hybrid">Hybrid (Recommended)</option>
                   <option value="slow">Slow (Auto-regressive)</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Detection Box Style</label>
+                <select value={config.detection_style || 'standard'} onChange={(e) => onConfigChange({ detection_style: e.target.value })}>
+                  <option value="standard">Standard (Rectangle)</option>
+                  <option value="cube">3D Cube</option>
+                  <option value="highlight">Highlight Overlay</option>
+                  <option value="blinking">Blinking Box</option>
+                  <option value="skeleton">Skeleton / Crosshair</option>
                 </select>
               </div>
               <button id="runBtn" className="btn-primary" onClick={executeInference} disabled={sourceMode !== 'image' || runDisabled}>

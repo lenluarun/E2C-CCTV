@@ -184,6 +184,7 @@ class ObjectTracker:
         if not valid_detections:
             # No detections - age all tracks
             self._age_tracks()
+            self._remove_dead_tracks()
             return self._get_confirmed_tracks()
 
         # Convert to numpy arrays
@@ -242,8 +243,13 @@ class ObjectTracker:
         # Age unmatched tracks
         for track_idx in unmatched_tracks:
             track_id = track_ids[track_idx]
-            self.tracks[track_id].age += 1
-            self.tracks[track_id].hit_streak = 0
+            track = self.tracks[track_id]
+            track.age += 1
+            track.hit_streak = 0
+            # Update bbox with already-predicted state so they coast smoothly before dying
+            pred_bbox = track.kalman.x[:4]
+            track.bbox = pred_bbox
+            track.add_history(pred_bbox)
 
         # Create new tracks for unmatched detections
         for det_idx in unmatched_detections:
@@ -309,7 +315,11 @@ class ObjectTracker:
         for track in self.tracks.values():
             track.age += 1
             track.hit_streak = 0
-            track.kalman.predict()
+            pred_bbox = track.kalman.predict()
+            # Update the bounding box with the prediction so it moves smoothly
+            track.bbox = pred_bbox
+            # Add to history to show the predicted path
+            track.add_history(pred_bbox)
 
     def _remove_dead_tracks(self):
         """Remove tracks that have exceeded max_age."""

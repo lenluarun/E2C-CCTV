@@ -1,75 +1,178 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-echo ============================================================
-echo   SENTINEL-3B C2 PLATFORM LAUNCHER
-echo ============================================================
+:: -------------------------------------------------------------------
+:: Force UTF-8 Encoding
+:: -------------------------------------------------------------------
+chcp 65001 >nul
+
+:: -------------------------------------------------------------------
+:: ANSI Color Definitions & Formatting
+:: -------------------------------------------------------------------
+for /f "tokens=1,2 delims=#" %%a in ('"prompt #$H#$E# & echo on & for %%b in (1) do rem"') do set "ESC=%%b"
+
+set "C_RESET=%ESC%[0m"
+set "C_BOLD=%ESC%[1m"
+set "C_GREEN=%ESC%[1;32m"
+set "C_DARKGREEN=%ESC%[0;32m"
+set "C_CYAN=%ESC%[1;36m"
+set "C_RED=%ESC%[1;31m"
+set "C_YELLOW=%ESC%[1;33m"
+set "C_WHITE=%ESC%[1;37m"
+set "C_DIM=%ESC%[90m"
+
+:: -------------------------------------------------------------------
+:: Screen Setup
+:: -------------------------------------------------------------------
+title SENTINEL-3B C2 // TERMINAL ACCESS
+mode con: cols=85 lines=32
+cls
+
+:: -------------------------------------------------------------------
+:: Hacker Intro Animation: Fast Matrix Data Stream
+:: -------------------------------------------------------------------
+color 0A
+for /l %%i in (1,1,18) do (
+    set "line="
+    for /l %%j in (1,1,40) do (
+        set /a "rand=!random! %% 2"
+        set "line=!line!!rand! "
+    )
+    echo %C_DARKGREEN%!line!%C_RESET%
+    powershell -Command "Start-Sleep -Milliseconds 25" >nul
+)
+
+cls
+
+:: -------------------------------------------------------------------
+:: Hacker Intro Animation: System Initialization Stream
+:: -------------------------------------------------------------------
+echo %C_GREEN%[+] INITIALIZING CYBERWARFARE SUITE...%C_RESET%
+powershell -Command "Start-Sleep -Milliseconds 100" >nul
+echo %C_DARKGREEN%    > Bypassing local gateway constraints...%C_RESET%
+powershell -Command "Start-Sleep -Milliseconds 80" >nul
+echo %C_DARKGREEN%    > Allocating virtual memory buffers...%C_RESET%
+powershell -Command "Start-Sleep -Milliseconds 80" >nul
+echo %C_DARKGREEN%    > Establishing encrypted tunnel...%C_RESET%
+powershell -Command "Start-Sleep -Milliseconds 120" >nul
+echo %C_GREEN%[+] HANDSHAKE SUCCESSFUL. SYSTEM READY.%C_RESET%
+powershell -Command "Start-Sleep -Milliseconds 300" >nul
+cls
+
+:: -------------------------------------------------------------------
+:: ASCII Banner: E2C (Explicitly Formatted)
+:: -------------------------------------------------------------------
+echo %C_GREEN%  ███████╗    ██████╗     ██████╗%C_RESET%
+echo %C_GREEN%  ██╔════╝    ╚════██╗   ██╔════╝%C_RESET%
+echo %C_GREEN%  █████╗       █████╔╝   ██║     %C_RESET%  %C_WHITE%%C_BOLD%SENTINEL-3B C2 PLATFORM%C_RESET%
+echo %C_GREEN%  ██╔══╝      ██╔═══╝    ██║     %C_RESET%  %C_CYAN%[ E2C COMMAND NODE ]%C_RESET%
+echo %C_GREEN%  ███████╗    ███████╗   ╚██████╗%C_RESET%
+echo %C_GREEN%  ╚══════╝    ╚══════╝    ╚═════╝%C_RESET%
+echo %C_DIM%==================================================================================%C_RESET%
+echo.
 
 set PROJECT_ROOT=%~dp0
 set BACKEND_DIR=%PROJECT_ROOT%backend
 
-REM 1. Clean up ports
-echo [1/5] Cleaning up ports 8000...
+:: -------------------------------------------------------------------
+:: Step 1: Clean Ports
+:: -------------------------------------------------------------------
+echo  %C_CYAN%[1/5]%C_RESET% %C_WHITE%Purging active bindings on port 8000...%C_RESET%
 for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000') do (
     taskkill /F /PID %%a >nul 2>&1
 )
+echo      %C_GREEN%[OK] Port 8000 released.%C_RESET%
+echo.
 
-REM 2. Python Environment
-echo [2/5] Checking Python environment...
+:: -------------------------------------------------------------------
+:: Step 2: Check Python
+:: -------------------------------------------------------------------
+echo  %C_CYAN%[2/5]%C_RESET% %C_WHITE%Interrogating Python runtime...%C_RESET%
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Python not found. Please install Python 3.10+
+    echo.
+    echo  %C_RED%[CRITICAL ERROR] Python runtime environment missing!%C_RESET%
+    echo  %C_YELLOW%Action Required: Install Python 3.10+ and re-run execution.%C_RESET%
+    echo.
     pause
     exit /b 1
 )
+for /f "delims=" %%v in ('python --version') do set PY_VER=%%v
+echo      %C_GREEN%[OK] Active core: %PY_VER%%C_RESET%
+echo.
 
-REM 3. Install Dependencies
-echo [3/5] Installing dependencies...
+:: -------------------------------------------------------------------
+:: Step 3: Install Dependencies
+:: -------------------------------------------------------------------
+echo  %C_CYAN%[3/5]%C_RESET% %C_WHITE%Injecting required backend modules...%C_RESET%
 pip install -r "%BACKEND_DIR%\requirements.txt" --quiet
 if errorlevel 1 (
-    echo [WARN] Some dependencies failed to install.
+    echo      %C_YELLOW%[!] Warning: Non-fatal module mismatch detected.%C_RESET%
+) else (
+    echo      %C_GREEN%[OK] All modules synchronized.%C_RESET%
 )
+echo.
 
-REM 4. Start Backend
-echo [4/5] Starting Sentinel Backend...
+:: -------------------------------------------------------------------
+:: Step 4 & 5: Start Servers
+:: -------------------------------------------------------------------
+echo  %C_CYAN%[4/5]%C_RESET% %C_WHITE%Spawning Sentinel Core Backend API...%C_RESET%
 start "Sentinel Backend" cmd /k "cd /d "%PROJECT_ROOT%" && python backend/main.py"
+echo      %C_GREEN%[OK] Backend process running in detached thread.%C_RESET%
+echo.
 
-REM 5. Launch React Frontend
-echo [5/5] Launching Tactical Dashboard (React)...
+echo  %C_CYAN%[5/5]%C_RESET% %C_WHITE%Spawning Tactical Dashboard Interface...%C_RESET%
 start "Sentinel Frontend" cmd /k "cd /d "%PROJECT_ROOT%frontend" && npm install && npm run dev"
+echo      %C_GREEN%[OK] Frontend process running in detached thread.%C_RESET%
+echo.
 
-echo Please wait while AI models and React server are loaded...
+:: -------------------------------------------------------------------
+:: Network & Access Code Generation
+:: -------------------------------------------------------------------
+echo  %C_YELLOW%[!] Synchronizing neural weights ^& React server (15s)...%C_RESET%
 timeout /t 15 /nobreak >nul
 
-REM Get first Local IPv4 Address
 set LOCAL_IP=
 for /f "tokens=2 delims=:" %%A in ('ipconfig ^| findstr /c:"IPv4 Address"') do (
     if "!LOCAL_IP!"=="" set LOCAL_IP=%%A
 )
-REM Remove leading spaces
 set LOCAL_IP=!LOCAL_IP: =!
 
-REM Convert IP to 8-character Hex Code (e.g. 192.168.1.5 -> C0A80105)
 for /f "delims=" %%I in ('powershell -NoProfile -Command "$ip=[int[]]'!LOCAL_IP!'.Split('.'); '{0:X2}{1:X2}{2:X2}{3:X2}' -f $ip[0],$ip[1],$ip[2],$ip[3]"') do set HEX_CODE=%%I
 
-echo Dashboard Network Access Code: > network_link.txt
-echo. >> network_link.txt
-echo Enter this code on the landing page to connect to the server: >> network_link.txt
-echo !HEX_CODE! >> network_link.txt
-echo. >> network_link.txt
-echo (Local access is still available at http://localhost:5173) >> network_link.txt
+(
+    echo Dashboard Network Access Code:
+    echo.
+    echo Enter this code on the landing page to connect to the server:
+    echo !HEX_CODE!
+    echo.
+    echo (Local access is still available at http://localhost:5173)
+) > network_link.txt
+
 start notepad network_link.txt
 
+:: -------------------------------------------------------------------
+:: Final Cyber HUD Summary
+:: -------------------------------------------------------------------
+cls
+echo %C_GREEN%  ███████╗    ██████╗     ██████╗%C_RESET%
+echo %C_GREEN%  ██╔════╝    ╚════██╗   ██╔════╝%C_RESET%
+echo %C_GREEN%  █████╗       █████╔╝   ██║     %C_RESET%  %C_WHITE%%C_BOLD%SENTINEL-3B C2 PLATFORM%C_RESET%
+echo %C_GREEN%  ██╔══╝      ██╔═══╝    ██║     %C_RESET%  %C_GREEN%%C_BOLD%[ STATUS: OPERATIONAL ]%C_RESET%
+echo %C_GREEN%  ███████╗    ███████╗   ╚██████╗%C_RESET%
+echo %C_GREEN%  ╚══════╝    ╚══════╝    ╚═════╝%C_RESET%
+echo %C_DIM%==================================================================================%C_RESET%
 echo.
-echo ============================================================
-echo   LAUNCH COMPLETE
-echo ============================================================
-echo   Backend: http://localhost:8000
-echo   Frontend (Local): http://localhost:5173
-echo   Frontend (Network): http://!LOCAL_IP!:5173
+echo  %C_GREEN%+------------------------------------------------------------------------------+%C_RESET%
+echo  %C_GREEN%|                          TACTICAL COMMAND ENDPOINTS                          |%C_RESET%
+echo  %C_GREEN%+------------------------------------------------------------------------------+%C_RESET%
+echo  %C_GREEN%|%C_RESET%  %C_WHITE%Backend API Node:%C_RESET%     %C_CYAN%http://localhost:8000%C_RESET%                             %C_GREEN%|%C_RESET%
+echo  %C_GREEN%|%C_RESET%  %C_WHITE%Local Terminal:%C_RESET%       %C_CYAN%http://localhost:5173%C_RESET%                             %C_GREEN%|%C_RESET%
+echo  %C_GREEN%|%C_RESET%  %C_WHITE%Network Vector:%C_RESET%       %C_CYAN%http://!LOCAL_IP!:5173%C_RESET%                      %C_GREEN%|%C_RESET%
+echo  %C_GREEN%+------------------------------------------------------------------------------+%C_RESET%
+echo  %C_GREEN%|%C_RESET%  %C_WHITE%ACCESS KEY CODE:%C_RESET%       %C_YELLOW%!HEX_CODE!%C_RESET%                                       %C_GREEN%|%C_RESET%
+echo  %C_GREEN%+------------------------------------------------------------------------------+%C_RESET%
 echo.
-echo   Both backend and frontend are running in separate windows.
-echo   Do not close those windows.
-echo ============================================================
+echo  %C_DIM%[ SYSTEM LOCKED ] Do not close background worker windows.%C_RESET%
 echo.
 pause

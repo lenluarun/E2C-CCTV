@@ -1,451 +1,1148 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CCTV-Survillence // ENTERPRISE PERIMETER & RECON SYSTEM</title>
+    <title>CCTV Surveillance</title>
     <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
-/* ============================================================
+        /* ============================================================
    CCTV-SURVILLENCE COMMAND CENTER
    Enterprise / Security Operations UI
    ============================================================ */
-:root {
-    --bg-canvas: #fafafa;
-    --panel-bg: #ffffff;
-    --border-color: #eaeaea;
-    --text-main: #111111;
-    --text-muted: #888888;
-    --accent: #111111;
-    --intel-blue: #0070f3;
-    --threat-red: #e00;
-    --warn-amber: #f5a623;
-    --status-green: #0070f3;
-    --ui-radius: 12px;
-    --shadow: 0 4px 14px 0 rgba(0,0,0,0.05);
-    
-    --bg-canvas-soft: #fafafa;
-    --bg-panel: #ffffff;
-    --bg-panel-header: #ffffff;
-    --bg-elevated: #ffffff;
-    --bg-input: #ffffff;
-    --border: #eaeaea;
-    --border-light: #f5f5f5;
-    --border-focus: #111111;
-    --intel-blue-hover: #0056b3;
-    --intel-blue-soft: #ebf5ff;
-    --intel-blue-border: #bce0ff;
-    --status-green-soft: #ebf5ff;
-    --status-amber-soft: #fff6e8;
-    --status-red-soft: #ffebeb;
-    --status-cyan: #0070f3;
-    --status-cyan-soft: #ebf5ff;
-    --text-white: #ffffff;
-    --text-primary: #111111;
-    --text-secondary: #666666;
-    --text-dim: #888888;
-    --text-on-blue: #ffffff;
-    
-    --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    --font-mono: "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --top-bar-height: 64px;
-    --footer-height: 30px;
-    --panel-radius: 12px;
-    --control-radius: 8px;
-    --shadow-xs: 0 2px 4px rgba(0,0,0,0.02);
-    --shadow-sm: 0 4px 8px rgba(0,0,0,0.04);
-    --shadow-md: 0 8px 30px rgba(0,0,0,0.08);
-    --viewport-bg: #f0f2f5;
-    --viewport-border: #eaeaea;
-}
+        :root {
+            --bg-canvas: #fafafa;
+            --panel-bg: #ffffff;
+            --border-color: #eaeaea;
+            --text-main: #111111;
+            --text-muted: #888888;
+            --accent: #111111;
+            --intel-blue: #0070f3;
+            --threat-red: #e00;
+            --warn-amber: #f5a623;
+            --status-green: #0070f3;
+            --ui-radius: 12px;
+            --shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.05);
 
-[data-theme="original"] {
-    --bg-canvas: #eef2f6;
-    --panel-bg: #ffffff;
-    --border-color: #d1d5db;
-    --text-main: #1f2937;
-    --text-muted: #6b7280;
-    --accent: #2563eb;
-    --intel-blue: #155eef;
-    --threat-red: #ef4444;
-    --warn-amber: #f59e0b;
-    --status-green: #087f5b;
-    --ui-radius: 8px;
-    --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    
-    --bg-canvas-soft: #f5f7fa;
-    --bg-panel: #ffffff;
-    --bg-panel-header: #f7f9fb;
-    --bg-elevated: #ffffff;
-    --bg-input: #f9fafb;
-    --border: #d8e0e8;
-    --border-light: #c6d0db;
-    --border-focus: #7aa2d6;
-    --intel-blue-hover: #004eea;
-    --intel-blue-soft: #eaf2ff;
-    --intel-blue-border: #b9d2ff;
-    --status-green-soft: #e8f7f1;
-    --status-amber-soft: #fff4e5;
-    --status-red-soft: #fff0f0;
-    --status-cyan: #0369a1;
-    --status-cyan-soft: #e9f6ff;
-    --text-white: #172033;
-    --text-primary: #172033;
-    --text-secondary: #536174;
-    --text-dim: #9aa6b5;
-    --text-on-blue: #ffffff;
-    
-    --top-bar-height: 58px;
-    --footer-height: 30px;
-    --panel-radius: 7px;
-    --control-radius: 5px;
-    --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-    --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.06);
-    --shadow-md: 0 5px 16px rgba(16, 24, 40, 0.08);
-    --viewport-bg: #101820;
-    --viewport-border: #cbd5df;
-}
+            --bg-canvas-soft: #fafafa;
+            --bg-panel: #ffffff;
+            --bg-panel-header: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-input: #ffffff;
+            --border: #eaeaea;
+            --border-light: #f5f5f5;
+            --border-focus: #111111;
+            --intel-blue-hover: #0056b3;
+            --intel-blue-soft: #ebf5ff;
+            --intel-blue-border: #bce0ff;
+            --status-green-soft: #ebf5ff;
+            --status-amber-soft: #fff6e8;
+            --status-red-soft: #ffebeb;
+            --status-cyan: #0070f3;
+            --status-cyan-soft: #ebf5ff;
+            --text-white: #ffffff;
+            --text-primary: #111111;
+            --text-secondary: #666666;
+            --text-dim: #888888;
+            --text-on-blue: #ffffff;
 
-.detection-results-panel {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-top: 2px solid var(--intel-blue);
-    border-radius: 12px 12px 0 0;
-    padding: 15px;
-    z-index: 100;
-    transition: transform 0.3s ease;
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
-    max-height: 60%;
-    overflow-y: auto;
-    display: none;
-}
-.detection-results-panel.open {
-    display: block;
-}
-.results-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 8px;
-}
-.results-summary {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 10px;
-    margin-bottom: 10px;
-}
-.summary-item {
-    background: var(--bg-canvas-soft);
-    padding: 8px;
-    border-radius: 5px;
-    border: 1px solid var(--border);
-}
-.summary-item label {
-    font-size: 9px;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    display: block;
-}
-.summary-item span {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--text-primary);
-}
+            --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            --font-mono: "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --top-bar-height: 64px;
+            --footer-height: 30px;
+            --panel-radius: 12px;
+            --control-radius: 8px;
+            --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.02);
+            --shadow-sm: 0 4px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
+            --viewport-bg: #f0f2f5;
+            --viewport-border: #eaeaea;
+        }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; }
-body {
-    width: 100vw; height: 100vh; overflow: hidden;
-    background: var(--bg-canvas);
-    color: var(--text-primary); font-family: var(--font-ui); font-size: 13px;
-    display: flex; flex-direction: column; user-select: none;
-    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
-}
+        [data-theme="original"] {
+            --bg-canvas: #eef2f6;
+            --panel-bg: #ffffff;
+            --border-color: #d1d5db;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --accent: #2563eb;
+            --intel-blue: #155eef;
+            --threat-red: #ef4444;
+            --warn-amber: #f59e0b;
+            --status-green: #087f5b;
+            --ui-radius: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 
-* { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+            --bg-canvas-soft: #f5f7fa;
+            --bg-panel: #ffffff;
+            --bg-panel-header: #f7f9fb;
+            --bg-elevated: #ffffff;
+            --bg-input: #f9fafb;
+            --border: #d8e0e8;
+            --border-light: #c6d0db;
+            --border-focus: #7aa2d6;
+            --intel-blue-hover: #004eea;
+            --intel-blue-soft: #eaf2ff;
+            --intel-blue-border: #b9d2ff;
+            --status-green-soft: #e8f7f1;
+            --status-amber-soft: #fff4e5;
+            --status-red-soft: #fff0f0;
+            --status-cyan: #0369a1;
+            --status-cyan-soft: #e9f6ff;
+            --text-white: #172033;
+            --text-primary: #172033;
+            --text-secondary: #536174;
+            --text-dim: #9aa6b5;
+            --text-on-blue: #ffffff;
 
-header {
-    height: var(--top-bar-height); min-height: var(--top-bar-height);
-    background: rgba(255, 255, 255, 0.85); border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    display: flex; justify-content: space-between; align-items: center; padding: 0 24px;
-    position: relative; z-index: 50;
-}
+            --top-bar-height: 58px;
+            --footer-height: 30px;
+            --panel-radius: 7px;
+            --control-radius: 5px;
+            --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+            --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.06);
+            --shadow-md: 0 5px 16px rgba(16, 24, 40, 0.08);
+            --viewport-bg: #101820;
+            --viewport-border: #cbd5df;
+        }
 
-.nav-brand { display: flex; align-items: center; gap: 12px; }
-.brand-badge {
-    background: var(--intel-blue-soft); border: 1px solid var(--intel-blue-border);
-    color: var(--intel-blue); font-family: var(--font-mono); font-size: 10px;
-    font-weight: 700; padding: 4px 8px; border-radius: 6px; letter-spacing: 0.05em;
-}
-.brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); white-space: nowrap; }
+        .detection-results-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid var(--intel-blue);
+            border-radius: 12px 12px 0 0;
+            padding: 15px;
+            z-index: 100;
+            transition: transform 0.3s ease;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+            max-height: 60%;
+            overflow-y: auto;
+            display: none;
+        }
 
-.header-meta { display: flex; align-items: center; gap: 24px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
-.meta-tag { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.indicator-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-green); box-shadow: 0 0 0 3px var(--status-green-soft); }
+        .detection-results-panel.open {
+            display: block;
+        }
 
-.workspace-grid {
-    display: grid; grid-template-columns: 350px minmax(420px, 1fr) 370px;
-    flex: 1; height: calc(100vh - var(--top-bar-height) - var(--footer-height));
-    min-height: 0; position: relative; background: var(--bg-canvas);
-}
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
 
-.sidebar { background: var(--bg-panel); display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow-y: auto; position: relative; min-width: 0; }
-.sidebar.right { border-right: none; border-left: 1px solid var(--border); }
+        .results-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
 
-.panel-block { border-bottom: 1px solid var(--border); display: flex; flex-direction: column; background: var(--bg-panel); padding: 4px 0; }
-.panel-block:last-child { border-bottom: none; }
-.panel-title {
-    background: var(--bg-panel);
-    padding: 12px 18px; min-height: 38px; font-size: 11px; font-weight: 600; color: var(--text-primary);
-    display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light);
-    letter-spacing: 0.04em; text-transform: uppercase;
-}
-.panel-title::before { content: ""; width: 4px; height: 14px; background: var(--text-primary); border-radius: 2px; margin-right: 8px; }
-.panel-title > *:first-child { margin-right: auto; }
-.panel-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; background: var(--bg-panel); }
+        .summary-item {
+            background: var(--bg-canvas-soft);
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+        }
 
-.field { display: flex; flex-direction: column; gap: 8px; }
-.field label { font-size: 11px; font-weight: 500; color: var(--text-secondary); display: flex; justify-content: space-between; align-items: center; }
-.field-mono-val { font-family: var(--font-mono); color: var(--text-primary); font-size: 11px; font-weight: 600; }
+        .summary-item label {
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            display: block;
+        }
 
-.input-text, select {
-    width: 100%; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-primary);
-    padding: 10px 12px; border-radius: var(--control-radius); font-size: 13px; font-family: var(--font-ui);
-    outline: none; transition: all 0.2s ease; box-shadow: var(--shadow-xs);
-}
-.input-text:hover, select:hover { border-color: #d0d0d0; }
-.input-text:focus, select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 1px var(--border-focus); }
-select { cursor: pointer; appearance: auto; }
+        .summary-item span {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
 
-.file-box {
-    border: 1px dashed #cccccc; border-radius: var(--control-radius); padding: 24px 16px;
-    background: #ffffff; text-align: center;
-    cursor: pointer; position: relative; transition: all 0.2s ease;
-}
-.file-box:hover { border-color: var(--text-primary); background: #fafafa; }
-.file-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.file-box-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-.file-box-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-.presets-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.btn-chip {
-    background: #ffffff; border: 1px solid var(--border); color: var(--text-secondary); font-size: 11px;
-    font-weight: 500; padding: 8px 6px; border-radius: var(--control-radius); cursor: pointer;
-    text-align: center; font-family: var(--font-ui); transition: all 0.2s ease; box-shadow: var(--shadow-xs);
-}
-.btn-chip:hover { color: var(--text-primary); border-color: var(--text-primary); background: #fafafa; }
-.btn-chip:active { transform: scale(0.98); }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+        }
 
-input[type="range"] {
-    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
-    background: #eaeaea; border-radius: 10px; outline: none; cursor: pointer;
-}
-input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 16px; height: 16px; background: #ffffff;
-    border: 2px solid var(--text-primary); border-radius: 50%; cursor: pointer; box-shadow: var(--shadow-sm);
-}
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
 
-.btn-primary {
-    width: 100%; background: #000000; color: #ffffff;
-    border: 1px solid #000000; padding: 12px; border-radius: var(--control-radius); font-weight: 600;
-    font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    gap: 8px; box-shadow: 0 4px 14px 0 rgba(0,0,0,0.1); transition: all 0.2s ease;
-}
-.btn-primary:hover:not(:disabled) { background: #333333; border-color: #333333; box-shadow: 0 6px 20px rgba(0,0,0,0.15); transform: translateY(-1px); }
-.btn-primary:disabled { background: #f5f5f5; border-color: #eaeaea; color: #aaaaaa; cursor: not-allowed; box-shadow: none; transform: none; }
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db transparent;
+        }
 
-.btn-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.btn-secondary {
-    background: #ffffff; border: 1px solid var(--border); color: var(--text-primary); font-size: 11px;
-    font-weight: 500; padding: 8px; border-radius: var(--control-radius); cursor: pointer;
-    font-family: var(--font-ui); transition: all 0.2s ease; box-shadow: var(--shadow-xs);
-}
-.btn-secondary:hover { color: var(--text-primary); border-color: var(--text-primary); background: #fafafa; }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
 
-.viewport-container {
-    background: var(--viewport-bg);
-    position: relative; display: flex; align-items: center; justify-content: center;
-    overflow: hidden; width: 100%; height: 100%; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
-}
-.viewport-container::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.05;
-    background-image: linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px);
-    background-size: 40px 40px;
-}
-.viewport-canvas-host { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: crosshair; z-index: 1; }
-canvas { display: block; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
 
-.filter-standard { filter: none; }
-.filter-flir { filter: invert(1) contrast(2) grayscale(1); }
-.filter-flir-white { filter: contrast(2.2) grayscale(1) brightness(0.9); }
-.filter-ironbow { filter: contrast(2) saturate(3.5) hue-rotate(295deg) brightness(1.1); }
-.filter-nvg { filter: brightness(1.2) contrast(1.4) hue-rotate(80deg) saturate(2.5); }
-.filter-fusion { filter: contrast(2.4) invert(0.2) saturate(1.8); }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
 
-.viewport-hud { position: absolute; inset: 12px; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; z-index: 10; }
-.hud-top-bar, .hud-bottom-bar { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.70); }
-.hud-top-bar { align-items: flex-start; }
-.hud-bottom-bar { align-items: flex-end; }
-.hud-pill { background: rgba(13, 21, 29, 0.78); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); border: 1px solid rgba(255,255,255,0.12); padding: 5px 8px; border-radius: 4px; color: rgba(255,255,255,0.68); box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
-.hud-pill b { color: #ffffff; font-weight: 600; }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
 
-.viewport-canvas-host::before, .viewport-canvas-host::after { content: ""; position: absolute; pointer-events: none; z-index: 5; opacity: 0.16; }
-.viewport-canvas-host::before { width: 100%; height: 1px; left: 0; top: 50%; background: linear-gradient(90deg, transparent, #ffffff 45%, #ffffff 55%, transparent); }
-.viewport-canvas-host::after { height: 100%; width: 1px; left: 50%; top: 0; background: linear-gradient(180deg, transparent, #ffffff 45%, #ffffff 55%, transparent); }
+        header {
+            height: var(--top-bar-height);
+            min-height: var(--top-bar-height);
+            background: rgba(255, 255, 255, 0.85);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            position: relative;
+            z-index: 50;
+        }
 
-.viewport-tools { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 5px; z-index: 20; }
-.tool-btn {
-    background: rgba(16, 24, 32, 0.86); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.14);
-    color: #ffffff; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 5px;
-    cursor: pointer; font-family: var(--font-mono); font-size: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.22);
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-}
-.tool-btn:hover { background: rgba(34, 47, 59, 0.95); border-color: rgba(255,255,255,0.25); transform: translateY(-1px); }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-.target-crop-box {
-    background: #ffffff; border: 1px solid var(--border);
-    height: 150px; border-radius: var(--control-radius); display: flex; align-items: center; justify-content: center;
-    overflow: hidden; position: relative; box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
-}
-.target-crop-box::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(0,0,0,0.04); pointer-events: none; border-radius: var(--control-radius); }
-.target-crop-box canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
-.crop-placeholder { font-size: 11px; color: var(--text-muted); text-align: center; font-family: var(--font-ui); }
+        .brand-badge {
+            background: var(--intel-blue-soft);
+            border: 1px solid var(--intel-blue-border);
+            color: var(--intel-blue);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.05em;
+        }
 
-.metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.metric-card {
-    background: #ffffff; border: 1px solid var(--border);
-    padding: 12px 14px; border-radius: var(--control-radius); box-shadow: var(--shadow-xs); transition: all 0.2s ease;
-}
-.metric-card:hover { border-color: #d0d0d0; box-shadow: var(--shadow-sm); }
-.metric-label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-.metric-value { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text-primary); margin-top: 4px; }
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
 
-.table-wrap { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--control-radius); background: #ffffff; box-shadow: var(--shadow-xs); }
-table.manifest-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: var(--font-ui); text-align: left; }
-table.manifest-table th {
-    background: #fafafa; color: var(--text-secondary); padding: 10px 12px;
-    font-weight: 600; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2;
-    text-transform: uppercase; letter-spacing: 0.02em; font-size: 10px;
-}
-table.manifest-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); background: #ffffff; transition: all 0.15s ease; font-weight: 500; }
-table.manifest-table tr:hover td { background: #fafafa; cursor: pointer; }
-table.manifest-table tr.active-row td { background: var(--bg-canvas); color: var(--text-primary); font-weight: 600; }
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
 
-.tag-threat { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.02em; display: inline-flex; align-items: center; justify-content: center; }
-.threat-high { background: #fff0f0; color: #e00; border: 1px solid #ffd6d6; }
-.threat-med { background: #fff8eb; color: #f5a623; border: 1px solid #ffe9c2; }
-.threat-low { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+        .meta-tag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
 
-footer {
-    height: var(--footer-height); min-height: var(--footer-height); background: #ffffff;
-    border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
-    padding: 0 16px; font-family: var(--font-mono); font-size: 10px; color: #7a8797;
-    box-shadow: 0 -1px 3px rgba(16,24,40,0.03); z-index: 40;
-}
-.footer-log { color: #5f6c7c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--status-green);
+            box-shadow: 0 0 0 3px var(--status-green-soft);
+        }
 
-.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 4px; font-family: var(--font-mono); font-size: 9px; font-weight: 650; border: 1px solid transparent; }
-    padding: 0 24px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
-    box-shadow: 0 -1px 3px rgba(0,0,0,0.02); z-index: 40;
-}
-.footer-log { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 350px minmax(420px, 1fr) 370px;
+            flex: 1;
+            height: calc(100vh - var(--top-bar-height) - var(--footer-height));
+            min-height: 0;
+            position: relative;
+            background: var(--bg-canvas);
+        }
 
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; border: 1px solid transparent; }
-.badge-blue { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
-.badge-green { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
-.badge-amber { background: #fffbeb; color: #d97706; border-color: #fde68a; }
-.badge-red { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .sidebar {
+            background: var(--bg-panel);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            position: relative;
+            min-width: 0;
+        }
 
-/* ============================================================
+        .sidebar.right {
+            border-right: none;
+            border-left: 1px solid var(--border);
+        }
+
+        .panel-block {
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            padding: 4px 0;
+        }
+
+        .panel-block:last-child {
+            border-bottom: none;
+        }
+
+        .panel-title {
+            background: var(--bg-panel);
+            padding: 12px 18px;
+            min-height: 38px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .panel-title::before {
+            content: "";
+            width: 4px;
+            height: 14px;
+            background: var(--text-primary);
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .panel-title>*:first-child {
+            margin-right: auto;
+        }
+
+        .panel-body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: var(--bg-panel);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .field-mono-val {
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .input-text,
+        select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 10px 12px;
+            border-radius: var(--control-radius);
+            font-size: 13px;
+            font-family: var(--font-ui);
+            outline: none;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .input-text:hover,
+        select:hover {
+            border-color: #d0d0d0;
+        }
+
+        .input-text:focus,
+        select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 1px var(--border-focus);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: auto;
+        }
+
+        .file-box {
+            border: 1px dashed #cccccc;
+            border-radius: var(--control-radius);
+            padding: 24px 16px;
+            background: #ffffff;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .file-box:hover {
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .file-box input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-box-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .file-box-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .presets-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn-chip {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 8px 6px;
+            border-radius: var(--control-radius);
+            cursor: pointer;
+            text-align: center;
+            font-family: var(--font-ui);
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-chip:hover {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .btn-chip:active {
+            transform: scale(0.98);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #eaeaea;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ffffff;
+            border: 2px solid var(--text-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #000000;
+            color: #ffffff;
+            border: 1px solid #000000;
+            padding: 12px;
+            border-radius: var(--control-radius);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #333333;
+            border-color: #333333;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            background: #f5f5f5;
+            border-color: #eaeaea;
+            color: #aaaaaa;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 8px;
+            border-radius: var(--control-radius);
+            cursor: pointer;
+            font-family: var(--font-ui);
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .viewport-container {
+            background: var(--viewport-bg);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        .viewport-container::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.05;
+            background-image: linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .viewport-canvas-host {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: crosshair;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            image-rendering: auto;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .filter-standard {
+            filter: none;
+        }
+
+        .filter-flir {
+            filter: invert(1) contrast(2) grayscale(1);
+        }
+
+        .filter-flir-white {
+            filter: contrast(2.2) grayscale(1) brightness(0.9);
+        }
+
+        .filter-ironbow {
+            filter: contrast(2) saturate(3.5) hue-rotate(295deg) brightness(1.1);
+        }
+
+        .filter-nvg {
+            filter: brightness(1.2) contrast(1.4) hue-rotate(80deg) saturate(2.5);
+        }
+
+        .filter-fusion {
+            filter: contrast(2.4) invert(0.2) saturate(1.8);
+        }
+
+        .viewport-hud {
+            position: absolute;
+            inset: 12px;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hud-top-bar,
+        .hud-bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.70);
+        }
+
+        .hud-top-bar {
+            align-items: flex-start;
+        }
+
+        .hud-bottom-bar {
+            align-items: flex-end;
+        }
+
+        .hud-pill {
+            background: rgba(13, 21, 29, 0.78);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 5px 8px;
+            border-radius: 4px;
+            color: rgba(255, 255, 255, 0.68);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        .hud-pill b {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .viewport-canvas-host::before,
+        .viewport-canvas-host::after {
+            content: "";
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.16;
+        }
+
+        .viewport-canvas-host::before {
+            width: 100%;
+            height: 1px;
+            left: 0;
+            top: 50%;
+            background: linear-gradient(90deg, transparent, #ffffff 45%, #ffffff 55%, transparent);
+        }
+
+        .viewport-canvas-host::after {
+            height: 100%;
+            width: 1px;
+            left: 50%;
+            top: 0;
+            background: linear-gradient(180deg, transparent, #ffffff 45%, #ffffff 55%, transparent);
+        }
+
+        .viewport-tools {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            display: flex;
+            gap: 5px;
+            z-index: 20;
+        }
+
+        .tool-btn {
+            background: rgba(16, 24, 32, 0.86);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            width: 30px;
+            height: 30px;
+            display: grid;
+            place-items: center;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .tool-btn:hover {
+            background: rgba(34, 47, 59, 0.95);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .target-crop-box {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            height: 150px;
+            border-radius: var(--control-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .target-crop-box::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            pointer-events: none;
+            border-radius: var(--control-radius);
+        }
+
+        .target-crop-box canvas {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .crop-placeholder {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            font-family: var(--font-ui);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .metric-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 12px 14px;
+            border-radius: var(--control-radius);
+            box-shadow: var(--shadow-xs);
+            transition: all 0.2s ease;
+        }
+
+        .metric-card:hover {
+            border-color: #d0d0d0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 4px;
+        }
+
+        .table-wrap {
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--control-radius);
+            background: #ffffff;
+            box-shadow: var(--shadow-xs);
+        }
+
+        table.manifest-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: var(--font-ui);
+            text-align: left;
+        }
+
+        table.manifest-table th {
+            background: #fafafa;
+            color: var(--text-secondary);
+            padding: 10px 12px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            font-size: 10px;
+        }
+
+        table.manifest-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+            background: #ffffff;
+            transition: all 0.15s ease;
+            font-weight: 500;
+        }
+
+        table.manifest-table tr:hover td {
+            background: #fafafa;
+            cursor: pointer;
+        }
+
+        table.manifest-table tr.active-row td {
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .tag-threat {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .threat-high {
+            background: #fff0f0;
+            color: #e00;
+            border: 1px solid #ffd6d6;
+        }
+
+        .threat-med {
+            background: #fff8eb;
+            color: #f5a623;
+            border: 1px solid #ffe9c2;
+        }
+
+        .threat-low {
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+        }
+
+        footer {
+            height: var(--footer-height);
+            min-height: var(--footer-height);
+            background: #ffffff;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: #7a8797;
+            box-shadow: 0 -1px 3px rgba(16, 24, 40, 0.03);
+            z-index: 40;
+        }
+
+        .footer-log {
+            color: #5f6c7c;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60%;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 650;
+            border: 1px solid transparent;
+        }
+
+        padding: 0 24px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.02);
+        z-index: 40;
+        }
+
+        .footer-log {
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60%;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .badge-blue {
+            background: #eff6ff;
+            color: #2563eb;
+            border-color: #bfdbfe;
+        }
+
+        .badge-green {
+            background: #f0fdf4;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+
+        .badge-amber {
+            background: #fffbeb;
+            color: #d97706;
+            border-color: #fde68a;
+        }
+
+        .badge-red {
+            background: #fef2f2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        /* ============================================================
    SENTINEL CUSTOM COMPONENTS (Toggles & Modals)
    ============================================================ */
-.sentinel-toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 4px 0; }
-.sentinel-toggle-disabled { opacity: 0.6; cursor: not-allowed; }
-.sentinel-toggle-track { width: 36px; min-width: 36px; height: 20px; border-radius: 999px; background: #e5e5e5; position: relative; transition: all 0.2s ease; }
-.sentinel-toggle-on { background: #000000; }
-.sentinel-toggle-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: all 0.2s ease; }
-.sentinel-toggle-on .sentinel-toggle-thumb { left: 18px; }
-.sentinel-toggle-label { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+        .sentinel-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            padding: 4px 0;
+        }
 
-.sentinel-modal-overlay { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 200; padding: 24px; }
-.sentinel-modal-overlay.open { display: flex; }
-.sentinel-modal { width: 540px; max-width: 100%; max-height: 90vh; overflow-y: auto; background: #ffffff; border: 1px solid var(--border); border-radius: var(--ui-radius); box-shadow: var(--shadow-md); }
+        .sentinel-toggle-disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
-@media (max-width: 1400px) { .workspace-grid { grid-template-columns: 320px minmax(380px, 1fr) 340px; } }
-@media (max-width: 1024px) { 
-    .workspace-grid { grid-template-columns: 280px minmax(300px, 1fr); }
-    .sidebar.right { display: none; } /* Hide secondary sidebar on tablet */
-}
-@media (max-width: 768px) {
-    body { overflow-y: auto; height: auto; }
-    header { height: auto; padding: 10px 15px; flex-direction: column; align-items: stretch; gap: 10px; }
-    .nav-brand { margin-bottom: 5px; }
-    .header-meta { display: none; }
-    
-    /* Perfect Grid System for Mobile */
-    .workspace-grid { 
-        display: grid; 
-        grid-template-columns: 1fr; 
-        grid-template-rows: auto auto auto;
-        height: auto; 
-    }
-    
-    .viewport-container { 
-        grid-row: 1; /* Viewport always on top on mobile */
-        width: 100%; 
-        height: 60vh; 
-        border-left: none; 
-        border-right: none; 
-        border-bottom: 1px solid var(--border); 
-    }
-    
-    .sidebar { 
-        width: 100%; 
-        border-right: none; 
-        border-bottom: 1px solid var(--border); 
-        height: auto;
-    }
-    
-    .sidebar.right { 
-        display: block; 
-        border-left: none; 
-    }
-    
-    /* Refine internal grids for mobile */
-    .presets-row { grid-template-columns: repeat(2, 1fr); }
-    .btn-group { grid-template-columns: repeat(2, 1fr) !important; }
-}
-</style>
+        .sentinel-toggle-track {
+            width: 36px;
+            min-width: 36px;
+            height: 20px;
+            border-radius: 999px;
+            background: #e5e5e5;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .sentinel-toggle-on {
+            background: #000000;
+        }
+
+        .sentinel-toggle-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .sentinel-toggle-on .sentinel-toggle-thumb {
+            left: 18px;
+        }
+
+        .sentinel-toggle-label {
+            font-size: 13px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .sentinel-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 24px;
+        }
+
+        .sentinel-modal-overlay.open {
+            display: flex;
+        }
+
+        .sentinel-modal {
+            width: 540px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--ui-radius);
+            box-shadow: var(--shadow-md);
+        }
+
+        @media (max-width: 1400px) {
+            .workspace-grid {
+                grid-template-columns: 320px minmax(380px, 1fr) 340px;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .workspace-grid {
+                grid-template-columns: 280px minmax(300px, 1fr);
+            }
+
+            .sidebar.right {
+                display: none;
+            }
+
+            /* Hide secondary sidebar on tablet */
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+
+            header {
+                height: auto;
+                padding: 10px 15px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .nav-brand {
+                margin-bottom: 5px;
+            }
+
+            .header-meta {
+                display: none;
+            }
+
+            /* Perfect Grid System for Mobile */
+            .workspace-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                height: auto;
+            }
+
+            .viewport-container {
+                grid-row: 1;
+                /* Viewport always on top on mobile */
+                width: 100%;
+                height: 60vh;
+                border-left: none;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                height: auto;
+            }
+
+            .sidebar.right {
+                display: block;
+                border-left: none;
+            }
+
+            /* Refine internal grids for mobile */
+            .presets-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .btn-group {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
     <header>
         <div class="nav-brand" style="display: flex; align-items: center; gap: 10px;">
             <img src="assets/logo.png" alt="E2C Logo" style="height: 30px; object-fit: contain;">
             <span class="brand-badge">PRO-VLM 3B</span>
-            <span class="brand-title">CCTV-Survillence RECON & SURVEILLANCE SUITE</span>
+            <span class="brand-title">CCTV Surveillance</span>
         </div>
         <div class="header-meta">
-            <div class="meta-tag" id="themeToggle" style="cursor: pointer; background: var(--bg-canvas); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border);">
+            <div class="meta-tag" id="themeToggle"
+                style="cursor: pointer; background: var(--bg-canvas); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border);">
                 🌗 Theme
             </div>
             <div class="meta-tag">
@@ -453,7 +1150,9 @@ footer {
                 <span id="connStatusText">WAITING FOR STREAM</span>
             </div>
             <div class="meta-tag">
-                <button id="authBtn" style="background: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; color: var(--intel-blue);" onclick="toggleRole()">ROLE: ADMIN</button>
+                <button id="authBtn"
+                    style="background: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; color: var(--intel-blue);"
+                    onclick="toggleRole()">ROLE: ADMIN</button>
             </div>
             <div class="meta-tag">
                 <span class="indicator-dot" id="systemDot"></span>
@@ -474,7 +1173,9 @@ footer {
                     <div class="field">
                         <label>Source Mode</label>
                         <div class="presets-row" style="grid-template-columns: repeat(2, 1fr);">
-                            <button class="btn-chip" id="modeLiveBtn" style="color: var(--intel-blue); border-color: #a9c4ed; background: #edf4ff;">Live Stream</button>
+                            <button class="btn-chip" id="modeLiveBtn"
+                                style="color: var(--intel-blue); border-color: #a9c4ed; background: #edf4ff;">Live
+                                Stream</button>
                             <button class="btn-chip" id="modeImageBtn">Still Image</button>
                         </div>
                     </div>
@@ -492,11 +1193,13 @@ footer {
                         </div>
                         <div class="field">
                             <label>Camera Registry</label>
-                            <div id="cameraList" style="display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;">
+                            <div id="cameraList"
+                                style="display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;">
                                 <span style="font-size: 11px; color: var(--text-muted);">No cameras configured</span>
                             </div>
                         </div>
-                        <button class="btn-secondary" style="width: 100%; margin-top: 8px;" onclick="openModal('cameraModal')">+ Add Camera</button>
+                        <button class="btn-secondary" style="width: 100%; margin-top: 8px;"
+                            onclick="openModal('cameraModal')">+ Add Camera</button>
                     </div>
 
                     <div id="imageSourceControls" style="display: none;">
@@ -521,12 +1224,13 @@ footer {
                 </div>
             </div>
 
-            <div class="panel-block">
+            <div class="panel-block" id="panelTargetQuery" style="display: none;">
                 <div class="panel-title">TARGET DETECTION QUERY</div>
                 <div class="panel-body">
                     <div class="field">
                         <label>Target Query String</label>
-                        <input type="text" id="queryInput" class="input-text" value="person" placeholder="e.g. person, backpack, vehicle, plate">
+                        <input type="text" id="queryInput" class="input-text" value="person"
+                            placeholder="e.g. person, backpack, vehicle, plate">
                     </div>
                     <div class="field">
                         <label>Tactical Quick-Presets</label>
@@ -539,8 +1243,10 @@ footer {
                     <div class="field" style="margin-top: 10px;">
                         <label>Watchlist Operations</label>
                         <div class="presets-row" style="grid-template-columns: 1fr;">
-                            <button class="btn-secondary" onclick="document.getElementById('watchlistImport').click()">⇪ Import Target Profiles</button>
-                            <input type="file" id="watchlistImport" style="display: none;" accept=".json,.zip,image/*" multiple onchange="alert('Watchlist targets imported successfully!')">
+                            <button class="btn-secondary" onclick="document.getElementById('watchlistImport').click()">⇪
+                                Import Target Profiles</button>
+                            <input type="file" id="watchlistImport" style="display: none;" accept=".json,.zip,image/*"
+                                multiple onchange="alert('Watchlist targets imported successfully!')">
                         </div>
                     </div>
                     <div class="field">
@@ -553,27 +1259,44 @@ footer {
                     <div class="field">
                         <label>Inference Mode (Live + Still)</label>
                         <select id="inferModeSelect">
-                            <option value="fast">Fast (MTP Only)</option>
-                            <option value="hybrid" selected>Hybrid (Recommended)</option>
+                            <option value="fast" selected>Fast (MTP Only)</option>
+                            <option value="hybrid">Hybrid (Recommended)</option>
                             <option value="slow">Slow (Auto-regressive)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Detection Box Style</label>
+                        <select id="detectionStyleSelect">
+                            <option value="standard" selected>Standard (Rectangle)</option>
+                            <option value="cube">3D Cube</option>
+                            <option value="highlight">Highlight Overlay</option>
+                            <option value="blinking">Blinking Box</option>
+                            <option value="skeleton">Skeleton / Crosshair</option>
                         </select>
                     </div>
                     <button id="runBtn" class="btn-primary" disabled>Run Zero-Shot Detection</button>
                 </div>
             </div>
 
-            <div class="panel-block">
+            <div class="panel-block" id="panelAiControls">
                 <div class="panel-title">
                     <span>AI CONTROLS</span>
                     <span id="modelStatusBadge" class="badge badge-amber">MODEL OFFLINE</span>
                 </div>
                 <div class="panel-body">
-                    <div class="sentinel-toggle" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
-                        <span class="sentinel-toggle-track" id="trackLiveInference"><span class="sentinel-toggle-thumb"></span></span>
+                    <div class="sentinel-toggle"
+                        style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+                        <span class="sentinel-toggle-track" id="trackLiveInference"><span
+                                class="sentinel-toggle-thumb"></span></span>
                         <span class="sentinel-toggle-label" style="font-weight: 700;">Live Neural Inference</span>
                     </div>
                     <div id="aiPromptsList" style="display: flex; flex-direction: column; gap: 8px;">
                         <!-- Toggles generated by JS -->
+                    </div>
+                    <div class="field" style="margin-top: 12px;">
+                        <label>Custom AI Prompt</label>
+                        <input type="text" id="liveCustomPrompt" class="input-text"
+                            placeholder="e.g. eyes, backpack, weapon">
                     </div>
                     <div class="field" style="margin-top: 12px;">
                         <label>
@@ -583,16 +1306,28 @@ footer {
                         <input type="range" id="globalConfSlider" min="0.1" max="0.9" step="0.05" value="0.5">
                     </div>
                     <div class="sentinel-toggle" style="margin-top: 12px;">
-                        <span class="sentinel-toggle-track" id="trackTracking"><span class="sentinel-toggle-thumb"></span></span>
+                        <span class="sentinel-toggle-track" id="trackTracking"><span
+                                class="sentinel-toggle-thumb"></span></span>
                         <span class="sentinel-toggle-label">Object Tracking</span>
+                    </div>
+                    <div class="field" style="margin-top: 12px;">
+                        <label>Detection Box Style</label>
+                        <select id="detectionStyleSelectLive">
+                            <option value="standard" selected>Standard (Rectangle)</option>
+                            <option value="cube">3D Cube</option>
+                            <option value="highlight">Highlight Overlay</option>
+                            <option value="blinking">Blinking Box</option>
+                            <option value="skeleton">Skeleton / Crosshair</option>
+                        </select>
                     </div>
                 </div>
             </div>
 
-            <div class="panel-block">
+            <div class="panel-block" id="panelPerimeter">
                 <div class="panel-title">VIRTUAL PERIMETER & TRIPWIRES</div>
                 <div class="panel-body">
-                    <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);" id="geofenceStatus">Geo Points: 0 // Tripwires: 0 // IDLE</div>
+                    <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);"
+                        id="geofenceStatus">Geo Points: 0 // Tripwires: 0 // IDLE</div>
                     <div class="btn-group" style="grid-template-columns: repeat(3, 1fr);">
                         <button class="btn-secondary" id="drawGeoBtn">Geofence</button>
                         <button class="btn-secondary" id="drawTripwireBtn">Tripwire</button>
@@ -601,7 +1336,7 @@ footer {
                 </div>
             </div>
 
-            <div class="panel-block">
+            <div class="panel-block" id="panelTelemetry">
                 <div class="panel-title">TELEMETRY ACTIONS</div>
                 <div class="panel-body">
                     <div class="btn-group">
@@ -645,25 +1380,31 @@ footer {
 
             <div class="detection-results-panel" id="resultsPanel">
                 <div class="results-header">
-                    <span style="font-weight: 700; font-size: 12px; color: var(--intel-blue);">NEURAL DETECTION ANALYSIS REPORT</span>
+                    <span style="font-weight: 700; font-size: 12px; color: var(--intel-blue);">NEURAL DETECTION ANALYSIS
+                        REPORT</span>
                     <div style="display: flex; gap: 8px;">
-                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;" onclick="exportToPDF()">Export PDF</button>
-                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;" onclick="closeResults()">Close</button>
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;"
+                            onclick="exportToPDF()">Export PDF</button>
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;"
+                            onclick="closeResults()">Close</button>
                     </div>
                 </div>
                 <div class="results-summary" id="resultsSummary">
                     <!-- Summary items generated by JS -->
                 </div>
-                <div id="resultsDetails" style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">
+                <div id="resultsDetails"
+                    style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">
                     <!-- Detailed items generated by JS -->
                 </div>
             </div>
 
             <div class="viewport-canvas-host" id="canvasHost">
                 <img id="sourceImage" style="display:none;" />
-                <img id="livePreview" style="display:none; max-width: 100%; max-height: 100%; object-fit: contain; z-index: 1;" />
+                <img id="livePreview"
+                    style="display:none; max-width: 100%; max-height: 100%; object-fit: contain; z-index: 1;" />
                 <canvas id="mainCanvas" class="filter-standard"></canvas>
-                <canvas id="geoCanvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; z-index: 5;"></canvas>
+                <canvas id="geoCanvas"
+                    style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; z-index: 5;"></canvas>
             </div>
         </main>
 
@@ -674,24 +1415,51 @@ footer {
                 <div class="panel-body">
                     <div class="target-crop-box" id="cropBox">
                         <canvas id="cropCanvas"></canvas>
-                        <div class="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target crop</div>
+                        <div class="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target
+                            crop</div>
                     </div>
-                    <div class="btn-group" style="margin-top: 8px; margin-bottom: 12px; grid-template-columns: repeat(3, 1fr);">
+                    <div class="btn-group"
+                        style="margin-top: 8px; margin-bottom: 12px; grid-template-columns: repeat(3, 1fr);">
                         <button class="btn-secondary" onclick="exportTarget()" style="font-size: 11px;">Export</button>
                         <button class="btn-secondary" onclick="popupTarget()" style="font-size: 11px;">Pop Up</button>
-                        <button class="btn-secondary" onclick="fullscreenTarget()" style="font-size: 11px;">Full Screen</button>
+                        <button class="btn-secondary" onclick="fullscreenTarget()" style="font-size: 11px;">Full
+                            Screen</button>
                     </div>
                     <div class="metrics-grid">
-                        <div class="metric-card"><div class="metric-label">BOUNDING RECT</div><div class="metric-value" id="targDims">-- × --</div></div>
-                        <div class="metric-card"><div class="metric-label">EST. DISTANCE</div><div class="metric-value" id="targDist">-- m</div></div>
-                        <div class="metric-card"><div class="metric-label">FRAME OCCUPANCY</div><div class="metric-value" id="targArea">-- %</div></div>
-                        <div class="metric-card"><div class="metric-label">THREAT MATRIX</div><div class="metric-value" id="targThreat">--</div></div>
+                        <div class="metric-card">
+                            <div class="metric-label">BOUNDING RECT</div>
+                            <div class="metric-value" id="targDims">-- × --</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">EST. DISTANCE</div>
+                            <div class="metric-value" id="targDist">-- m</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">FRAME OCCUPANCY</div>
+                            <div class="metric-value" id="targArea">-- %</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">THREAT MATRIX</div>
+                            <div class="metric-value" id="targThreat">--</div>
+                        </div>
                     </div>
                     <div class="metrics-grid" style="margin-top: 8px;">
-                        <div class="metric-card"><div class="metric-label">CAM FPS</div><div class="metric-value" id="statFps">0.0</div></div>
-                        <div class="metric-card"><div class="metric-label">FRAMES</div><div class="metric-value" id="statFrames">0</div></div>
-                        <div class="metric-card"><div class="metric-label">DETECTIONS</div><div class="metric-value" id="statDetections">0</div></div>
-                        <div class="metric-card"><div class="metric-label">ALERTS</div><div class="metric-value" id="statAlerts">0</div></div>
+                        <div class="metric-card">
+                            <div class="metric-label">CAM FPS</div>
+                            <div class="metric-value" id="statFps">0.0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">FRAMES</div>
+                            <div class="metric-value" id="statFrames">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">DETECTIONS</div>
+                            <div class="metric-value" id="statDetections">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">ALERTS</div>
+                            <div class="metric-value" id="statAlerts">0</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -705,10 +1473,18 @@ footer {
                     <div class="table-wrap">
                         <table class="manifest-table">
                             <thead>
-                                <tr><th>#</th><th>Target Class</th><th>Coords [X1, Y1, X2, Y2]</th><th>Level</th></tr>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Target Class</th>
+                                    <th>Coords [X1, Y1, X2, Y2]</th>
+                                    <th>Level</th>
+                                </tr>
                             </thead>
                             <tbody id="manifestTableBody">
-                                <tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No target signatures logged</td></tr>
+                                <tr>
+                                    <td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No
+                                        target signatures logged</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -719,10 +1495,14 @@ footer {
                 <div class="panel-title">
                     <span>INCIDENT LOG</span>
                     <span style="display: flex; gap: 6px; align-items: center;">
-                        <input type="text" id="alertSearchInput" class="input-text" style="width: 140px; font-size: 10px; padding: 3px 6px;" placeholder="Forensic search..." onkeypress="if(event.key==='Enter') searchAlerts()">
-                        <button class="btn-secondary" style="padding: 3px 6px; font-size: 10px;" onclick="searchAlerts()">Search</button>
+                        <input type="text" id="alertSearchInput" class="input-text"
+                            style="width: 140px; font-size: 10px; padding: 3px 6px;" placeholder="Forensic search..."
+                            onkeypress="if(event.key==='Enter') searchAlerts()">
+                        <button class="btn-secondary" style="padding: 3px 6px; font-size: 10px;"
+                            onclick="searchAlerts()">Search</button>
                         <span id="alertCount" style="font-family:var(--font-mono);">0</span>
-                        <select id="alertFilter" style="width: auto; padding: 3px 6px; font-size: 10px;" onchange="searchAlerts()">
+                        <select id="alertFilter" style="width: auto; padding: 3px 6px; font-size: 10px;"
+                            onchange="searchAlerts()">
                             <option value="ALL">ALL</option>
                             <option value="CRITICAL">CRITICAL</option>
                             <option value="WARNING">WARNING</option>
@@ -734,15 +1514,25 @@ footer {
                 <div class="panel-body" style="padding: 10px;">
                     <div class="table-wrap" style="max-height: 300px;">
                         <table class="manifest-table">
-                            <thead><tr><th>Time</th><th>Severity</th><th>Event</th><th></th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Severity</th>
+                                    <th>Event</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
                             <tbody id="alertTableBody">
-                                <tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No events recorded</td></tr>
+                                <tr>
+                                    <td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No
+                                        events recorded</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
-            
+
             <div class="panel-block" style="flex:1;">
                 <div class="panel-title">
                     <span>SITUATIONAL AWARENESS (GIS)</span>
@@ -762,7 +1552,8 @@ footer {
     <!-- Modals -->
     <div class="sentinel-modal-overlay" id="cameraModal">
         <div class="sentinel-modal">
-            <div class="panel-title"><span>Camera Configuration</span><button class="btn-secondary" style="width: auto; padding: 3px 10px;" onclick="closeModal('cameraModal')">X</button></div>
+            <div class="panel-title"><span>Camera Configuration</span><button class="btn-secondary"
+                    style="width: auto; padding: 3px 10px;" onclick="closeModal('cameraModal')">X</button></div>
             <div class="panel-body">
                 <div class="field">
                     <label>Source Type</label>
@@ -776,13 +1567,18 @@ footer {
                 <div class="field"><label>Source (URL or Index)</label>
                     <div style="display: flex; gap: 5px;">
                         <input id="camSource" class="input-text" placeholder="rtsp://..." style="flex: 1;">
-                        <button id="scanCamsBtn" class="btn-secondary" style="width: auto; padding: 4px 8px; font-size: 10px;" onclick="scanLocalCameras()">Scan Local</button>
+                        <button id="scanCamsBtn" class="btn-secondary"
+                            style="width: auto; padding: 4px 8px; font-size: 10px;" onclick="scanLocalCameras()">Scan
+                            Local</button>
                     </div>
                     <div id="scanResults" style="font-size: 10px; color: var(--intel-blue); margin-top: 5px;"></div>
                 </div>
-                <div class="field"><label>Camera ID</label><input id="camId" class="input-text" placeholder="Auto-generated if empty"></div>
-                <div class="field"><label>Display Name</label><input id="camName" class="input-text" placeholder="BOP-ALPHA-CAM-01"></div>
-                <div class="field"><label>FPS Target</label><input id="camFps" type="number" class="input-text" value="30"></div>
+                <div class="field"><label>Camera ID</label><input id="camId" class="input-text"
+                        placeholder="Auto-generated if empty"></div>
+                <div class="field"><label>Display Name</label><input id="camName" class="input-text"
+                        placeholder="BOP-ALPHA-CAM-01"></div>
+                <div class="field"><label>FPS Target</label><input id="camFps" type="number" class="input-text"
+                        value="30"></div>
             </div>
             <div class="panel-body" style="border-top: 1px solid var(--border); padding-top: 12px;">
                 <div class="btn-group" style="grid-template-columns: repeat(2, 1fr);">
@@ -795,7 +1591,8 @@ footer {
 
     <div class="sentinel-modal-overlay" id="settingsModal">
         <div class="sentinel-modal">
-            <div class="panel-title"><span>System Settings</span><button class="btn-secondary" style="width: auto; padding: 3px 10px;" onclick="closeModal('settingsModal')">X</button></div>
+            <div class="panel-title"><span>System Settings</span><button class="btn-secondary"
+                    style="width: auto; padding: 3px 10px;" onclick="closeModal('settingsModal')">X</button></div>
             <div class="panel-body">
                 <div class="field">
                     <label>Model Configuration</label>
@@ -806,11 +1603,13 @@ footer {
                     </select>
                 </div>
                 <div class="field">
-                    <label><span>Global Confidence</span><span class="field-mono-val" id="settingsConfDisplay">0.50</span></label>
+                    <label><span>Global Confidence</span><span class="field-mono-val"
+                            id="settingsConfDisplay">0.50</span></label>
                     <input type="range" id="settingsConfSlider" min="0.1" max="0.9" step="0.05" value="0.5">
                 </div>
                 <div class="sentinel-toggle">
-                    <span class="sentinel-toggle-track" id="trackTrackingSettings"><span class="sentinel-toggle-thumb"></span></span>
+                    <span class="sentinel-toggle-track" id="trackTrackingSettings"><span
+                            class="sentinel-toggle-thumb"></span></span>
                     <span class="sentinel-toggle-label">Enable Multi-Object Tracking</span>
                 </div>
                 <div class="field" style="margin-top: 15px;">
@@ -840,13 +1639,13 @@ footer {
 
         // Parse URL params for host and port, fallback to window.location
         const urlParams = new URLSearchParams(window.location.search);
-        
+
         let API_URL = '';
         let WS_URL = '';
-        
+
         const hostParam = urlParams.get('host');
         const portParam = urlParams.get('port');
-        
+
         if (hostParam) {
             let h = hostParam;
             const decodedH = decodeHexToIp(h);
@@ -861,17 +1660,17 @@ footer {
             const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             WS_URL = `${wsProtocol}//${window.location.host}/ws/stream`;
         }
-        
+
         let currentUserRole = 'admin';
         let apiToken = 'admin_secret';
 
         const originalFetch = window.fetch;
-        window.fetch = function() {
+        window.fetch = function () {
             let [resource, config] = arguments;
-            if(config === undefined) {
+            if (config === undefined) {
                 config = {};
             }
-            if(config.headers === undefined) {
+            if (config.headers === undefined) {
                 config.headers = {};
             }
             config.headers['Authorization'] = 'Bearer ' + apiToken;
@@ -912,7 +1711,7 @@ footer {
                 geofence: [],
                 tripwires: [],
                 camera_id: null,
-                inference_mode: 'hybrid',
+                inference_mode: 'fast',
                 confidence_threshold: 0.5,
                 tracking_enabled: true,
                 recording: false,
@@ -967,7 +1766,7 @@ footer {
                     osc.start(); osc.stop(audioCtx.currentTime + 0.12);
                 }
                 osc.connect(gain); gain.connect(audioCtx.destination);
-            } catch (e) {}
+            } catch (e) { }
         }
 
         // --- UI Helpers ---
@@ -1044,6 +1843,12 @@ footer {
                 document.getElementById('imageSourceControls').style.display = 'none';
                 document.getElementById('livePreview').style.display = 'block';
                 document.getElementById('mainCanvas').style.display = 'none';
+
+                document.getElementById('panelTargetQuery').style.display = 'none';
+                document.getElementById('panelAiControls').style.display = 'flex';
+                document.getElementById('panelPerimeter').style.display = 'flex';
+                document.getElementById('panelTelemetry').style.display = 'flex';
+
                 playChirp('click');
             };
             document.getElementById('modeImageBtn').onclick = () => {
@@ -1058,6 +1863,12 @@ footer {
                 document.getElementById('imageSourceControls').style.display = 'block';
                 document.getElementById('livePreview').style.display = 'none';
                 document.getElementById('mainCanvas').style.display = 'block';
+
+                document.getElementById('panelTargetQuery').style.display = 'flex';
+                document.getElementById('panelAiControls').style.display = 'none';
+                document.getElementById('panelPerimeter').style.display = 'none';
+                document.getElementById('panelTelemetry').style.display = 'none';
+
                 playChirp('click');
             };
 
@@ -1070,10 +1881,18 @@ footer {
                 checkReady();
             };
 
+            // Live Custom Prompt
+            document.getElementById('liveCustomPrompt').oninput = (e) => {
+                state.config.custom_prompt = e.target.value;
+                sendConfig();
+            };
+
             // Spectrum
             document.getElementById('spectrumSelect').onchange = (e) => {
                 state.spectrum = e.target.value;
                 document.getElementById('mainCanvas').className = state.spectrum;
+                const livePreview = document.getElementById('livePreview');
+                if (livePreview) livePreview.className = state.spectrum;
                 playChirp('click');
             };
 
@@ -1088,6 +1907,22 @@ footer {
             document.getElementById('inferModeSelect').onchange = (e) => {
                 state.config.inference_mode = e.target.value;
                 sendConfig();
+                playChirp('click');
+            };
+
+            // Detection Style
+            document.getElementById('detectionStyleSelect').onchange = (e) => {
+                state.config.detection_style = e.target.value;
+                document.getElementById('detectionStyleSelectLive').value = e.target.value;
+                sendConfig();
+                if (state.sourceMode === 'image') renderCanvas();
+                playChirp('click');
+            };
+            document.getElementById('detectionStyleSelectLive').onchange = (e) => {
+                state.config.detection_style = e.target.value;
+                document.getElementById('detectionStyleSelect').value = e.target.value;
+                sendConfig();
+                if (state.sourceMode === 'image') renderCanvas();
                 playChirp('click');
             };
 
@@ -1243,7 +2078,7 @@ footer {
             img.onload = () => {
                 state.imageDims = { w: img.naturalWidth, h: img.naturalHeight };
                 document.getElementById('dropTitle').textContent = file.name;
-                document.getElementById('dropSub').textContent = `${(file.size / (1024*1024)).toFixed(2)} MB // ${img.naturalWidth}x${img.naturalHeight}px`;
+                document.getElementById('dropSub').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB // ${img.naturalWidth}x${img.naturalHeight}px`;
                 document.getElementById('hudRes').innerHTML = `Resolution: <b>${img.naturalWidth} × ${img.naturalHeight}</b>`;
                 resetCanvasView();
                 checkReady();
@@ -1297,6 +2132,8 @@ footer {
             const formData = new FormData();
             formData.append('query', state.query);
             formData.append('image', state.imageFile);
+            formData.append('inference_mode', state.config.inference_mode || 'fast');
+            formData.append('detection_style', state.config.detection_style || 'standard');
             try {
                 let response = await fetch(`${API_URL}/detect`, { method: 'POST', body: formData });
                 if (!response.ok) throw new Error(`HTTP Fault: ${response.status}`);
@@ -1332,7 +2169,7 @@ footer {
             ctx.translate(state.pan.x, state.pan.y);
             ctx.scale(state.zoom, state.zoom);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            
+
             // Add grid and crosshair to preview
             ctx.save();
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
@@ -1349,13 +2186,14 @@ footer {
             ctx.moveTo(canvas.width / 2, canvas.height / 2 - 20 / state.zoom); ctx.lineTo(canvas.width / 2, canvas.height / 2 + 20 / state.zoom);
             ctx.stroke();
             ctx.beginPath();
-            ctx.arc(canvas.width/2, canvas.height/2, 10/state.zoom, 0, Math.PI*2);
+            ctx.arc(canvas.width / 2, canvas.height / 2, 10 / state.zoom, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
 
             if (state.detections && state.detections.boxes) {
                 const boxes = state.detections.boxes.filter(b => (b.confidence ?? 0.95) >= state.confGate);
                 document.getElementById('hudCount').innerHTML = `Signatures: <b>${boxes.length} Locked</b>`;
+                const style = state.config.detection_style || 'standard';
                 boxes.forEach((b, idx) => {
                     const x = (b.x1 / 1000) * canvas.width;
                     const y = (b.y1 / 1000) * canvas.height;
@@ -1363,18 +2201,65 @@ footer {
                     const h = ((b.y2 - b.y1) / 1000) * canvas.height;
                     const isSelected = (state.selectedIndex === idx);
                     const stroke = isSelected ? '#3b82f6' : '#22c55e';
-                    ctx.strokeStyle = stroke;
-                    ctx.lineWidth = (isSelected ? 2 : 1) / state.zoom;
-                    ctx.strokeRect(x, y, w, h);
-                    const corner = Math.min(8 / state.zoom, w / 4, h / 4);
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = 1.5 / state.zoom;
-                    ctx.beginPath();
-                    ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
-                    ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
-                    ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
-                    ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
-                    ctx.stroke();
+                    const lw = (isSelected ? 2 : 1) / state.zoom;
+
+                    if (style === 'highlight') {
+                        ctx.fillStyle = isSelected ? 'rgba(59, 130, 246, 0.4)' : 'rgba(34, 197, 94, 0.4)';
+                        ctx.fillRect(x, y, w, h);
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 2;
+                        ctx.strokeRect(x, y, w, h);
+                    } else if (style === 'cube') {
+                        const offset = w * 0.15;
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw;
+                        // back face
+                        ctx.strokeRect(x + offset, y - offset, w, h);
+                        // front face
+                        ctx.strokeRect(x, y, w, h);
+                        // lines
+                        ctx.beginPath();
+                        ctx.moveTo(x, y); ctx.lineTo(x + offset, y - offset);
+                        ctx.moveTo(x + w, y); ctx.lineTo(x + w + offset, y - offset);
+                        ctx.moveTo(x, y + h); ctx.lineTo(x + offset, y + h - offset);
+                        ctx.moveTo(x + w, y + h); ctx.lineTo(x + w + offset, y + h - offset);
+                        ctx.stroke();
+                    } else if (style === 'skeleton') {
+                        const cx = x + w / 2;
+                        const cy = y + h / 2;
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, y); ctx.lineTo(cx, y + h);
+                        ctx.moveTo(x, cy); ctx.lineTo(x + w, cy);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 4 / state.zoom, 0, Math.PI * 2);
+                        ctx.fillStyle = stroke;
+                        ctx.fill();
+                    } else if (style === 'blinking') {
+                        // Thicker dashed line to represent blinking mode on static image
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 3;
+                        ctx.setLineDash([10 / state.zoom, 5 / state.zoom]);
+                        ctx.strokeRect(x, y, w, h);
+                        ctx.setLineDash([]);
+                    } else {
+                        // Standard
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw;
+                        ctx.strokeRect(x, y, w, h);
+                        const corner = Math.min(8 / state.zoom, w / 4, h / 4);
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5 / state.zoom;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+                        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+                        ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
+                        ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
+                        ctx.stroke();
+                    }
+
                     const label = `#${idx + 1} ${state.detections.query.toUpperCase()}`;
                     const fontSize = Math.max(10 / state.zoom, 8);
                     ctx.font = `600 ${fontSize}px Inter, sans-serif`;
@@ -1433,7 +2318,7 @@ footer {
                 let detHtml = '<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;">';
                 data.boxes.forEach((b, i) => {
                     detHtml += `<div style="background:var(--bg-canvas-soft); padding: 5px; border: 1px solid var(--border); border-radius: 4px;">
-                        <b>#${i+1}</b> [${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}] Conf: ${b.confidence.toFixed(2)}
+                        <b>#${i + 1}</b> [${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}] Conf: ${b.confidence.toFixed(2)}
                     </div>`;
                 });
                 detHtml += '</div>';
@@ -1483,7 +2368,7 @@ footer {
 
                 d.boxes.forEach((b, i) => {
                     doc.addPage();
-                    
+
                     doc.setFontSize(16);
                     doc.setTextColor(21, 94, 239);
                     doc.text(`Detection #${i + 1}`, 14, 20);
@@ -1492,7 +2377,7 @@ footer {
                     doc.setTextColor(0);
                     doc.text(`Class: ${b.label || d.query}`, 14, 30);
                     doc.text(`Confidence: ${(b.confidence * 100).toFixed(1)}%`, 14, 38);
-                    
+
                     const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
                     const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
                     const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
@@ -1511,7 +2396,7 @@ footer {
                         const sy = (b.y1 / 1000) * img.naturalHeight;
                         tCtx.clearRect(0, 0, pixelW, pixelH);
                         tCtx.drawImage(img, sx, sy, pixelW, pixelH, 0, 0, pixelW, pixelH);
-                        
+
                         try {
                             const dataUrl = tmpCanvas.toDataURL('image/jpeg', 0.85);
                             let pdfW = 150;
@@ -1570,7 +2455,7 @@ footer {
             if (!state.detections?.boxes) return;
             let csv = "Index,Class,X1,Y1,X2,Y2,Width_px,Height_px\n";
             state.detections.boxes.forEach((b, i) => {
-                csv += `${i + 1},${state.detections.query},${b.x1},${b.y1},${b.x2},${b.y2},${b.x2-b.x1},${b.y2-b.y1}\n`;
+                csv += `${i + 1},${state.detections.query},${b.x1},${b.y1},${b.x2},${b.y2},${b.x2 - b.x1},${b.y2 - b.y1}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -1634,13 +2519,13 @@ footer {
                             if (a.severity === 'CRITICAL' && gisMap) {
                                 const lat = 32.520 + (Math.random() - 0.5) * 0.01;
                                 const lon = 74.872 + (Math.random() - 0.5) * 0.01;
-                                const m = L.circleMarker([lat, lon], {radius: 8, color: 'red', fillOpacity: 0.9}).addTo(gisMap)
+                                const m = L.circleMarker([lat, lon], { radius: 8, color: 'red', fillOpacity: 0.9 }).addTo(gisMap)
                                     .bindPopup(`<b style="color:red;">CRITICAL INCIDENT</b><br>${a.type}<br>${a.message}`)
                                     .openPopup();
-                                setTimeout(() => { if(gisMap) gisMap.removeLayer(m); }, 15000);
+                                setTimeout(() => { if (gisMap) gisMap.removeLayer(m); }, 15000);
                             }
                         });
-                        state.alerts = [...data.alerts.map(a => ({...a, timestamp: a.timestamp || Date.now()/1000})), ...state.alerts].slice(0, 500);
+                        state.alerts = [...data.alerts.map(a => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...state.alerts].slice(0, 500);
                         updateAlertsTable();
                         playChirp('alert');
                     }
@@ -1652,7 +2537,7 @@ footer {
                         state.cameras = data.cameras;
                         updateCameraList();
                     }
-                } catch (e) {}
+                } catch (e) { }
             };
             ws.onclose = () => {
                 document.getElementById('linkStatus').textContent = 'LINK: OFFLINE';
@@ -1724,13 +2609,13 @@ footer {
             btn.disabled = true;
             btn.textContent = 'Scanning...';
             res.textContent = 'Probing local video devices (this may take a few seconds)...';
-            
+
             try {
                 const response = await fetch(`${API_URL}/api/cameras/scan`);
                 const data = await response.json();
-                
+
                 if (data.available_cameras && data.available_cameras.length > 0) {
-                    res.innerHTML = data.available_cameras.map(c => 
+                    res.innerHTML = data.available_cameras.map(c =>
                         `<span style="margin-right: 10px; cursor: pointer; text-decoration: underline;" onclick="document.getElementById('camSource').value='${c.id}'; document.getElementById('camSourceType').value='webcam';">
                             Index ${c.id} (${c.status})
                         </span>`
@@ -1811,7 +2696,7 @@ footer {
                     state.alerts = data.alerts;
                     updateAlertsTable(true); // true = skip filter logic since backend did it
                 }
-            } catch(e) { console.error("Forensic search failed", e); }
+            } catch (e) { console.error("Forensic search failed", e); }
         }
 
         function updateAlertsTable(backendFiltered = false) {
@@ -1831,7 +2716,7 @@ footer {
                     mediaHtml = `<a href="${API_URL}/${a.video_clip}" target="_blank" style="color: var(--intel-blue); font-size: 10px; text-decoration: none;">[VIDEO EVIDENCE]</a>`;
                 }
                 tr.innerHTML = `
-                    <td>${new Date((a.timestamp || Date.now()/1000)*1000).toLocaleTimeString()}</td>
+                    <td>${new Date((a.timestamp || Date.now() / 1000) * 1000).toLocaleTimeString()}</td>
                     <td><span class="tag-threat ${a.severity === 'CRITICAL' ? 'threat-high' : a.severity === 'WARNING' ? 'threat-med' : 'threat-low'}">${a.severity}</span></td>
                     <td>${a.message || a.type} ${mediaHtml}</td>
                     <td><button class="btn-secondary" style="width: auto; padding: 2px 7px;" onclick="dismissAlert(${i})">X</button></td>
@@ -2020,7 +2905,7 @@ footer {
             window.addEventListener('mouseup', () => { isDragging = false; });
             host.addEventListener('dblclick', () => { if (state.sourceMode === 'image') resetCanvasView(); });
         };
-    
+
         function exportTarget() {
             const canvas = document.getElementById('mainCanvas');
             if (canvas.style.display !== 'none') {
@@ -2060,7 +2945,7 @@ footer {
                 document.documentElement.setAttribute('data-theme', 'original');
             }
         });
-</script>
+    </script>
 </body>
-</html>
 
+</html>

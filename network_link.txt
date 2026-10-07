@@ -1,6 +1,0 @@
-Dashboard Network Access Code: 
- 
-Enter this code on the landing page to connect to the server: 
-0A43AB62 
- 
-(Local access is still available at http://localhost:5173) 

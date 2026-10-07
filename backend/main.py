@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 # Global instances
 camera_manager = CameraManager()
 engine = None
-tracker = ObjectTracker(iou_threshold=0.3, max_age=30, min_hits=2)
+tracker = ObjectTracker(iou_threshold=0.3, max_age=90, min_hits=2)
 if easyocr:
     import sys
     try:
@@ -155,8 +155,17 @@ def save_alert_snapshot(alert, frame, tracked_objects):
 
 
 def build_prompt_from_config(cfg: Dict) -> str:
-    """Build inference prompt from feature toggles."""
+    """Build inference prompt from feature toggles and custom queries."""
     prompts = []
+    
+    # Add custom prompt from frontend if available
+    custom = cfg.get("custom_prompt")
+    if custom:
+        # Split by comma and format for LocateAnything (using </c> separator)
+        custom_parts = [p.strip() for p in custom.split(",") if p.strip()]
+        if custom_parts:
+            prompts.append("</c>".join(custom_parts))
+
     p = cfg.get("prompts", {})
 
     if p.get("human"):
@@ -169,9 +178,6 @@ def build_prompt_from_config(cfg: Dict) -> str:
         prompts.append("license plate")
     if p.get("suspicious"):
         prompts.append("weapon</c>bag</c>suspicious object</c>unattended baggage</c>person climbing fence</c>person scaling wall")
-
-    if not prompts:
-        prompts.append("person")
 
     return "</c>".join(prompts)
 
@@ -304,6 +310,7 @@ async def process_video_loop():
                 frame = cv2.cvtColor(limg, cv2.COLOR_LAB2BGR)
 
             # Run inference asynchronously to avoid blocking the video loop
+            new_detections_available = False
             detections = last_detections
             if config.get("inference_enabled", True):
                 prompt = build_prompt_from_config(config)
@@ -313,21 +320,29 @@ async def process_video_loop():
                         try:
                             last_detections = last_inference_task.result()
                             detections = last_detections
+                            new_detections_available = True
                             inference_time = time.time() - inference_start_time
                         except Exception as e:
                             logger.error(f"Inference error: {e}")
                     
-                    inference_start_time = time.time()
-                    last_inference_task = asyncio.create_task(
-                        asyncio.to_thread(
-                            engine.process_frame,
-                            frame.copy(),
-                            prompt,
-                            generation_mode=config.get("inference_mode", "hybrid"),
-                            max_new_tokens=2048,
-                            temperature=0.1
+                    if not prompt:
+                        # If no prompts are selected, clear detections and skip inference
+                        last_detections = []
+                        detections = []
+                        new_detections_available = True
+                    else:
+                        inference_start_time = time.time()
+                        # Use generation_mode="fast" and max_new_tokens=512 for much faster response
+                        last_inference_task = asyncio.create_task(
+                            asyncio.to_thread(
+                                engine.process_frame,
+                                frame.copy(),
+                                prompt,
+                                generation_mode=config.get("inference_mode", "fast"),
+                                max_new_tokens=512,
+                                temperature=0.1
+                            )
                         )
-                    )
 
 
             # Update statistics
@@ -340,9 +355,13 @@ async def process_video_loop():
 
             # Track objects
             tracked_objects = []
-            if config.get("tracking_enabled", True) and detections:
-                tracked_objects = tracker.update(detections)
-            else:
+            if config.get("tracking_enabled", True):
+                if new_detections_available:
+                    tracked_objects = tracker.update(detections)
+                else:
+                    # When waiting for inference, feed empty detections to trigger prediction and smooth movement
+                    tracked_objects = tracker.update([])
+            elif detections:
                 # Convert detections to tracked format without tracking
                 for index, det in enumerate(detections, start=1):
                     x_min, y_min, x_max, y_max, label, conf = det
@@ -376,8 +395,33 @@ async def process_video_loop():
                 # Color based on label type
                 color = get_label_color(label)
 
-                # Draw bbox
-                cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+                # Draw bbox with custom styles
+                style = config.get("detection_style", "standard")
+                if style == "blinking":
+                    if int(time.time() * 6) % 2 == 0:
+                        pass # blink off
+                    else:
+                        cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 3)
+                elif style == "highlight":
+                    overlay = annotated_frame.copy()
+                    cv2.rectangle(overlay, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, -1)
+                    cv2.addWeighted(overlay, 0.4, annotated_frame, 0.6, 0, annotated_frame)
+                    cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+                elif style == "cube":
+                    offset = int((x_max - x_min) * 0.15)
+                    cv2.rectangle(annotated_frame, (int(x_min) + offset, int(y_min) - offset), (int(x_max) + offset, int(y_max) - offset), color, 1)
+                    cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+                    cv2.line(annotated_frame, (int(x_min), int(y_min)), (int(x_min) + offset, int(y_min) - offset), color, 1)
+                    cv2.line(annotated_frame, (int(x_max), int(y_min)), (int(x_max) + offset, int(y_min) - offset), color, 1)
+                    cv2.line(annotated_frame, (int(x_min), int(y_max)), (int(x_min) + offset, int(y_max) - offset), color, 1)
+                    cv2.line(annotated_frame, (int(x_max), int(y_max)), (int(x_max) + offset, int(y_max) - offset), color, 1)
+                elif style == "skeleton":
+                    cx, cy = int((x_min + x_max)/2), int((y_min + y_max)/2)
+                    cv2.line(annotated_frame, (cx, int(y_min)), (cx, int(y_max)), color, 2)
+                    cv2.line(annotated_frame, (int(x_min), cy), (int(x_max), cy), color, 2)
+                    cv2.circle(annotated_frame, (cx, cy), 5, color, -1)
+                else: # standard
+                    cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
                 
                 # Draw trajectory path
                 history = obj.get("history", [])
@@ -812,7 +856,12 @@ async def health_check_alias():
 
 @app.post("/detect")
 @app.post("/api/detect")
-async def detect_image(query: str = Form("person"), image: UploadFile = File(...)):
+async def detect_image(
+    query: str = Form("person"), 
+    image: UploadFile = File(...),
+    detection_style: str = Form("standard"),
+    inference_mode: str = Form("fast")
+):
     """Zero-shot detection on a single uploaded image (SENTINEL recon flow).
 
     Returns boxes in normalized [0, 1000] coordinates to match the frontend canvas.
@@ -850,8 +899,8 @@ async def detect_image(query: str = Form("person"), image: UploadFile = File(...
         engine.process_frame,
         frame,
         prompt,
-        generation_mode=config.get("inference_mode", "hybrid"),
-        max_new_tokens=2048,
+        generation_mode=inference_mode,
+        max_new_tokens=512 if inference_mode == "fast" else 2048,
         temperature=0.1,
     )
 
@@ -864,8 +913,33 @@ async def detect_image(query: str = Form("person"), image: UploadFile = File(...
             # Color based on label type
             color = get_label_color(label)
 
-            # Draw bbox
-            cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+            # Draw bbox with custom styles
+            style = detection_style
+            if style == "blinking":
+                if int(time.time() * 6) % 2 == 0:
+                    pass # blink off
+                else:
+                    cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 3)
+            elif style == "highlight":
+                overlay = annotated_frame.copy()
+                cv2.rectangle(overlay, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, -1)
+                cv2.addWeighted(overlay, 0.4, annotated_frame, 0.6, 0, annotated_frame)
+                cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+            elif style == "cube":
+                offset = int((x_max - x_min) * 0.15)
+                cv2.rectangle(annotated_frame, (int(x_min) + offset, int(y_min) - offset), (int(x_max) + offset, int(y_max) - offset), color, 1)
+                cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
+                cv2.line(annotated_frame, (int(x_min), int(y_min)), (int(x_min) + offset, int(y_min) - offset), color, 1)
+                cv2.line(annotated_frame, (int(x_max), int(y_min)), (int(x_max) + offset, int(y_min) - offset), color, 1)
+                cv2.line(annotated_frame, (int(x_min), int(y_max)), (int(x_min) + offset, int(y_max) - offset), color, 1)
+                cv2.line(annotated_frame, (int(x_max), int(y_max)), (int(x_max) + offset, int(y_max) - offset), color, 1)
+            elif style == "skeleton":
+                cx, cy = int((x_min + x_max)/2), int((y_min + y_max)/2)
+                cv2.line(annotated_frame, (cx, int(y_min)), (cx, int(y_max)), color, 2)
+                cv2.line(annotated_frame, (int(x_min), cy), (int(x_max), cy), color, 2)
+                cv2.circle(annotated_frame, (cx, cy), 5, color, -1)
+            else: # standard
+                cv2.rectangle(annotated_frame, (int(x_min), int(y_min)), (int(x_max), int(y_max)), color, 2)
 
             # Draw label background
             label_text = f"{label} {float(conf):.2f}"
