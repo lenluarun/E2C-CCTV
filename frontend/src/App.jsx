@@ -256,6 +256,10 @@ export default function App() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
   const [targetMetrics, setTargetMetrics] = useState(null);
+  const [analyticsMode, setAnalyticsMode] = useState("balanced");
+  const [modelProfile, setModelProfile] = useState("yolo_small_balanced");
+  const [analyticsRunning, setAnalyticsRunning] = useState(false);
+  const [apiBaseUrlForAnalytics, setApiBaseUrlForAnalytics] = useState(null);
   const mutedRef = useRef(false);
   const chirp = useChirp(mutedRef);
   const fileInputRef = useRef(null);
@@ -325,12 +329,51 @@ export default function App() {
         socket.send(JSON.stringify({ config: configRef.current }));
         requestCameras();
       };
-      socket.onmessage = (event) => {
+socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          
+          // Handle new live detection metadata protocol v1.0
+          if (data.type === "live_detection" && data.version === "1.0") {
+            // Update frame if present
+            if (data.frame) setFrame(`data:image/jpeg;base64,${data.frame}`);
+            
+            // Update alerts
+            if (data.alerts && data.alerts.length > 0) {
+              setAlerts((prev) => [...data.alerts.map((a: any) => ({ ...a, timestamp: a.timestamp || data.timestamp_utc })), ...prev].slice(0, 500));
+              chirp('alert');
+            }
+            
+            // Update system stats from metrics
+            if (data.metrics) {
+              const metrics = data.metrics;
+              setSystemStats((prev) => ({
+                ...prev,
+                fps: metrics.source_fps || prev.fps,
+                avg_inference_ms: metrics.inference_ms || prev.avg_inference_ms,
+                detections: metrics.track_count || 0,
+                tracks: metrics.track_count || 0,
+                inference_ms: metrics.inference_ms || prev.inference_ms,
+              }));
+            }
+            
+            // Update from tracks if present
+            if (data.tracks && data.tracks.length > 0) {
+              setSystemStats((prev) => ({
+                ...prev,
+                detections: data.tracks.length,
+                tracks: data.tracks.length,
+              }));
+            }
+            
+            setSystemLog(`LIVE DETECTION // ${data.camera_id} // ${data.tracks?.length || 0} objects detected`);
+            return;
+          }
+          
+          // Original protocol handling
           if (data.frame) setFrame(`data:image/jpeg;base64,${data.frame}`);
           if (data.alerts && data.alerts.length > 0) {
-            setAlerts((prev) => [...data.alerts.map((a) => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
+            setAlerts((prev) => [...data.alerts.map((a: any) => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
             chirp('alert');
           }
           if (data.stats) setSystemStats((prev) => ({ ...prev, ...data.stats }));
@@ -652,6 +695,81 @@ export default function App() {
     chirp('click');
   }, [alerts, chirp]);
 
+  const exportAlerts = useCallback(() => {
+    const blob = new Blob([JSON.stringify(alerts, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ibvap_alerts.json';
+    a.click();
+    chirp('click');
+  }, [alerts, chirp]);
+
+  const startAnalytics = useCallback(async () => {
+    if (!apiBaseUrlForAnalytics) {
+      setApiBaseUrlForAnalytics(apiBaseUrl);
+    }
+    setAnalyticsRunning(true);
+    setSystemLog('STARTING LIVE ANALYTICS...');
+    chirp('click');
+    
+    try {
+      // Tell backend to start analytics for the active camera
+      if (apiBaseUrlForAnalytics) {
+        const response = await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/start`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        const result = await response.json();
+        setSystemLog(`ANALYTICS ${result.status.toUpperCase() // CAMERA_ID}`);
+      }
+    } catch (err) {
+      setSystemLog(`ANALYTICS FAULT: ${err.message}`);
+      chirp('alert');
+    } finally {
+      setAnalyticsRunning(false);
+    }
+  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
+
+  const stopAnalytics = useCallback(async () => {
+    setAnalyticsRunning(false);
+    setSystemLog('STOPPING LIVE ANALYTICS...');
+    chirp('click');
+    
+    try {
+      if (apiBaseUrlForAnalytics) {
+        await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/stop`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        setSystemLog('ANALYTICS STOPPED');
+      }
+    } catch (err) {
+      setSystemLog(`ANALYTICS STOP FAULT: ${err.message}`);
+      chirp('alert');
+    }
+  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
+
+  const restartAnalytics = useCallback(async () => {
+    setAnalyticsRunning(true);
+    setSystemLog('RESTARTING LIVE ANALYTICS...');
+    chirp('click');
+    
+    try {
+      if (apiBaseUrlForAnalytics) {
+        await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/restart`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
+        setSystemLog('ANALYTICS RESTARTED');
+      }
+    } catch (err) {
+      setSystemLog(`ANALYTICS RESTART FAULT: ${err.message}`);
+      chirp('alert');
+    } finally {
+      setAnalyticsRunning(false);
+    }
+  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
+
   const clearDetections = useCallback(() => {
     setDetections(null);
     setSelectedIndex(-1);
@@ -662,6 +780,34 @@ export default function App() {
     renderCanvas();
     chirp('click');
   }, [renderCanvas, chirp]);
+
+  const handleDeduplicate = useCallback(async () => {
+    if (!detections || inferRunning) return;
+    setInferRunning(true);
+    setSystemLog('DISPATCHING DEDUPLICATION PAYLOAD TO BACKEND...');
+    chirp('click');
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/v1/detections/deduplicate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ detections: detections.boxes, query: detections.query })
+      });
+      if (!response.ok) throw new Error(`Deduplication failed: ${response.status}`);
+      const result = await response.json();
+      setSystemLog(`SUCCESS: ${result.deduplicated.length} detections after NMS`);
+      chirp('lock');
+      // Optionally update state with deduplicated results
+      const dedupedBoxes = result.deduplicated.map((b: any) => ({
+        x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, confidence: b.confidence, label: b.label
+      }));
+      setDetections({ ...detections, boxes: dedupedBoxes, dedupedCount: result.deduplicated.length });
+    } catch (err) {
+      setSystemLog(`DEDUPLICATION FAULT: ${err.message}`);
+      chirp('alert');
+    } finally {
+      setInferRunning(false);
+    }
+  }, [detections, inferRunning, apiBaseUrl, chirp, renderCanvas]);
 
   /* ---- live geofence drawing ---- */
   const liveImgRef = useRef(null);
@@ -803,8 +949,205 @@ export default function App() {
                           <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => handleRemoveCamera(c.id)} title="Remove">X</button>
                         </div>
                       ))}
-                    </div>
-                  </div>
+</div>
+          </div>
+
+          {/* Live Analytics Controls Panel */}
+          <div className="panel-block">
+            <div className="panel-title">
+              <span>LIVE ANALYTICS CONTROLS</span>
+              <span className={cn('badge', systemStats.inference_available ? 'badge-green' : 'badge-gray')}>
+                {systemStats.inference_available ? 'ACTIVE' : 'INACTIVE'}
+              </span>
+            </div>
+            <div className="panel-body">
+              <div className="field">
+                <label>Detection Mode</label>
+                <select ref={analyticsModeRef} onChange={(e) => setAnalyticsMode(e.target.value)}>
+                  <option value="fast">Fast - Multiple streams, basic tracking</option>
+                  <option value="balanced" selected>Balanced - Recommended default</option>
+                  <option value="accurate">Accurate - Important cameras, enhanced detection</option>
+                  <option value="forensic">Forensic - Recorded video analysis</option>
+                  <option value="demo">Demo - Fallback mode (no GPU required)</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Model Profile</label>
+                <select ref={modelProfileRef} onChange={(e) => setModelProfile(e.target.value)}>
+                  <option value="yolo_nano_fast">yolo_nano_fast (nano, 640p)</option>
+                  <option value="yolo_small_balanced">yolo_small_balanced (small, balanced)</option>
+                  <option value="yolo_medium_accuracy">yolo_medium_accuracy (medium, accurate)</option>
+                  <option value="yolo_custom_border">yolo_custom_border (custom)</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Enabled Classes</label>
+                <div style={{ maxHeight: 120, overflowY: 'auto' }}>
+                  {["person", "car", "truck", "bus", "motorcycle", "backpack", "handbag"].map((cls) => (
+                    <label key={cls} className="checkbox-inline">
+                      <input
+                        type="checkbox"
+                        checked={config.enabled_classes?.includes(cls) || cls === "person"}
+                        onChange={(e) => onConfigChange({ enabled_classes: config.enabled_classes?.map((c: any) => c) || [] })}
+                      />{cls}
+                    </label>
+                  ))}
+                </div>
+                <small className="form-text text-muted">
+                  Select which classes the detector should identify.
+                </small>
+              </div>
+              <div className="field">
+                <label>Confidence Threshold</label>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="0.9"
+                  step="0.05"
+                  value={Number(config.confidence_threshold) || 0.45}
+                  onChange={(e) => onConfigChange({ confidence_threshold: parseFloat(e.target.value) })}
+                  className="range-input"
+                />
+                <span className="form-text small-text">
+                  Lower = more detections, higher = fewer false positives
+                </span>
+              </div>
+              <div className="field">
+                <label>Detection Interval</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={config.detection_interval || 1}
+                  onChange={(e) => onConfigChange({ detection_interval: parseInt(e.target.value) })}
+                  className="range-input"
+                />
+                <span className="form-text small-text">
+                  Detect every N frames. Higher = less GPU load, slower response.
+                </span>
+              </div>
+              <div className="field">
+                <label>Tracker</label>
+                <select>
+                  <option value="bytetrack">ByteTrack - Recommended</option>
+                  <option value="deepsort">DeepSORT</option>
+                  <option value="kalman">Kalman + IoU fallback</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Enable Modules</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.person !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, person: e.target.checked } })} /> Person
+                  </label>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.vehicle !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, vehicle: e.target.checked } })} /> Vehicle
+                  </label>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.bag !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, bag: e.target.checked } })} /> Bag/Object
+                  </label>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.geofence !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, geofence: e.target.checked } })} /> Geofence
+                  </label>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.anpr !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, anpr: e.target.checked } })} /> ANPR
+                  </label>
+                  <label className="checkbox-inline">
+                    <input type="checkbox" checked={config.enabled_modules?.face !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, face: e.target.checked } })} /> Face
+                  </label>
+                </div>
+              </div>
+              <div className="field">
+                <label>Event Cooldown (seconds)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="300"
+                  value={config.event_cooldown_seconds || 30}
+                  onChange={(e) => onConfigChange({ event_cooldown_seconds: parseInt(e.target.value) })}
+                  className="range-input"
+                />
+                <span className="form-text small-text">
+                  Minimum seconds between events for same track/zone.
+                </span>
+              </div>
+              <div className="field">
+                <label>Night Enhancement</label>
+                <label className="checkbox-inline">
+                  <input type="checkbox" checked={config.enabled_modules?.night_enhancement !== false} onChange={(e) => onConfigChange({ enabled_modules: { ...config.enabled_modules, night_enhancement: e.target.checked } })}/> Enable
+                </label>
+                <small className="form-text small-text">
+                  Low-light detection with adjusted thresholds.
+                </small>
+              </div>
+              <hr />
+              <div className="field">
+                <button 
+                  className="btn-primary" 
+                  onClick={startAnalytics}
+                  disabled={inferRunning || !apiBaseUrl}
+                >
+                  {analyticsMode === "demo" ? "Start Demo Mode" : "Start Live Analytics"}
+                </button>
+                <button 
+                  className="btn-secondary" 
+                  onClick={stopAnalytics}
+                  disabled={!inferRunning}
+                >
+                  Stop Analytics
+                </button>
+                <button 
+                  className="btn-secondary" 
+                  onClick={restartAnalytics}
+                  disabled={!inferRunning}
+                >
+                  Restart
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="panel-block">
+            <div className="panel-title"><span>DETECTION METRICS</span></div>
+            <div className="panel-body">
+              <div className="metrics-grid">
+                <div className="metric-card">
+                  <div className="metric-label">SOURCE FPS</div>
+                  <div className="metric-value" id="srcFps">{systemStats.fps?.toFixed(1) || '--'}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">PROCESSED FPS</div>
+                  <div className="metric-value" id="procFps">{systemStats.avg_inference_ms ? (1000 / systemStats.avg_inference_ms).toFixed(1) : '--'}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">DETECTOR FPS</div>
+                  <div className="metric-value" id="detFps">--</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">INFERENCE MS</div>
+                  <div className="metric-value" id="inferMs">{systemStats.avg_inference_ms?.toFixed(1) || '--'}</div>
+                </div>
+              </div>
+              <div className="metrics-grid">
+                <div className="metric-card">
+                  <div className="metric-label">TRACK COUNT</div>
+                  <div className="metric-value" id="trackCount">{systemStats.tracks || 0}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">DETECTION COUNT</div>
+                  <div className="metric-value" id="detCount">{systemStats.detections || 0}</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">QUEUE DEPTH</div>
+                  <div className="metric-value" id="queueDepth">0</div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-label">DROPPED FRAMES</div>
+                  <div className="metric-value" id="droppedFrames">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
                   <button className="btn-secondary" onClick={() => setCameraModal({ open: true, editing: null })}>+ Add Camera</button>
                 </>
               ) : (
@@ -876,6 +1219,11 @@ export default function App() {
               <button id="runBtn" className="btn-primary" onClick={executeInference} disabled={sourceMode !== 'image' || runDisabled}>
                 {inferRunning ? 'Running Detection...' : 'Run Zero-Shot Detection'}
               </button>
+              {sourceMode === 'image' && (
+                <button className="btn-secondary" onClick={handleDeduplicate} disabled={!detections || inferRunning}>
+                  Deduplicate Detections
+                </button>
+              )}
               {sourceMode === 'live' && (
                 <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                   Live detections run server-side from AI Controls prompts below.
@@ -940,6 +1288,9 @@ export default function App() {
               <span className="hud-pill" id="hudRes">Resolution: <b>{sourceMode === 'image' ? (imageDims.w ? `${imageDims.w} x ${imageDims.h}` : '-- x --') : (activeCamera?.name || 'LIVE FEED')}</b></span>
               <span className="hud-pill" id="hudZoom">Zoom: <b>{zoom.toFixed(2)}x</b></span>
               <span className="hud-pill" id="hudCount">Signatures: <b>{sourceMode === 'image' ? `${filteredBoxes.length} Locked` : `${systemStats.detections || 0} Det / ${systemStats.tracks || 0} Trk`}</b></span>
+              {sourceMode === 'image' && detections?.dedupedCount !== undefined && (
+                <span className="hud-pill" id="hudDedup">Dedup: <b>{detections.dedupedCount}</b></span>
+              )}
             </div>
             <div className="hud-bottom-bar">
               <span className="hud-pill" id="hudTime">Latency: <b>{sourceMode === 'image' ? `${detections?.latency_ms ?? 0} ms` : `${systemStats.inference_ms || systemStats.avg_inference_ms || 0} ms`}</b></span>
