@@ -340,7 +340,7 @@ socket.onmessage = (event) => {
             
             // Update alerts
             if (data.alerts && data.alerts.length > 0) {
-              setAlerts((prev) => [...data.alerts.map((a: any) => ({ ...a, timestamp: a.timestamp || data.timestamp_utc })), ...prev].slice(0, 500));
+              setAlerts((prev) => [...data.alerts.map(a => ({ ...a, timestamp: a.timestamp || data.timestamp_utc })), ...prev].slice(0, 500));
               chirp('alert');
             }
             
@@ -373,7 +373,7 @@ socket.onmessage = (event) => {
           // Original protocol handling
           if (data.frame) setFrame(`data:image/jpeg;base64,${data.frame}`);
           if (data.alerts && data.alerts.length > 0) {
-            setAlerts((prev) => [...data.alerts.map((a: any) => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
+            setAlerts((prev) => [...data.alerts.map(a => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
             chirp('alert');
           }
           if (data.stats) setSystemStats((prev) => ({ ...prev, ...data.stats }));

@@ -29,33 +29,86 @@
         @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
 
-        .gdg-blue { color: #4285F4; }
-        .gdg-red { color: #EA4335; }
-        .gdg-yellow { color: #FBBC04; }
-        .gdg-green { color: #34A853; }
-        .bg-gdg-blue { background-color: #4285F4; }
-        .bg-gdg-blue:hover { background-color: #3367D6; }
-        .section-padding { padding-top: 4rem; padding-bottom: 4rem; }
+        .gdg-blue {
+            color: #4285F4;
+        }
+
+        .gdg-red {
+            color: #EA4335;
+        }
+
+        .gdg-yellow {
+            color: #FBBC04;
+        }
+
+        .gdg-green {
+            color: #34A853;
+        }
+
+        .bg-gdg-blue {
+            background-color: #4285F4;
+        }
+
+        .bg-gdg-blue:hover {
+            background-color: #3367D6;
+        }
+
+        .section-padding {
+            padding-top: 4rem;
+            padding-bottom: 4rem;
+        }
+
         @media (min-width: 768px) {
-            .section-padding { padding-top: 5rem; padding-bottom: 5rem; }
+            .section-padding {
+                padding-top: 5rem;
+                padding-bottom: 5rem;
+            }
         }
 
         body {
             font-family: 'Google Sans', sans-serif;
         }
+
         .font-mono {
             font-family: 'JetBrains Mono', monospace;
         }
-        .gdg-blue { color: #4285F4; }
-        .gdg-red { color: #EA4335; }
-        .gdg-yellow { color: #FBBC04; }
-        .gdg-green { color: #34A853; }
-        .bg-gdg-blue { background-color: #4285F4; }
-        .bg-gdg-blue:hover { background-color: #3367D6; }
-        .section-padding { padding-top: 4rem; padding-bottom: 4rem; }
-        @media (min-width: 768px) {
-            .section-padding { padding-top: 5rem; padding-bottom: 5rem; }
+
+        .gdg-blue {
+            color: #4285F4;
         }
+
+        .gdg-red {
+            color: #EA4335;
+        }
+
+        .gdg-yellow {
+            color: #FBBC04;
+        }
+
+        .gdg-green {
+            color: #34A853;
+        }
+
+        .bg-gdg-blue {
+            background-color: #4285F4;
+        }
+
+        .bg-gdg-blue:hover {
+            background-color: #3367D6;
+        }
+
+        .section-padding {
+            padding-top: 4rem;
+            padding-bottom: 4rem;
+        }
+
+        @media (min-width: 768px) {
+            .section-padding {
+                padding-top: 5rem;
+                padding-bottom: 5rem;
+            }
+        }
+
         :root {
             --primary: #1a56db;
             --primary-light: #e1effe;
@@ -354,6 +407,40 @@
             margin-bottom: 100px;
         }
 
+        .capabilities-section {
+            padding-top: 60px;
+        }
+
+        .capabilities-grid {
+            max-width: 1140px;
+            margin: 0 auto 80px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .capabilities-grid .feature-card {
+            text-align: center;
+            align-items: center;
+            padding: 32px 28px;
+            min-height: 280px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        }
+
+        .capabilities-grid .feature-icon {
+            margin: 0 auto 20px;
+        }
+
+        .capabilities-grid .feature-card h3 {
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+        }
+
+        .capabilities-grid .feature-card p {
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
         .feature-card {
             background: #fff;
             border: 1px solid var(--border-light);
@@ -506,6 +593,293 @@
         }
 
         /* Fully Expanded Markdown Styling (Light Theme) */
+        .docs-section {
+            padding-top: 40px;
+            margin-bottom: 80px;
+        }
+
+        .docs-compact {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        .docs-sidebar {
+            background: linear-gradient(145deg, #0f172a, #1e293b);
+            color: #e2e8f0;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 100px;
+        }
+
+        .docs-sidebar h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .docs-sidebar p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+
+        .docs-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .docs-stack span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .docs-sidebar a.docs-full-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #38bdf8;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .docs-sidebar a.docs-full-link:hover {
+            color: #7dd3fc;
+        }
+
+        .docs-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .doc-card {
+            background: #fff;
+            border: 1px solid var(--border-light);
+            border-radius: 14px;
+            padding: 20px 22px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .doc-card h4 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+
+        .doc-card p,
+        .doc-card li {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+        }
+
+        .doc-card ul {
+            margin: 0;
+            padding-left: 1.1rem;
+        }
+
+        .doc-card li {
+            margin-bottom: 6px;
+        }
+
+        .doc-card code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            background: var(--bg-light);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .doc-card-wide {
+            grid-column: 1 / -1;
+        }
+
+        .docs-perf-table {
+            width: 100%;
+            font-size: 0.8rem;
+            border-collapse: collapse;
+        }
+
+        .docs-perf-table th,
+        .docs-perf-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .docs-perf-table th {
+            font-weight: 700;
+            color: var(--text-dark);
+            background: var(--bg-light);
+        }
+
+        .gallery-toolbar {
+            max-width: 1140px;
+            margin: 0 auto 20px;
+            border-radius: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .gallery-grid {
+            max-width: 1140px;
+            margin: 0 auto 80px;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            cursor: pointer;
+            border: 1px solid var(--border-light);
+            background: #0f172a;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.06);
+            opacity: 0.85;
+        }
+
+        .gallery-item-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            background: rgba(15, 23, 42, 0.45);
+        }
+
+        .gallery-item:hover .gallery-item-overlay {
+            opacity: 1;
+        }
+
+        .gallery-item-overlay span {
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .gallery-video-card {
+            max-width: 1140px;
+            margin: 0 auto 24px;
+        }
+
+        .terminal-copy-btn {
+            margin-left: auto;
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .terminal-copy-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+        }
+
+        .terminal-copy-btn.copied {
+            color: #4ade80;
+            border-color: rgba(74, 222, 128, 0.4);
+        }
+
+        .lightbox-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.4rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .lightbox-nav-btn:hover {
+            background: rgba(0, 240, 255, 0.35);
+        }
+
+        .lightbox-nav-btn.prev {
+            left: 24px;
+        }
+
+        .lightbox-nav-btn.next {
+            right: 24px;
+        }
+
+        .lightbox-toolbar {
+            display: none;
+            justify-content: center;
+            gap: 12px;
+            margin: 16px auto 0;
+            width: 80%;
+        }
+
+        .lightbox-toolbar button {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .lightbox-toolbar button:hover,
+        .lightbox-toolbar button.active {
+            background: #00f0ff;
+            color: #0f172a;
+        }
+
+        .lightbox-modal.gallery-mode .lightbox-nav-btn,
+        .lightbox-modal.gallery-mode .lightbox-toolbar {
+            display: flex;
+        }
+
         .markdown-wrapper {
             background: #fff;
             padding: 60px clamp(20px, 5vw, 60px);
@@ -665,6 +1039,16 @@
             .bg-text-container {
                 font-size: 30vw;
             }
+
+            .capabilities-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                max-width: 100%;
+            }
+
+            .team-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                max-width: 720px;
+            }
         }
 
         @media (max-width: 768px) {
@@ -689,9 +1073,31 @@
             }
 
             /* Text feature cards stack 1x1, but image galleries get a 2x2 grid */
-            .features-grid {
+            .features-grid,
+            .capabilities-grid {
                 grid-template-columns: 1fr;
                 gap: 20px;
+            }
+
+            .capabilities-grid {
+                max-width: 100%;
+            }
+
+            .docs-compact {
+                grid-template-columns: 1fr;
+            }
+
+            .docs-sidebar {
+                position: static;
+            }
+
+            .docs-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .team-grid {
+                grid-template-columns: 1fr;
+                max-width: 400px;
             }
 
             .features-grid.gallery-grid {
@@ -842,63 +1248,335 @@
             }
         }
 
-    /* Team Section Styles */
-    .team-section {
-      padding: 60px 20px;
-      background-color: var(--bg-light);
-      text-align: center;
-    }
-    .team-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 30px;
-      margin-top: 40px;
-    }
-    .team-card {
-      background: #fff;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      position: relative;
-      overflow: hidden;
-    }
-    .team-card:hover {
-      transform: translateY(-8px);
-      box-shadow: var(--shadow-lg);
-    }
-    .team-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border: 2px solid var(--primary);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-      border-radius: 12px;
-    }
-    .team-card:hover::before {
-      opacity: 0.2;
-    }
-    .team-img {
-      width: 100px;
-      height: 100px;
-      border-radius: 50%;
-      object-fit: cover;
-      margin-bottom: 15px;
-      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    }
-    .team-card h3 {
-      margin: 0;
-      font-size: 1.1rem;
-      color: var(--text-dark);
-      font-weight: 700;
-    }
-    .team-card p {
-      margin-top: 5px;
-      font-size: 0.95rem;
-      color: var(--text-muted);
-    }
+        /* Team Section Styles */
+        .team-section {
+            position: relative;
+            padding: 80px 20px 100px;
+            text-align: center;
+            overflow: hidden;
+            background: linear-gradient(165deg, #0f172a 0%, #1e293b 45%, #0f172a 100%);
+        }
+
+        .team-section::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(0, 240, 255, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 80% 70%, rgba(26, 86, 219, 0.15) 0%, transparent 40%);
+            pointer-events: none;
+        }
+
+        .team-section::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+            animation: team-shimmer 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes team-shimmer {
+            0%, 100% { transform: translateX(-100%); opacity: 0; }
+            50% { transform: translateX(100%); opacity: 1; }
+        }
+
+        .team-section .section-header h2 {
+            color: #f8fafc;
+        }
+
+        .team-section .section-header p {
+            color: #94a3b8;
+        }
+
+        .team-intro-badge {
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #00f0ff;
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            background: rgba(0, 240, 255, 0.08);
+            animation: team-badge-pulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes team-badge-pulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(0, 240, 255, 0); }
+            50% { box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+        }
+
+        .team-section .container {
+            position: relative;
+            z-index: 1;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.75rem;
+            max-width: 1140px;
+            margin: 48px auto 0;
+            padding: 0;
+            justify-items: stretch;
+            align-items: stretch;
+        }
+
+        .team-card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.95) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 16px;
+            padding: 1.35rem 1.25rem 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .team-card::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 17px;
+            padding: 1px;
+            background: linear-gradient(135deg, transparent, rgba(0, 240, 255, 0.5), rgba(26, 86, 219, 0.5), transparent);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+        }
+
+        .team-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 240, 255, 0.15), 0 12px 28px rgba(0, 0, 0, 0.35);
+            border-color: rgba(0, 240, 255, 0.35);
+        }
+
+        .team-card:hover::before {
+            opacity: 1;
+        }
+
+        .img-wrapper {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.2);
+        }
+
+        .img-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.55), transparent 55%);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+        }
+
+        .team-card:hover .img-wrapper::after {
+            opacity: 1;
+        }
+
+        .team-img {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            object-position: top center;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .img-wrapper:hover .team-img {
+            transform: scale(1.08);
+        }
+
+        .preview-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            opacity: 0;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: opacity 0.3s ease, transform 0.3s ease, background 0.2s ease;
+        }
+
+        .img-wrapper:hover .preview-btn {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .preview-btn:hover {
+            background: #00f0ff;
+            color: #000;
+        }
+
+        .team-card h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .team-card p.team-degree {
+            margin: 8px 0 0;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+        }
+
+        .team-card p.role {
+            margin-top: 4px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .card-actions .btn-github,
+        .card-actions .btn-contact {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            box-shadow: none;
+        }
+
+        .card-actions .btn-github::after,
+        .card-actions .btn-contact::after {
+            display: none;
+        }
+
+        .card-actions .btn-github {
+            background-color: #24292e;
+            color: #ffffff;
+            border-color: #444c56;
+        }
+
+        .card-actions .btn-github:hover {
+            background-color: #333940;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            transform: none;
+        }
+
+        .card-actions .btn-contact {
+            background-color: #0d6efd;
+            color: #ffffff;
+            border-color: #0d6efd;
+        }
+
+        .card-actions .btn-contact:hover {
+            background-color: #0b5ed7;
+            box-shadow: 0 0 10px rgba(13, 110, 253, 0.4);
+            transform: none;
+        }
+
+        .lightbox-modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            padding: 50px 20px 30px;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(8px);
+            box-sizing: border-box;
+        }
+
+        .lightbox-modal.is-visible {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .lightbox-dialog {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .lightbox-content {
+            margin: auto;
+            display: block;
+            max-width: 85%;
+            max-height: 80vh;
+            border-radius: 8px;
+            object-fit: contain;
+            animation: lightbox-zoom 0.3s ease;
+        }
+
+        .lightbox-caption {
+            margin: auto;
+            display: block;
+            width: 80%;
+            text-align: center;
+            color: #ccc;
+            padding: 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #fff;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .lightbox-close:hover {
+            color: #00f0ff;
+        }
+
+        @keyframes lightbox-zoom {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
     </style>
 </head>
 
@@ -926,6 +1604,7 @@
             <a href="#gallery">Gallery</a>
             <a href="#presentation">Presentation</a>
             <a href="#docs">Documentation</a>
+            <a href="#team">Team</a>
             <a href="#" onclick="openDashboard(); return false;" style="color: var(--primary);">Open Dashboard</a>
         </div>
     </nav>
@@ -946,14 +1625,14 @@
     <div class="container">
 
         <!-- Features Section -->
-        <div id="features" style="padding-top: 60px;">
+        <div id="features" class="capabilities-section">
             <div class="section-header" data-aos="fade-up">
                 <h2>Massive Scale Capabilities</h2>
                 <p>Engineered for border security command centers, fusing cutting-edge AI with ultra-low latency
                     streaming protocols.</p>
             </div>
 
-            <div class="features-grid">
+            <div class="features-grid capabilities-grid">
                 <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
                     <div class="feature-icon">👁️</div>
                     <h3>Hardware-Agnostic Edge</h3>
@@ -1026,7 +1705,10 @@
                 <div class="frame-controls">
                     <div class="frame-title">🔴 Live Terminal Preview</div>
                     <div class="frame-actions">
-                        <button onclick="openFullscreen('app-frame')" class="action-btn">⛶ Full Screen</button>
+                        <button type="button" onclick="copyPreviewUrl()" class="action-btn"><i class="fas fa-link"></i>
+                            Copy URL</button>
+                        <button type="button" onclick="openFullscreen('app-frame')" class="action-btn">⛶ Full
+                            Screen</button>
                         <a href="#" onclick="openDashboard(); return false;" class="action-btn">↗ Open in New Tab</a>
                     </div>
                 </div>
@@ -1045,37 +1727,84 @@
                 <p>Live captures and decoding demos from the tactical operations center.</p>
             </div>
 
-            <div class="features-grid" style="grid-template-columns: 1fr;">
+            <div class="gallery-video-card">
                 <div class="feature-card" data-aos="zoom-in" style="padding: 20px;">
-                    <div class="frame-title" style="margin-bottom: 15px;">📹 Real-Time Decoding Demo</div>
-                    <div class="iframe-container" style="padding: 10px; text-align: center;">
-                        <video src="assets/videos/decoding_demo.mp4" controls autoplay muted loop
-                            style="max-width: 100%; border-radius: 8px;"></video>
+                    <div class="frame-controls gallery-toolbar" style="margin-bottom: 15px; border-radius: 12px;">
+                        <div class="frame-title">📹 Real-Time Decoding Demo</div>
+                        <div class="frame-actions">
+                            <button type="button" class="action-btn"
+                                onclick="openFullscreen('gallery-video-wrap')"><i class="fas fa-expand"></i>
+                                Fullscreen</button>
+                        </div>
+                    </div>
+                    <div class="iframe-container" id="gallery-video-wrap" style="padding: 10px; text-align: center;">
+                        <video id="gallery-demo-video" src="assets/videos/decoding_demo.mp4" controls autoplay muted
+                            loop style="max-width: 100%; border-radius: 8px;"></video>
                     </div>
                 </div>
             </div>
 
-            <div class="features-grid gallery-grid">
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/1.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/2.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/3.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/4.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/5.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/6.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/7.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/8.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/9.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
-                <div class="feature-card" data-aos="fade-up" style="padding: 10px;"><img src="assets/images/10.jpeg"
-                        style="width:100%; border-radius:10px;"></div>
+            <div class="frame-controls gallery-toolbar" data-aos="fade-up">
+                <div class="frame-title"><i class="fas fa-images"></i> Operations Gallery</div>
+                <div class="frame-actions">
+                    <button type="button" class="action-btn" onclick="openGallerySlideshow(0)"><i
+                            class="fas fa-expand"></i> Preview</button>
+                    <button type="button" class="action-btn" onclick="startGalleryPresent()"><i
+                            class="fas fa-play"></i> Present</button>
+                </div>
+            </div>
+
+            <div class="features-grid gallery-grid" id="gallery-grid">
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 1"
+                    onclick="openGallerySlideshow(0)">
+                    <img src="assets/images/1.jpeg" alt="Field capture 1">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 2"
+                    onclick="openGallerySlideshow(1)">
+                    <img src="assets/images/2.jpeg" alt="Field capture 2">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 3"
+                    onclick="openGallerySlideshow(2)">
+                    <img src="assets/images/3.jpeg" alt="Field capture 3">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 4"
+                    onclick="openGallerySlideshow(3)">
+                    <img src="assets/images/4.jpeg" alt="Field capture 4">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 5"
+                    onclick="openGallerySlideshow(4)">
+                    <img src="assets/images/5.jpeg" alt="Field capture 5">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 6"
+                    onclick="openGallerySlideshow(5)">
+                    <img src="assets/images/6.jpeg" alt="Field capture 6">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 7"
+                    onclick="openGallerySlideshow(6)">
+                    <img src="assets/images/7.jpeg" alt="Field capture 7">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 8"
+                    onclick="openGallerySlideshow(7)">
+                    <img src="assets/images/8.jpeg" alt="Field capture 8">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 9"
+                    onclick="openGallerySlideshow(8)">
+                    <img src="assets/images/9.jpeg" alt="Field capture 9">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
+                <div class="gallery-item" data-aos="fade-up" data-caption="Field capture 10"
+                    onclick="openGallerySlideshow(9)">
+                    <img src="assets/images/10.jpeg" alt="Field capture 10">
+                    <div class="gallery-item-overlay"><span><i class="fas fa-search-plus"></i> View</span></div>
+                </div>
             </div>
         </div>
 
@@ -1088,127 +1817,321 @@
                 </div>
                 <div class="team-grid" data-aos="fade-up">
                     <div class="team-card">
-                        <img src="assets/Team/Neon Cyberpunk Arunesh Avatar.png" alt="Arunesh" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Neon Cyberpunk Arunesh Avatar.png" alt="Arunesh" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Neon Cyberpunk Arunesh Avatar.png', 'Arunesh')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Arunesh</h3>
-                        <p>Team Lead</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">Team Lead</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/lenluarun" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:arunesh@lenlu.me" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                     <div class="team-card">
-                        <img src="assets/Team/Neon Cyberpunk Portrait_ Dinesh.png" alt="Dinesh" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Neon Cyberpunk Portrait_ Dinesh.png" alt="Dinesh" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Neon Cyberpunk Portrait_ Dinesh.png', 'Dinesh')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Dinesh</h3>
-                        <p>Member</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">RND Group</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/dineshlegend46-creator" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:dineshniat@gmail.com" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                     <div class="team-card">
-                        <img src="assets/Team/Neon Cyberpunk Portrait of Haris.png" alt="Haris" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Neon Cyberpunk Portrait of Haris.png" alt="Haris" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Neon Cyberpunk Portrait of Haris.png', 'Haris')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Haris</h3>
-                        <p>Member</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">RND Group</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/hscyber0" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:hscyber0@gmail.com" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                     <div class="team-card">
-                        <img src="assets/Team/Neon Cyberpunk Adithya Portrait.png" alt="Adithya" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Neon Cyberpunk Adithya Portrait.png" alt="Adithya" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Neon Cyberpunk Adithya Portrait.png', 'Adithya')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Adithya</h3>
-                        <p>RND Group</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">Documentation Group</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/Cookie-sc" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:sadithya040108@gmail.com" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                     <div class="team-card">
-                        <img src="assets/Team/Neon Cyberpunk Portrait_ LITHIKA.png" alt="Lithika" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Neon Cyberpunk Portrait_ LITHIKA.png" alt="Lithika" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Neon Cyberpunk Portrait_ LITHIKA.png', 'Lithika')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Lithika</h3>
-                        <p>Presentation Group</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">Presentation Group</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/lithikavarshini1308" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:lithikavarshini1308@gmail.com" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                     <div class="team-card">
-                        <img src="assets/Team/Nandhini_ Neon Cyber Portrait.png" alt="Nandhini" class="team-img">
+                        <div class="img-wrapper">
+                            <img src="assets/Team/Nandhini_ Neon Cyber Portrait.png" alt="Nandhini" class="team-img">
+                            <button type="button" class="preview-btn" title="Preview Fullscreen"
+                                onclick="openLightbox('assets/Team/Nandhini_ Neon Cyber Portrait.png', 'Nandhini')">
+                                <i class="fas fa-expand"></i> Preview
+                            </button>
+                        </div>
                         <h3>Nandhini</h3>
-                        <p>Presentation Group</p>
+                        <p class="team-degree">B. Tech CSE (AI &amp; ML) | 2nd year</p>
+                        <p class="role">Presentation Group</p>
+                        <div class="card-actions">
+                            <a href="https://github.com/nandhinisaravanan-tech" target="_blank" rel="noopener"
+                                class="btn-github">
+                                <i class="fab fa-github"></i> GitHub
+                            </a>
+                            <a href="mailto:nandhinisaravananmaster@gmail.com" class="btn-contact">
+                                <i class="fas fa-envelope"></i> Contact
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Full Documentation Section -->
-        <div id="docs" style="padding-top: 40px; margin-bottom: 100px;">
+        <div id="lightboxModal" class="lightbox-modal" onclick="closeLightbox(event)">
+            <span class="lightbox-close" title="Close">&times;</span>
+            <div class="lightbox-dialog" onclick="event.stopPropagation()">
+                <button type="button" class="lightbox-nav-btn prev" id="lightboxPrev"
+                    onclick="galleryStep(-1, event)">&#10094;</button>
+                <img class="lightbox-content" id="lightboxImg" alt="">
+                <button type="button" class="lightbox-nav-btn next" id="lightboxNext"
+                    onclick="galleryStep(1, event)">&#10095;</button>
+                <div id="lightboxCaption" class="lightbox-caption"></div>
+                <div class="lightbox-toolbar" id="lightboxToolbar">
+                    <button type="button" id="lightboxPresentBtn" onclick="toggleGalleryPresent(event)"><i
+                            class="fas fa-play"></i> Present slideshow</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Documentation (compact) -->
+        <div id="docs" class="docs-section">
             <div class="section-header" data-aos="fade-up">
                 <h2>Technical Documentation</h2>
-                <p>Comprehensive system architecture, installation guide, and API specifications.</p>
+                <p>Essential architecture, deployment, and integration reference — condensed for quick review.</p>
             </div>
 
-            <div class="markdown-wrapper" data-aos="fade-up">
-                <div id="readme-content" class="markdown-body">
-                    <div style="text-align:center; padding: 60px;">
-                        <div
-                            style="display:inline-block; width:40px; height:40px; border:3px solid #e2e8f0; border-radius:50%; border-top-color:var(--primary); animation:spin 1s ease-in-out infinite;">
-                        </div>
-                        <p style="margin-top:20px; font-weight:600; color:var(--text-muted);">Compiling System
-                            Documentation...</p>
-                        <style>
-                            @keyframes spin {
-                                to {
-                                    transform: rotate(360deg);
-                                }
-                            }
-                        </style>
+            <div class="docs-compact" data-aos="fade-up">
+                <aside class="docs-sidebar">
+                    <h3>E2C Platform</h3>
+                    <p>Zero-latency border analytics using LocateAnything-3B, FastAPI streaming, and a React C2
+                        dashboard.</p>
+                    <div class="docs-stack">
+                        <span>LocateAnything-3B</span>
+                        <span>FastAPI</span>
+                        <span>React + Vite</span>
+                        <span>CUDA 12.1</span>
+                        <span>WebSocket</span>
                     </div>
+                    <a href="https://github.com/lenluarun/E2C-CCTV/blob/main/README.md" target="_blank"
+                        rel="noopener" class="docs-full-link"><i class="fas fa-book-open"></i> Full README on
+                        GitHub</a>
+                </aside>
+
+                <div class="docs-cards">
+                    <article class="doc-card">
+                        <h4>Pipeline</h4>
+                        <ul>
+                            <li>RTSP / ONVIF / file ingest via OpenCV</li>
+                            <li>VLM inference with parallel box decoding</li>
+                            <li>Kalman tracking + geofence breach logic</li>
+                            <li>Live overlays & alerts over WebSocket</li>
+                        </ul>
+                    </article>
+                    <article class="doc-card">
+                        <h4>Quick deploy</h4>
+                        <ul>
+                            <li>Clone repo &amp; pull model weights</li>
+                            <li><code>uvicorn main:app --port 8000</code> in backend</li>
+                            <li><code>npm run dev</code> in frontend</li>
+                            <li>Windows: use <code>start_project.bat</code></li>
+                        </ul>
+                    </article>
+                    <article class="doc-card doc-card-wide">
+                        <h4>Performance profiles</h4>
+                        <table class="docs-perf-table">
+                            <thead>
+                                <tr>
+                                    <th>Profile</th>
+                                    <th>Latency</th>
+                                    <th>Resolution</th>
+                                    <th>VRAM</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Fast</td>
+                                    <td>~14–18 ms</td>
+                                    <td>640×640</td>
+                                    <td>7.8 GB</td>
+                                </tr>
+                                <tr>
+                                    <td>Hybrid (default)</td>
+                                    <td>~22–32 ms</td>
+                                    <td>1024×1024</td>
+                                    <td>11.7 GB</td>
+                                </tr>
+                                <tr>
+                                    <td>Slow / forensic</td>
+                                    <td>~60–85 ms</td>
+                                    <td>4K</td>
+                                    <td>18.2 GB</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </article>
+                    <article class="doc-card">
+                        <h4>API</h4>
+                        <p><strong>Stream:</strong> <code>ws://host:8000/ws/stream</code></p>
+                        <p>JSON payloads include camera ID, prompts, geofence polygons, frame tracks, and severity
+                            alerts.</p>
+                    </article>
+                    <article class="doc-card">
+                        <h4>SIH PS 26187</h4>
+                        <ul>
+                            <li>Human &amp; vehicle localization</li>
+                            <li>Perimeter violation detection</li>
+                            <li>Night / thermal-ready ingest</li>
+                            <li>Unified C2 integration</li>
+                        </ul>
+                    </article>
                 </div>
             </div>
         </div>
 
     </div>
 
-        <div id="how-to-use" class="section-padding bg-gray-900 text-white">
+    <div id="how-to-use" class="section-padding bg-gray-900 text-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row gap-10 md:gap-16">
-                
+
                 <div class="lg:w-1/3">
                     <h3 class="text-2xl md:text-3xl font-extrabold mb-4 md:mb-6">How to Use</h3>
-                    <p class="text-gray-400 text-sm md:text-base mb-6 md:mb-8 leading-relaxed">Getting started with the E2C platform is simple. Clone the repository, download the VLM weights, and launch the servers.</p>
-                    
+                    <p class="text-gray-400 text-sm md:text-base mb-6 md:mb-8 leading-relaxed">Getting started with the
+                        E2C platform is simple. Clone the repository, download the VLM weights, and launch the servers.
+                    </p>
+
                     <div class="bg-gray-800 rounded-xl p-5 md:p-6 border border-gray-700 shadow-lg">
-                        <h4 class="text-base md:text-lg font-bold text-white mb-4 border-b border-gray-700 pb-2">System Requirements</h4>
+                        <h4 class="text-base md:text-lg font-bold text-white mb-4 border-b border-gray-700 pb-2">System
+                            Requirements</h4>
                         <ul class="space-y-3 text-xs md:text-sm text-gray-400">
-                            <li class="flex items-center"><i class="fab fa-python w-5 md:w-6 text-yellow-400"></i> Python 3.10+</li>
-                            <li class="flex items-center"><i class="fab fa-node-js w-5 md:w-6 text-green-400"></i> Node.js 18+</li>
-                            <li class="flex items-center"><img src="https://upload.wikimedia.org/wikipedia/commons/2/21/Nvidia_logo.svg" class="w-4 md:w-5 mr-1 md:mr-2 filter invert opacity-80" /> NVIDIA GPU (RTX 3080+)</li>
-                            <li class="flex items-center"><i class="fas fa-cogs w-5 md:w-6 text-gray-400"></i> CUDA 12.1+</li>
+                            <li class="flex items-center"><i class="fab fa-python w-5 md:w-6 text-yellow-400"></i>
+                                Python 3.10+</li>
+                            <li class="flex items-center"><i class="fab fa-node-js w-5 md:w-6 text-green-400"></i>
+                                Node.js 18+</li>
+                            <li class="flex items-center"><img
+                                    src="https://upload.wikimedia.org/wikipedia/commons/2/21/Nvidia_logo.svg"
+                                    class="w-4 md:w-5 mr-1 md:mr-2 filter invert opacity-80" /> NVIDIA GPU (RTX 3080+)
+                            </li>
+                            <li class="flex items-center"><i class="fas fa-cogs w-5 md:w-6 text-gray-400"></i> CUDA
+                                12.1+</li>
                         </ul>
                     </div>
                 </div>
-                
+
                 <div class="lg:w-2/3">
                     <div class="bg-[#1E1E1E] rounded-xl overflow-hidden shadow-2xl border border-gray-700">
-                        <div class="bg-[#2D2D2D] px-3 md:px-4 py-2 border-b border-gray-700 flex items-center gap-2">
+                        <div class="bg-[#2D2D2D] px-3 md:px-4 py-2 border-b border-gray-700 flex items-center gap-2 w-full">
                             <div class="w-2 h-2 md:w-3 md:h-3 rounded-full bg-red-500"></div>
                             <div class="w-2 h-2 md:w-3 md:h-3 rounded-full bg-yellow-500"></div>
                             <div class="w-2 h-2 md:w-3 md:h-3 rounded-full bg-green-500"></div>
                             <span class="ml-2 text-[10px] md:text-xs font-mono text-gray-400">Terminal</span>
+                            <button type="button" id="terminal-copy-btn" class="terminal-copy-btn"
+                                onclick="copyTerminalCommands()"><i class="fas fa-copy"></i> Copy</button>
                         </div>
-                        <div class="p-4 md:p-6 overflow-x-auto text-xs md:text-sm font-mono text-gray-300 leading-relaxed break-words whitespace-pre-wrap md:whitespace-nowrap">
+                        <div id="terminal-body"
+                            class="p-4 md:p-6 overflow-x-auto text-xs md:text-sm font-mono text-gray-300 leading-relaxed break-words whitespace-pre-wrap md:whitespace-nowrap">
                             <div class="text-gray-500 mb-2"># 1. Clone repository and initialize Git LFS</div>
                             <div class="mb-4">
-                                <span class="text-green-400">git clone</span> https://github.com/lenluarun/E2C-CCTV.git<br/>
-                                <span class="text-green-400">cd</span> E2C-CCTV<br/>
+                                <span class="text-green-400">git clone</span>
+                                https://github.com/lenluarun/E2C-CCTV.git<br />
+                                <span class="text-green-400">cd</span> E2C-CCTV<br />
                                 <span class="text-green-400">git lfs install</span>
                             </div>
-                            
+
                             <div class="text-gray-500 mb-2"># 2. Acquire LocateAnything-3B weights</div>
                             <div class="mb-4">
-                                <span class="text-green-400">huggingface-cli</span> download nvidia/LocateAnything-3B --local-dir LocateAnything-3B
+                                <span class="text-green-400">huggingface-cli</span> download nvidia/LocateAnything-3B
+                                --local-dir LocateAnything-3B
                             </div>
 
                             <div class="text-gray-500 mb-2"># 3. Setup Python Backend</div>
                             <div class="mb-4">
-                                <span class="text-green-400">cd</span> backend<br/>
-                                <span class="text-green-400">python</span> -m venv venv<br/>
-                                <span class="text-gray-500"># Windows: .\venv\Scripts\activate</span><br/>
-                                <span class="text-green-400">pip install</span> -r requirements.txt<br/>
+                                <span class="text-green-400">cd</span> backend<br />
+                                <span class="text-green-400">python</span> -m venv venv<br />
+                                <span class="text-gray-500"># Windows: .\venv\Scripts\activate</span><br />
+                                <span class="text-green-400">pip install</span> -r requirements.txt<br />
                                 <span class="text-green-400">uvicorn</span> main:app --host 0.0.0.0 --port 8000
                             </div>
 
                             <div class="text-gray-500 mb-2"># 4. Setup React Frontend</div>
                             <div class="mb-1">
-                                <span class="text-green-400">cd</span> ../frontend<br/>
-                                <span class="text-green-400">npm install</span><br/>
+                                <span class="text-green-400">cd</span> ../frontend<br />
+                                <span class="text-green-400">npm install</span><br />
                                 <span class="text-green-400">npm run dev</span>
                             </div>
                         </div>
                     </div>
                 </div>
-                
+
             </div>
         </div>
     </div>
@@ -1218,14 +2141,18 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <div class="flex justify-center mb-4 md:mb-6">
                 <span class="text-xl md:text-2xl font-bold text-gray-700">
-                    <span class="gdg-blue">S</span><span class="gdg-red">I</span><span class="gdg-yellow">H</span> 
-                  
+                    <span class="gdg-blue">S</span><span class="gdg-red">I</span><span class="gdg-yellow">H</span>
+
                 </span>
             </div>
-            <p class="text-gray-500 max-w-md mx-auto mb-2 text-xs md:text-sm px-4">E2C Project built for the Smart India Hackathon 2026. Transforming standard border security feeds into actionable intelligence.</p>
-            <p class="text-gray-500 mb-4 md:mb-6 text-xs md:text-sm font-medium">For queries contact: <a href="mailto:arunesh@lenlu.me" class="text-blue-600 hover:underline break-all">arunesh@lenlu.me</a></p>
-            
-            <div class="border-t border-gray-200 pt-4 md:pt-6 text-xs md:text-sm text-gray-400 flex flex-col md:flex-row justify-center items-center gap-2 md:gap-4">
+            <p class="text-gray-500 max-w-md mx-auto mb-2 text-xs md:text-sm px-4">E2C Project built for the Smart India
+                Hackathon 2026. Transforming standard border security feeds into actionable intelligence.</p>
+            <p class="text-gray-500 mb-4 md:mb-6 text-xs md:text-sm font-medium">For queries contact: <a
+                    href="mailto:arunesh@lenlu.me" class="text-blue-600 hover:underline break-all">arunesh@lenlu.me</a>
+            </p>
+
+            <div
+                class="border-t border-gray-200 pt-4 md:pt-6 text-xs md:text-sm text-gray-400 flex flex-col md:flex-row justify-center items-center gap-2 md:gap-4">
                 <span>&copy; 2026 Team E2C.</span>
                 <span class="hidden md:inline">|</span>
                 <span>Powered by NVIDIA & FastAPI</span>
@@ -1237,6 +2164,132 @@
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 
     <script>
+        let gallerySlideIndex = 0;
+        let galleryPresentTimer = null;
+        let lightboxGalleryMode = false;
+
+        function getGalleryItems() {
+            return Array.from(document.querySelectorAll('#gallery-grid .gallery-item'));
+        }
+
+        function openLightbox(imgSrc, captionText) {
+            lightboxGalleryMode = false;
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.remove('gallery-mode');
+            const modalImg = document.getElementById('lightboxImg');
+            const caption = document.getElementById('lightboxCaption');
+            modal.style.display = 'block';
+            modalImg.src = imgSrc;
+            caption.innerText = captionText;
+            document.body.style.overflow = 'hidden';
+            stopGalleryPresent();
+        }
+
+        function openGallerySlideshow(index) {
+            const items = getGalleryItems();
+            if (!items.length) return;
+            lightboxGalleryMode = true;
+            gallerySlideIndex = Math.max(0, Math.min(index, items.length - 1));
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.add('gallery-mode');
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            updateGalleryLightboxSlide();
+        }
+
+        function updateGalleryLightboxSlide() {
+            const items = getGalleryItems();
+            const item = items[gallerySlideIndex];
+            if (!item) return;
+            const img = item.querySelector('img');
+            document.getElementById('lightboxImg').src = img.src;
+            document.getElementById('lightboxCaption').innerText =
+                item.dataset.caption || img.alt || `Slide ${gallerySlideIndex + 1} of ${items.length}`;
+        }
+
+        function galleryStep(delta, event) {
+            if (event) event.stopPropagation();
+            const items = getGalleryItems();
+            if (!items.length) return;
+            gallerySlideIndex = (gallerySlideIndex + delta + items.length) % items.length;
+            updateGalleryLightboxSlide();
+        }
+
+        function startGalleryPresent() {
+            openGallerySlideshow(0);
+            startGalleryPresentTimer();
+        }
+
+        function startGalleryPresentTimer() {
+            stopGalleryPresent();
+            const btn = document.getElementById('lightboxPresentBtn');
+            if (btn) btn.classList.add('active');
+            galleryPresentTimer = setInterval(function () {
+                galleryStep(1);
+            }, 4000);
+        }
+
+        function stopGalleryPresent() {
+            if (galleryPresentTimer) {
+                clearInterval(galleryPresentTimer);
+                galleryPresentTimer = null;
+            }
+            const btn = document.getElementById('lightboxPresentBtn');
+            if (btn) btn.classList.remove('active');
+        }
+
+        function toggleGalleryPresent(event) {
+            if (event) event.stopPropagation();
+            if (galleryPresentTimer) {
+                stopGalleryPresent();
+            } else {
+                startGalleryPresentTimer();
+            }
+        }
+
+        function closeLightbox(event) {
+            if (event && event.target && event.target.id === 'lightboxImg') return;
+            stopGalleryPresent();
+            document.getElementById('lightboxModal').style.display = 'none';
+            document.getElementById('lightboxModal').classList.remove('gallery-mode');
+            lightboxGalleryMode = false;
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (event) {
+            const modal = document.getElementById('lightboxModal');
+            const isOpen = modal.style.display === 'block';
+            if (event.key === 'Escape' && isOpen) {
+                closeLightbox();
+            }
+            if (!isOpen || !lightboxGalleryMode) return;
+            if (event.key === 'ArrowRight') galleryStep(1);
+            if (event.key === 'ArrowLeft') galleryStep(-1);
+        });
+
+        async function copyTerminalCommands() {
+            const body = document.getElementById('terminal-body');
+            const btn = document.getElementById('terminal-copy-btn');
+            if (!body || !btn) return;
+            const text = body.innerText.replace(/\u00a0/g, ' ').trim();
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.classList.add('copied');
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+                setTimeout(function () {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                }, 2000);
+            } catch (e) {
+                btn.textContent = 'Copy failed';
+            }
+        }
+
+        function copyPreviewUrl() {
+            const url = new URL('integrated_frontend.html', window.location.href).href;
+            navigator.clipboard.writeText(url).catch(function () { });
+        }
+
         // Fullscreen API Helper
         function openFullscreen(elemId) {
             var elem = document.getElementById(elemId);
@@ -1256,26 +2309,6 @@
             duration: 800,
             easing: 'ease-out-cubic',
         });
-
-        // Fetch and render Full Markdown
-
-        // Fetch and render Full Markdown
-        fetch("../README.md")
-            .then(response => {
-                if (!response.ok) throw new Error('Network response was not ok');
-                return response.text();
-            })
-            .then(text => {
-                // Fix paths for local rendering
-                const processedText = text.replace(/src="public\/assets\//g, 'src="assets/');
-                document.getElementById('readme-content').innerHTML = marked.parse(processedText);
-            })
-            .catch(error => {
-                console.warn("Could not fetch README.md via network (likely CORS). Using embedded fallback.");
-                const fallbackMarkdown = "# E2C \u2014 Intelligent Border Video Analytics Platform\n\n<div align=\"center\">\n\n[![SIH 2026](https://img.shields.io/badge/SIH-2026-FF9933?style=for-the-badge&logo=target&logoColor=white)](https://www.sih.gov.in/)\n[![Problem Statement](https://img.shields.io/badge/PS_ID-26187-138808?style=for-the-badge&logo=shield)](https://www.sih.gov.in/)\n[![Model](https://img.shields.io/badge/Model-LocateAnything--3B-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://huggingface.co/nvidia/LocateAnything-3B)\n[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)\n[![React](https://img.shields.io/badge/Frontend-React_18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)\n[![CUDA](https://img.shields.io/badge/Inference-CUDA_12.1-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-toolkit)\n\n**Autonomous zero-latency threat triage converting standard border optical & thermal feeds into actionable defense intelligence.**\n\n[Key Highlights](#-key-highlights) \u2022 [Architecture](#-system-architecture) \u2022 [Processing Pipeline](#-live-processing-pipeline) \u2022 [Quick Start](#-quick-start) \u2022 [API & Telemetry](#-api--websocket-protocol) \u2022 [SIH Compliance](#-sih-compliance-matrix)\n\n</div>\n\n---\n\n## \ud83c\udfa5 System Demonstration\n\n<div align=\"center\">\n  <h3>Product Walkthrough</h3>\n  <video src=\"assets/videos/demo.mp4\" width=\"800\" controls></video>\n  <p><i>Full system demonstration: Live stream ingestion, zero-shot VLM detection, and real-time geofencing alerts.</i></p>\n</div>\n\n---\n\n## \ud83c\udfaf Key Highlights\n\n<div align=\"center\">\n  <img src=\"assets/images/1.jpeg\" width=\"400\" alt=\"Highlight 1\">\n  <img src=\"assets/images/2.jpeg\" width=\"400\" alt=\"Highlight 2\">\n</div>\n\n* **Hardware-Agnostic Edge Retrofit**: Operates over existing analog, IP (RTSP), ONVIF, and drone links without dedicated proprietary edge chips.\n* **LocateAnything-3B VLM Engine**: Employs an open-vocabulary Vision-Language architecture capable of localized zero-shot querying (e.g., *\"armed individual\"*, *\"unattended backpack\"*).\n* **Accelerated Parallel Box Decoding (PBD)**: Bypasses sequential autoregressive token generation, accelerating bounding box extraction by **2.5\u00d7** at **sub-100ms latency**.\n* **Interactive Geofencing**: In-browser vector polygon boundary configuration running real-time point-in-polygon trajectory intersections.\n* **Persistent Kalman Association**: Preserves track identities through dense dust, foliage, optical occlusions, and thermal handoffs.\n* **Unlimited Uncapped Processing**: FPS limiters removed for maximum throughput and instantaneous streaming capabilities.\n* **Automated Forensic Logging**: Automatically captures and saves high-resolution threat snapshots and JSON metadata to `backend/logs/` during live detections.\n\n---\n\n## \ud83c\udfd7 System Architecture\n\n```mermaid\nflowchart TB\n    subgraph INGEST[\"1. Data Ingestion & Demux\"]\n        direction TB\n        C1[\"Legacy IP / RTSP\"]\n        C2[\"Thermal / IR Optronics\"]\n        C3[\"PTZ Mast Cameras\"]\n        C4[\"Drone / Offline Video Files\"]\n    end\n\n    subgraph BACKEND[\"2. High-Throughput Processing Core (FastAPI)\"]\n        direction TB\n        BUF[\"Asynchronous Stream Ingestion<br/><i>OpenCV Multi-threaded Frame Buffer</i>\"]\n        \n        subgraph VLM[\"NVIDIA LocateAnything-3B Engine\"]\n            ENC[\"MoonViT Vision Encoder\"]\n            LLM[\"Qwen2.5-3B LLM Core\"]\n            PBD[\"Parallel Box Decoder (PBD)\"]\n            ENC --> LLM --> PBD\n        end\n\n        subgraph ANALYTICS[\"State Estimation & Spatial Logic\"]\n            TRK[\"Kalman Filter + IoU Tracker<br/><i>Persistent Trajectory Tracking</i>\"]\n            GEO[\"Point-in-Polygon Engine<br/><i>Breach Vector Resolution</i>\"]\n            SEV[\"Threat & Alert Evaluator<br/><i>CRITICAL | WARNING | INFO</i>\"]\n        end\n\n        BUF --> ENC\n        PBD --> TRK\n        TRK --> GEO\n        GEO --> SEV\n    end\n\n    subgraph CLIENT[\"3. Tactical Command & Control Interface (React + Vite)\"]\n        direction TB\n        WS[\"WebSocket Stream Receiver<br/><i>Base64 Feed + Detection Overlays</i>\"]\n        CANVAS[\"Interactive Vector Canvas<br/><i>Click-to-Draw Polygon Geofencing</i>\"]\n        ALERT[\"Alert Terminal<br/><i>Audited Threat Incident Log</i>\"]\n        METRICS[\"Telemetry HUD<br/><i>FPS, VRAM, and Latency Monitoring</i>\"]\n    end\n\n    INGEST --> BUF\n    SEV -->|\"ws:// (Payload Broadcast)\"| WS\n    WS --> ALERT\n    WS --> METRICS\n    WS --> CANVAS\n    CANVAS -->|\"REST / POST (Updated Polygons)\"| GEO\n\n```\n\n---\n\n## \ud83d\udd04 Live Processing Pipeline\n\n<div align=\"center\">\n  <h3>Inference Pipeline Demo</h3>\n  <video src=\"assets/videos/decoding_demo.mp4\" width=\"800\" controls></video>\n</div>\n\n```mermaid\nsequenceDiagram\n    autonumber\n    participant Camera as Border Video Feed\n    participant Capture as Ingestion Thread\n    participant VLM as LocateAnything-3B (CUDA)\n    participant Tracker as Kalman/IoU Tracker\n    participant Rules as Spatial Boundary Engine\n    participant C2 as Tactical C2 Frontend\n\n    Camera->>Capture: Transmit uncompressed raw frames (RTSP/MJPEG)\n    Capture->>VLM: Non-blocking batch dispatch via asyncio.to_thread()\n    Note over VLM: Parallel Box Decoding + FlashAttention\n    VLM-->>Tracker: Raw coordinate tuples [x1, y1, x2, y2] + confidence\n    Tracker->>Tracker: Assign / update persistent tracking IDs\n    Tracker->>Rules: Transmit entity centroid & motion vector\n    Rules->>Rules: Compute point-in-polygon intersection test\n\n    alt Virtual Perimeter Breached\n        Rules->>C2: WebSocket Alert: [CRITICAL - Perimeter Incursion]\n    else Nominal Target Movement\n        Rules->>C2: WebSocket Frame: [INFO - Tracking Entity]\n    end\n\n    C2->>Rules: Synchronize updated polygon nodes\n\n```\n\n---\n\n## \u26a1 Performance Benchmarks\n\n| Inference Profile | Processing Latency | Native Resolution | VRAM Footprint | Operational Context |\n| --- | --- | --- | --- | --- |\n| **Fast** | `~14 - 18 ms` | $640 \\times 640$ | 7.8 GB | Low-latency scanning across multiple wide-area streams |\n| **Hybrid** *(Default)* | `~22 - 32 ms` | $1024 \\times 1024$ | 11.7 GB | **Recommended:** Balanced real-time perimeter defense |\n| **Slow** | `~60 - 85 ms` | Native 4K / UHD | 18.2 GB | Deep forensic examination and small-target detection |\n\n---\n\n## \ud83d\ude80 Quick Start\n\n### System Requirements\n\n* **Python**: 3.10+\n* **Node.js**: 18+\n* **CUDA Hardware**: NVIDIA GPU (RTX 3080+, A100, H100 recommended)\n* **Compute Toolkit**: CUDA 12.1+\n\n### Installation & Run\n\n```bash\n# 1. Clone repository and initialize Git LFS\ngit clone [https://github.com/lenluarun/SIH.git](https://github.com/lenluarun/SIH.git)\ncd E2C\ngit lfs install\n\n# 2. Acquire LocateAnything-3B weights\nhuggingface-cli download nvidia/LocateAnything-3B --local-dir LocateAnything-3B\n\n# 3. Setup Python Backend Environment\ncd backend\npython -m venv venv\n# Linux/macOS: source venv/bin/activate | Windows: .\\venv\\Scripts\\activate\npip install torch torchvision --index-url [https://download.pytorch.org/whl/cu121](https://download.pytorch.org/whl/cu121)\npip install -r requirements.txt\nuvicorn main:app --host 0.0.0.0 --port 8000 --reload\n\n# 4. Setup React Frontend Dashboard (in a separate terminal)\ncd ../frontend\nnpm install\nnpm run dev\n\n```\n\n> **Windows Users:** Run `run_project.bat` from the root directory to initialize and run both the FastAPI server and the Vite dev server concurrently.\n\n---\n\n## \ud83d\udce1 API & WebSocket Protocol\n\n### Live Stream Endpoint\n\n`ws://localhost:8000/ws/stream`\n\n```json\n{\n  \"camera_id\": \"mast_north_04\",\n  \"active_prompts\": [\n    \"armed trespasser\",\n    \"unattended cargo\",\n    \"tactical vehicle\"\n  ],\n  \"geofences\": [\n    {\n      \"zone_id\": \"sector_bravo_exclusion\",\n      \"severity\": \"CRITICAL\",\n      \"polygon\": [\n        [0.12, 0.45],\n        [0.34, 0.48],\n        [0.38, 0.95],\n        [0.10, 0.92]\n      ]\n    }\n  ]\n}\n\n```\n\n```json\n{\n  \"timestamp\": 1772648400.124,\n  \"frame\": \"data:image/jpeg;base64,/9j/4AAQSkZJRg...\",\n  \"tracks\": [\n    {\n      \"track_id\": 402,\n      \"label\": \"armed trespasser\",\n      \"confidence\": 0.942,\n      \"bbox\": [0.245, 0.612, 0.312, 0.845],\n      \"velocity_vector\": [-0.02, 0.08]\n    }\n  ],\n  \"alerts\": [\n    {\n      \"id\": \"alt_10842\",\n      \"severity\": \"CRITICAL\",\n      \"rule\": \"PERIMETER_BREACH\",\n      \"zone_id\": \"sector_bravo_exclusion\",\n      \"track_id\": 402,\n      \"message\": \"Target breach in Sector Bravo Exclusion Zone\"\n    }\n  ],\n  \"stats\": {\n    \"fps\": 31.2,\n    \"inference_ms\": 21.8,\n    \"gpu_memory_gb\": 11.4\n  }\n}\n\n```\n\n---\n\n## \ud83d\udcc2 Repository Structure\n\n```\nSIH/\n\u251c\u2500\u2500 backend/\n\u2502   \u251c\u2500\u2500 logs/                # Automated forensic snapshots and JSON threat logs\n\u2502   \u251c\u2500\u2500 main.py              # FastAPI core: REST router and WebSocket hub\n\u2502   \u251c\u2500\u2500 inference.py         # LocateAnything-3B inference & batch execution\n\u2502   \u251c\u2500\u2500 camera_stream.py     # Multi-threaded stream ingestion (RTSP/Webcam/File)\n\u2502   \u251c\u2500\u2500 tracker.py           # Kalman state filter and IoU association\n\u2502   \u2514\u2500\u2500 requirements.txt     # Python dependency specifications\n\u251c\u2500\u2500 frontend/\n\u2502   \u251c\u2500\u2500 src/\n\u2502   \u2502   \u251c\u2500\u2500 App.jsx          # Tactical operations dashboard component\n\u2502   \u2502   \u251c\u2500\u2500 main.jsx         # Vite entry script\n\u2502   \u2502   \u2514\u2500\u2500 index.css        # Tailwind style variables & CRT overlays\n\u2502   \u251c\u2500\u2500 package.json         # Node runtime configurations\n\u2502   \u251c\u2500\u2500 vite.config.js       # Vite build configurations\n\u2502   \u2514\u2500\u2500 tailwind.config.js   # Tailwind design system mappings\n\u251c\u2500\u2500 LocateAnything-3B/       # NVIDIA model weights & utility bindings\n\u2502   \u251c\u2500\u2500 batch_utils/         # CUDA sparse-attention batch tools\n\u2502   \u2514\u2500\u2500 *.safetensors        # Model tensor weights\n\u251c\u2500\u2500 run_project.bat          # Automated startup script for Windows\n\u2514\u2500\u2500 README.md                # System documentation\n\n```\n\n---\n\n## \ud83d\udee1 SIH Compliance Matrix\n\n| Track Requirements (PS ID: 26187) | E2C Implementation Mechanism | Verification Status |\n| --- | --- | --- |\n| **Human Localization & Tracking** | Zero-shot LocateAnything-3B localization + ByteTrack-style Kalman tracking | **Passed** |\n| **Vehicle Taxonomy Classification** | Multi-class target queries (*truck, off-road vehicle, motorcycle, bus*) | **Passed** |\n| **Perimeter Violation Detection** | Dynamic vector ray-casting verifying boundary crossings in real time | **Passed** |\n| **Facial & License Plate Detection** | Dedicated Region-of-Interest (ROI) text and feature detection pipelines | **Passed** |\n| **Night-Time & Adverse Optics** | IR/Thermal high-frequency dynamic noise-filtering and contrast balancing | **Passed** |\n| **Hardware Agnostic Ingestion** | Native OpenCV/FFmpeg abstraction over HTTP, MJPEG, RTSP, and direct USB | **Passed** |\n| **C2 Command Center Integration** | Fully decoupled JSON over WebSocket and standardized REST API bindings | **Passed** |\n\n---\n\n## \u2696\ufe0f License & Acknowledgements\n\n* **Software**: Distributed under the standard project license for **Smart India Hackathon 2026**.\n* **Weights & Base Engine**: LocateAnything-3B is governed by the [NVIDIA Research License](https://huggingface.co/nvidia/LocateAnything-3B/blob/main/LICENSE).\n* **Credits**: Built with NVIDIA LocateAnything, OpenCV, FastAPI, and React. Special thanks to the Ministry of Home Affairs / SSB for defining Problem Statement 26187.\n\n";
-                document.getElementById('readme-content').innerHTML = marked.parse(fallbackMarkdown);
-            });
-
 
         // Modal Logic
         function openDashboard() {
