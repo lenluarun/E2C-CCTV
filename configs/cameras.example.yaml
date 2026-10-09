@@ -1,0 +1,65 @@
+cameras:
+  - camera_id: "cam_bop_north_01"
+    display_name: "BOP North Mast"
+    source_url: "rtsp://admin:pass@192.168.1.101:554/stream1"
+    source_type: "rtsp"
+    location_name: "North Perimeter"
+    lat: 28.6139
+    lon: 77.2090
+    target_fps: 15
+    enabled_modules:
+      - "intrusion"
+      - "loitering"
+      - "abandoned_object"
+    detector_profile: "balanced"
+
+  - camera_id: "cam_bop_south_ir"
+    display_name: "BOP South IR"
+    source_url: "rtsp://admin:pass@192.168.1.102:554/stream1"
+    source_type: "rtsp_ir"
+    location_name: "South Perimeter"
+    lat: 28.6130
+    lon: 77.2095
+    target_fps: 10
+    enabled_modules:
+      - "intrusion"
+      - "night_vision"
+    detector_profile: "accurate"
+
+  - camera_id: "cam_checkpoint_gate"
+    display_name: "Checkpoint Gate"
+    source_url: "rtsp://admin:pass@192.168.1.103:554/stream1"
+    source_type: "rtsp"
+    location_name: "Main Checkpoint"
+    lat: 28.6145
+    lon: 77.2100
+    target_fps: 20
+    enabled_modules:
+      - "anpr"
+      - "vehicle_tracking"
+      - "facial_analysis"
+    detector_profile: "fast"
+
+  - camera_id: "cam_demo_file"
+    display_name: "Demo Video File"
+    source_url: "/data/demo_videos/checkpoint_test.mp4"
+    source_type: "file"
+    location_name: "Test Lab"
+    lat: 0.0
+    lon: 0.0
+    target_fps: 30
+    enabled_modules:
+      - "all"
+    detector_profile: "balanced"
+
+  - camera_id: "cam_usb_webcam"
+    display_name: "Local USB Camera"
+    source_url: "0"
+    source_type: "usb"
+    location_name: "Operator Desk"
+    lat: 0.0
+    lon: 0.0
+    target_fps: 30
+    enabled_modules:
+      - "facial_analysis"
+    detector_profile: "edge"

@@ -257,7 +257,7 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [targetMetrics, setTargetMetrics] = useState(null);
   const [analyticsMode, setAnalyticsMode] = useState("balanced");
-  const [modelProfile, setModelProfile] = useState("yolo_small_balanced");
+  const [modelProfile, setModelProfile] = useState("yolo_ultra_accurate");
   const [analyticsRunning, setAnalyticsRunning] = useState(false);
   const [apiBaseUrlForAnalytics, setApiBaseUrlForAnalytics] = useState(null);
   const mutedRef = useRef(false);
@@ -1028,7 +1028,7 @@ socket.onmessage = (event) => {
                   <option value="yolo_nano_fast">yolo_nano_fast (nano, 640p)</option>
                   <option value="yolo_small_balanced">yolo_small_balanced (small, balanced)</option>
                   <option value="yolo_medium_accuracy">yolo_medium_accuracy (medium, accurate)</option>
-                  <option value="yolo_custom_border">yolo_custom_border (custom)</option>
+                  <option value="yolo_ultra_accurate" selected>yolo_ultra_accurate (ultra, all features)</option>
                 </select>
               </div>
               <div className="field">
@@ -1043,6 +1043,13 @@ socket.onmessage = (event) => {
                       />{cls}
                     </label>
                   ))}
+                  <label key="all" className="checkbox-inline">
+                    <input
+                      type="checkbox"
+                      checked={config.enabled_classes?.length === 7 || config.enabled_classes?.includes("person")}
+                      onChange={(e) => onConfigChange({ enabled_classes: e.target.checked ? ["person", "car", "truck", "bus", "motorcycle", "backpack", "handbag"] : [] })}
+                    />All
+                  </label>
                 </div>
                 <small className="form-text text-muted">
                   Select which classes the detector should identify.
@@ -1055,7 +1062,7 @@ socket.onmessage = (event) => {
                   min="0.1"
                   max="0.9"
                   step="0.05"
-                  value={Number(config.confidence_threshold) || 0.45}
+                  value={Number(config.confidence_threshold) || 0.25}
                   onChange={(e) => onConfigChange({ confidence_threshold: parseFloat(e.target.value) })}
                   className="range-input"
                 />

@@ -1,0 +1,54 @@
+rules:
+  - rule_id: "loitering_restricted"
+    name: "Restricted Zone Loitering"
+    type: "loitering"
+    parameters:
+      threshold_seconds: 60
+      target_zones: ["restricted_perimeter", "observation_point"]
+    severity: "high"
+    enabled: true
+
+  - rule_id: "wrong_way_approach"
+    name: "Wrong Way Approach"
+    type: "wrong_way"
+    parameters:
+      target_zones: ["approach_road"]
+    severity: "high"
+    enabled: true
+
+  - rule_id: "vehicle_no_stop"
+    name: "Vehicle Stopped at Gate"
+    type: "stopped_vehicle"
+    parameters:
+      threshold_seconds: 30
+      target_zones: ["gate_area"]
+    severity: "critical"
+    enabled: true
+
+  - rule_id: "crowd_alert"
+    name: "Excessive Crowd"
+    type: "crowd_formation"
+    parameters:
+      threshold_count: 5
+      target_zones: ["global"]
+    severity: "medium"
+    enabled: true
+
+  - rule_id: "abandoned_object"
+    name: "Suspicious Abandoned Object"
+    type: "abandoned_object"
+    parameters:
+      threshold_seconds: 120
+      target_zones: ["checkpoint_corridor"]
+    severity: "high"
+    enabled: true
+
+  - rule_id: "night_restricted"
+    name: "Night Time Curfew"
+    type: "restricted_hours"
+    parameters:
+      start_time: "22:00"
+      end_time: "05:00"
+      target_zones: ["global"]
+    severity: "critical"
+    enabled: true

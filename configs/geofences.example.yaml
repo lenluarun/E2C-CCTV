@@ -1,0 +1,70 @@
+geofences:
+  - geofence_id: "restricted_perimeter"
+    name: "Restricted Zone A"
+    type: "polygon"
+    normalized_coordinates:
+      - [0.1, 0.1]
+      - [0.9, 0.1]
+      - [0.9, 0.9]
+      - [0.1, 0.9]
+    allowed_classes: []
+    severity: "critical"
+    cooldown_seconds: 60
+
+  - geofence_id: "north_fence_line"
+    name: "North Fence Tripwire"
+    type: "line"
+    normalized_coordinates:
+      - [0.1, 0.5]
+      - [0.9, 0.5]
+    allowed_classes: []
+    severity: "high"
+    cooldown_seconds: 30
+    direction: "both"
+
+  - geofence_id: "approach_road"
+    name: "One-Way Approach"
+    type: "directional_line"
+    normalized_coordinates:
+      - [0.3, 0.8]
+      - [0.7, 0.8]
+    allowed_classes: ["vehicle", "person"]
+    severity: "medium"
+    cooldown_seconds: 15
+    direction: "bottom_to_top"
+
+  - geofence_id: "checkpoint_corridor"
+    name: "Approved Corridor"
+    type: "corridor"
+    normalized_coordinates:
+      - [0.4, 0.0]
+      - [0.6, 0.0]
+      - [0.6, 1.0]
+      - [0.4, 1.0]
+    allowed_classes: ["vehicle", "person"]
+    severity: "low"
+    cooldown_seconds: 120
+
+  - geofence_id: "gate_area"
+    name: "No Stop Zone"
+    type: "no_stop_zone"
+    normalized_coordinates:
+      - [0.4, 0.4]
+      - [0.6, 0.4]
+      - [0.6, 0.6]
+      - [0.4, 0.6]
+    allowed_classes: ["vehicle"]
+    severity: "high"
+    cooldown_seconds: 60
+
+  - geofence_id: "observation_point"
+    name: "Observation Area"
+    type: "polygon"
+    normalized_coordinates:
+      - [0.8, 0.8]
+      - [1.0, 0.8]
+      - [1.0, 1.0]
+      - [0.8, 1.0]
+    allowed_classes: ["person"]
+    severity: "low"
+    cooldown_seconds: 300

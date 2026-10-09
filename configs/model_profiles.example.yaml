@@ -1,0 +1,36 @@
+profiles:
+  - profile_id: "fast"
+    name: "Fast (Low Latency)"
+    model_name: "yolov8n.pt"
+    resolution: 640
+    confidence_threshold: 0.25
+    nms_iou_threshold: 0.45
+    device: "cuda"
+    half_precision: true
+
+  - profile_id: "balanced"
+    name: "Balanced (Default)"
+    model_name: "yolov8s.pt"
+    resolution: 640
+    confidence_threshold: 0.35
+    nms_iou_threshold: 0.45
+    device: "cuda"
+    half_precision: true
+
+  - profile_id: "accurate"
+    name: "Accurate (High Precision)"
+    model_name: "yolov8m.pt"
+    resolution: 1280
+    confidence_threshold: 0.35
+    nms_iou_threshold: 0.40
+    device: "cuda"
+    half_precision: false
+
+  - profile_id: "ultra_accurate"
+    name: "Ultra Accurate (All Features)"
+    model_name: "yolov8m.pt"
+    resolution: 1280
+    confidence_threshold: 0.25
+    nms_iou_threshold: 0.35
+    device: "cuda"
+    half_precision: false
