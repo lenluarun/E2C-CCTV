@@ -269,6 +269,10 @@ export default function App() {
   const cropCanvasRef = useRef(null);
   const dragRef = useRef({ dragging: false, sx: 0, sy: 0 });
 
+  const [engineRunning, setEngineRunning] = useState(false);
+  const [engineLogs, setEngineLogs] = useState([] as string[]);
+  const [engineStatus, setEngineStatus] = useState('Ready');
+
   const filteredBoxes = useMemo(() => {
     if (!detections?.boxes) return [];
     return detections.boxes.filter((b) => (b.confidence ?? 0.95) >= confGate);
@@ -780,6 +784,53 @@ socket.onmessage = (event) => {
     renderCanvas();
     chirp('click');
   }, [renderCanvas, chirp]);
+
+  const startEngine = useCallback(async () => {
+    if (!apiBaseUrl) return;
+    setEngineStatus('STARTING LocateAnything-3B Engine...');
+    setEngineLogs([]);
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/v1/engine/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const result = await response.json();
+      if (result.status === 'success') {
+        setEngineRunning(true);
+        setEngineStatus('LocateAnything-3B Engine running');
+        setSystemLog('LocateAnything-3B Engine started successfully');
+      } else {
+        setEngineStatus('Engine start failed: ' + (result.message || 'unknown error'));
+        setSystemLog('Engine start failed: ' + (result.message || 'unknown error'));
+      }
+    } catch (err) {
+      setEngineStatus('Engine start error: ' + err.message);
+      setSystemLog('Engine start error: ' + err.message);
+    }
+  }, [apiBaseUrl]);
+
+  const stopEngine = useCallback(async () => {
+    if (!apiBaseUrl) return;
+    setEngineStatus('STOpping LocateAnything-3B Engine...');
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/v1/engine/stop`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const result = await response.json();
+      if (result.status === 'success') {
+        setEngineRunning(false);
+        setEngineStatus('Engine stopped');
+        setSystemLog('Engine stopped');
+      } else {
+        setEngineStatus('Engine stop failed: ' + (result.message || 'unknown error'));
+        setSystemLog('Engine stop failed: ' + (result.message || 'unknown error'));
+      }
+    } catch (err) {
+      setEngineStatus('Engine stop error: ' + err.message);
+      setSystemLog('Engine stop error: ' + err.message);
+    }
+  }, [apiBaseUrl]);
 
   const handleDeduplicate = useCallback(async () => {
     if (!detections || inferRunning) return;

@@ -54,6 +54,8 @@ logger = logging.getLogger(__name__)
 # Global instances
 camera_manager = CameraManager()
 engine = None
+engine_is_running = False
+engine_logs: List[str] = []
 tracker = ObjectTracker(iou_threshold=0.3, max_age=90, min_hits=2)
 if easyocr:
     import sys
@@ -738,15 +740,20 @@ async def lifespan(app: FastAPI):
     camera_manager.set_active_camera("cam_0")
     camera_manager.get_camera("cam_0").start()
 
-    # Start video processing loop
+    # Start video processing loop (engine will be created on-demand via API)
     asyncio.create_task(process_video_loop())
 
-    logger.info("IBVAP Backend started successfully")
+    # Engine is NOT auto-started here - it starts on-demand via /api/v1/engine/start
+    # This allows using YOLO as default and only loading LocateAnything when requested
+    logger.info("IBVAP Backend started successfully (engine loading disabled on startup)")
     yield
 
     # Shutdown
     logger.info("Shutting down IBVAP Backend...")
     camera_manager.stop_all()
+    # Optionally stop engine on shutdown
+    global engine_is_running
+    engine_is_running = False
 
 
 app = FastAPI(
@@ -1162,6 +1169,49 @@ async def get_stats(role: str = Depends(require_operator)):
 @app.get("/api/tracks")
 async def get_tracks(role: str = Depends(require_operator)):
     return {"tracks": tracker.get_all_tracks()}
+
+
+@app.post("/api/v1/engine/start")
+async def start_engine(role: str = Depends(require_operator)):
+    """Start the LocateAnything-3B inference engine on-demand."""
+    global engine, engine_is_running, engine_logs
+
+    if engine_is_running:
+        return {"status": "error", "message": "Engine is already running"}
+
+    engine_logs.clear()
+    engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine start requested")
+
+    try:
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Initializing LocateAnything-3B Engine...")
+        engine = await asyncio.to_thread(create_engine)
+        engine_is_running = True
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] LocateAnything-3B Engine started successfully")
+        return {"status": "success", "message": "LocateAnything-3B Engine started"}
+    except Exception as e:
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine start failed: {str(e)}")
+        engine_is_running = False
+        return {"status": "error", "message": f"Engine start failed: {str(e)}"}
+
+
+@app.post("/api/v1/engine/stop")
+async def stop_engine(role: str = Depends(require_operator)):
+    """Stop the LocateAnything-3B inference engine."""
+    global engine, engine_is_running, engine_logs
+
+    if not engine_is_running:
+        return {"status": "error", "message": "Engine is not running"}
+
+    try:
+        engine_is_running = False
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stop requested")
+        # Engine doesn't have explicit stop, just set to None
+        engine = None
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stopped")
+        return {"status": "success", "message": "Engine stopped"}
+    except Exception as e:
+        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stop error: {str(e)}")
+        return {"status": "error", "message": f"Engine stop error: {str(e)}"}
 
 
 @app.post("/api/reset")
