@@ -9,6 +9,18 @@
 
 ---
 
+## Windows Evidence Desk
+
+E2C Evidence Desk is a standalone Windows x64 companion for reviewing completed recordings and snapshots. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
+
+The desktop app uses the Python standard library, reads file contents in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
+
+- **Windows installer:** Open a successful [Windows installer workflow run](https://github.com/lenluarun/E2C-CCTV/actions/workflows/windows.yml), download its artifact while signed in, extract the ZIP, and run the EXE. The per-user installer includes the runtime.
+- **Source launch:** With Python 3.11+ and Tk installed, run `python desktop/main.py`.
+- **Installer source:** [installer/E2C.iss](installer/E2C.iss). The workflow bundles the app, compiles the installer with Inno Setup 6, and exercises install, startup, and uninstall.
+- **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
+- **Branding:** E2C identifies the product. The executable uses the LENLU mascot, and both footers use the monochrome LENLU Groups lockup. Publisher artwork comes from [LENLU Groups](https://github.com/lenluarun/lenlu-dlp/tree/HEAD/app/gui/assets).
+
 ## Problem Statement (SIH 2026 — PS ID 26187)
 
 Border security forces use CCTV cameras at Border Out Posts (BOPs), check posts, border roads, and strategic locations. Conventional CCTV requires operators to watch feeds continuously. Dedicated Facial Recognition Systems, ANPR systems, smart cameras, and proprietary intrusion systems are expensive and difficult to scale, particularly in remote locations.
