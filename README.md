@@ -9,17 +9,25 @@
 
 ---
 
-## Windows Evidence Desk
+## E2C CCTV for Windows
 
-E2C Evidence Desk is a standalone Windows x64 companion for reviewing completed recordings and snapshots. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
+The Windows x64 app includes a camera viewer and Evidence Desk in the same window. Open a local recording, a numbered USB camera, or a direct RTSP/HTTP(S) stream. Save a full-resolution PNG from the current frame to add it to Evidence Desk. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
 
-The desktop app uses the Python standard library, reads file contents in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
+The desktop app decodes video with OpenCV, reads evidence files in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
 
 - **Windows installer:** Open a successful [Windows installer workflow run](https://github.com/lenluarun/E2C-CCTV/actions/workflows/windows.yml), download its artifact while signed in, extract the ZIP, and run the EXE. The per-user installer includes the runtime.
-- **Source launch:** With Python 3.11+ and Tk installed, run `python desktop/main.py`.
+- **Source launch:** With Python 3.11+ and Tk installed, install `desktop/requirements.txt` with pip, then run `python desktop/main.py`.
 - **Installer source:** [installer/E2C.iss](installer/E2C.iss). The workflow bundles the app, compiles the installer with Inno Setup 6, and exercises install, startup, and uninstall.
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
 - **Branding:** E2C identifies the product. The executable uses the LENLU mascot, and both footers use the monochrome LENLU Groups lockup. Publisher artwork comes from [LENLU Groups](https://github.com/lenluarun/lenlu-dlp/tree/HEAD/app/gui/assets).
+
+### Desktop models and updates
+
+The Camera dashboard displays preview FPS, received frames, source dimensions and queue depth. Under **Models & updates**, choose a provider and model, save the configuration and select **Explain metrics**. Ollama runs locally. Its install button uses Windows Package Manager, and its download button pulls the selected model. OpenAI uses the signed-in Windows user's `OPENAI_API_KEY` environment variable after app restart. Only numeric playback and catalog metrics are sent. Model presets are editable. A local YOLO ONNX export can be tested with a synthetic RGB input to measure OpenCV CPU compatibility and latency.
+
+The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. For this private GitHub repository, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
+
+Maintainers publish the tested installer by pushing a `windows-vX.Y.Z` tag matching the application and Inno Setup versions. PR build artifacts are available separately from the release channel.
 
 ## Problem Statement (SIH 2026 — PS ID 26187)
 
