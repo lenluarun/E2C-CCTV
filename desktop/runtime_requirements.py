@@ -1,5 +1,6 @@
 """Manage the optional reference analytics stack in an app-owned environment."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -50,10 +51,24 @@ def install(directory):
     try:
         python = interpreter(directory)
         if not python.exists():
+            installed = Path(os.environ["LOCALAPPDATA"]) / "Programs/Python/Python311/python.exe"
             launcher = shutil.which("py")
-            if not launcher:
-                raise ValueError("Install Python 3.11 with the Windows Python launcher, then retry.")
-            run([launcher, "-3.11", "-m", "venv", str(python.parents[1])])
+            if installed.is_file():
+                command = [str(installed)]
+            elif launcher and subprocess.run([launcher, "-3.11", "--version"], capture_output=True,
+                                             creationflags=subprocess.CREATE_NO_WINDOW).returncode == 0:
+                command = [launcher, "-3.11"]
+            else:
+                winget = shutil.which("winget")
+                if not winget:
+                    raise ValueError("Install Python 3.11 or Windows App Installer, then retry.")
+                run([winget, "install", "--id", "Python.Python.3.11", "--exact", "--scope", "user",
+                     "--source", "winget", "--silent", "--accept-package-agreements",
+                     "--accept-source-agreements", "--disable-interactivity"])
+                if not installed.is_file():
+                    raise ValueError("Python 3.11 was not found after installation. Restart E2C and retry.")
+                command = [str(installed)]
+            run([*command, "-m", "venv", str(python.parents[1])])
         run([str(python), "-m", "pip", "install", "--disable-pip-version-check", "-r", str(MANIFEST)])
         run([str(python), "-m", "pip", "check"])
         return status(directory)

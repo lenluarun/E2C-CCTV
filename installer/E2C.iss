@@ -45,8 +45,5 @@ begin
   if HasWebView then exit;
   ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
   if not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Code) or not HasWebView then
-    Result := Format('WebView2 setup failed (code %d). Check the internet connection and retry setup.', [Run]
-Filename: "{app}\E2C.exe"; Description: "Launch E2C CCTV"; Flags: nowait postinstall skipifsilent
-
-[Code]);
+    Result := Format('WebView2 setup failed (code %d). Check the internet connection and retry setup.', [Code]);
 end;
