@@ -13,7 +13,7 @@ from uuid import uuid4
 import cv2
 
 
-def decode(source, kind, stop, frames, messages):
+def decode(source, kind, stop, frames, messages, paused=None):
     capture = None
     try:
         if kind == "Network":
@@ -28,6 +28,9 @@ def decode(source, kind, stop, frames, messages):
         period = 1 / fps if math.isfinite(fps) and 0 < fps <= 240 else 1 / 25
         messages.put("Playing recording" if kind == "Recording" else "Camera connected")
         while not stop.is_set():
+            if paused is not None and paused.is_set():
+                stop.wait(0.05)
+                continue
             start = time.monotonic()
             ok, frame = capture.read()
             if not ok:

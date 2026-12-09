@@ -11,12 +11,12 @@
 
 ## E2C CCTV for Windows
 
-The Windows x64 app includes a camera viewer and Evidence Desk in the same window. Open a local recording, a numbered USB camera, or a direct RTSP/HTTP(S) stream. Save a full-resolution PNG from the current frame to add it to Evidence Desk. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
+The Windows x64 app opens the React CCTV dashboard in a WebView2 window. It shares the browser dashboard’s camera registry, camera editor, branding header, zoom controls and Sentinel stylesheet. Evidence Desk and Model settings are dashboard pages. Windows requires the Microsoft Edge WebView2 Evergreen Runtime. Open a local recording, a numbered USB camera, or a direct RTSP/HTTP(S) stream. Save a full-resolution PNG from the current frame to add it to Evidence Desk. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
 
 The desktop app decodes video with OpenCV, reads evidence files in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
 
 - **Windows installer:** Open a successful [Windows installer workflow run](https://github.com/lenluarun/E2C-CCTV/actions/workflows/windows.yml), download its artifact while signed in, extract the ZIP, and run the EXE. The per-user installer includes the runtime.
-- **Source launch:** With Python 3.11+ and Tk installed, install `desktop/requirements.txt` with pip, then run `python desktop/main.py`.
+- **Source launch:** With Python 3.11+ and Tk installed, install `desktop/requirements.txt` with pip. In `frontend`, run `npm ci` and `npx vite build --config vite.windows.js`. From the repository root run `python desktop/windows_app.py` on Windows.
 - **Installer source:** [installer/E2C.iss](installer/E2C.iss). The workflow bundles the app, compiles the installer with Inno Setup 6, and exercises install, startup, and uninstall.
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
 - **Branding:** E2C identifies the product. The executable uses the LENLU mascot, and both footers use the monochrome LENLU Groups lockup. Publisher artwork comes from [LENLU Groups](https://github.com/lenluarun/lenlu-dlp/tree/HEAD/app/gui/assets).

@@ -5,11 +5,13 @@ on:
     tags: ['windows-v*']
     paths:
       - 'desktop/**'
+      - 'frontend/**'
       - 'installer/**'
       - '.github/workflows/windows.yml'
   pull_request:
     paths:
       - 'desktop/**'
+      - 'frontend/**'
       - 'installer/**'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
@@ -24,6 +26,14 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build bundled React dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          npx vite build --config vite.windows.js
       - name: Install video decoder
         run: python -m pip install -r desktop/requirements.txt
       - name: Test local catalog
@@ -31,7 +41,7 @@ jobs:
       - name: Bundle the Windows desktop app
         run: |
           python -m pip install pyinstaller==6.16.0
-          python -m PyInstaller --noconfirm --onedir --windowed --name E2C --icon desktop/lenlu.ico --add-data "desktop/e2c.png:." --add-data "desktop/publisher.png:." --add-data "desktop/lenlu.ico:." desktop/main.py
+          python -m PyInstaller --noconfirm --onedir --windowed --name E2C --icon desktop/lenlu.ico --collect-all webview --add-data "frontend/dist-windows:ui" desktop/windows_app.py
       - name: Compile installer
         shell: pwsh
         run: |
@@ -43,7 +53,7 @@ jobs:
           function Run-Checked($file, $arguments) {
             $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
             if (!$process.WaitForExit(120000)) { $process.Kill(); throw "$file timed out" }
-            if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
+            if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP/e2c-dashboard-smoke.log" -ErrorAction SilentlyContinue; throw "$file exited with $($process.ExitCode)" }
           }
           $install = Join-Path $env:RUNNER_TEMP "E2C smoke"
           Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
