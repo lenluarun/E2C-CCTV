@@ -1,0 +1,40 @@
+
+> frontend@0.0.0 build
+> vite build
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 16 modules transformed.
+✗ Build failed in 1.07s
+error during build:
+Build failed with 2 errors:
+
+[builtin:vite-transform] Type assertion expressions can only be used in TypeScript files.
+     ╭─[ src/App.jsx:261:48 ]
+     │
+ 261 │   const [engineLogs, setEngineLogs] = useState([] as string[]);
+     │                                                ───────┬──────  
+     │                                                       ╰──────── 
+─────╯
+
+[builtin:vite-transform] Expected `,` or `)` but found `Identifier`
+     ╭─[ src/App.jsx:718:21 ]
+     │
+ 715 │         setSystemLog(`ANALYTICS ${result.status.toUpperCase() // CAMERA_ID}`);
+     │                     ┬  
+     │                     ╰── Opened here
+     │ 
+ 718 │       setSystemLog(`ANALYTICS FAULT: ${err.message}`);
+     │                     ────┬────  
+     │                         ╰────── `,` or `)` expected
+─────╯
+
+    at aggregateBindingErrorsIntoJsError (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/rolldown/dist/shared/error-HDibX49O.mjs:48:18)
+    at unwrapBindingResult (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/rolldown/dist/shared/error-HDibX49O.mjs:18:128)
+    at #build (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/rolldown/dist/shared/rolldown-C9Hfg50O.mjs:133:34)
+    at async buildEnvironment (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/vite/dist/node/chunks/node.js:33821:66)
+    at async Object.build (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/vite/dist/node/chunks/node.js:34242:19)
+    at async Object.buildApp (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/vite/dist/node/chunks/node.js:34239:153)
+    at async CAC.<anonymous> (file:///C:/Users/arune/Documents/github_f/E2C-parity/frontend/node_modules/vite/dist/node/cli.js:776:3) {
+  errors: [Getter/Setter]
+}

@@ -34,6 +34,9 @@ function Evidence({rows, run, reload}) {
 }
 
 function Settings({config, set, run, check, version}) {
+  const [requirements, showRequirements] = useState([]);
+  const [installing, setInstalling] = useState(false);
+  useEffect(() => { run(async () => showRequirements(await api().requirements())); }, []);
   const field = (key,value) => set({...config,[key]:value});
   const model = config.names[config.provider] || '';
   const action = task => run(() => api().model_action(task, config));
@@ -50,6 +53,14 @@ function Settings({config, set, run, check, version}) {
     <label>Test input size<select value={config.size} onChange={e=>field('size',e.target.value)}>
       {['320','640','1280'].map(s=><option key={s}>{s}</option>)}</select></label>
     {button('Test synthetic frame',()=>action('test'),!config.onnx)}
+    <h3>Reference analytics requirements</h3>
+    <p>The Windows viewer includes its decoder. The optional Python analytics packages use a separate environment.</p>
+    <ul>{requirements.map(row => <li key={row}>{row}</li>)}</ul>
+    {button(installing ? "Installing..." : "Install requirements", () => run(async () => {
+      setInstalling(true);
+      try { showRequirements(await api().install_requirements()); return "Analytics requirements installed."; }
+      finally { setInstalling(false); showRequirements(await api().requirements()); }
+    }), installing)}
     <h3>Windows updates · {version}</h3>
     <label><input type="checkbox" checked={config.updates} onChange={e=>field('updates',e.target.checked)}/> Check at startup and daily</label>
     <div className="actions">{button('Check now',()=>run(check))}

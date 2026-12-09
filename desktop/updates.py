@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 API = "https://api.github.com/repos/lenluarun/E2C-CCTV"
 INSTALLER = "E2C-CCTV-Windows-x64.exe"
 

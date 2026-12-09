@@ -196,6 +196,14 @@ function SentinelToggle({ checked, onChange, label, disabled }) {
 
 /* ================= MAIN APP ================= */
 export default function App() {
+  const [connection, connect] = useState(null);
+  if (!connection) {
+    return <LandingPage onConnect={(apiBaseUrl, wsBaseUrl) => connect({apiBaseUrl, wsBaseUrl})} />;
+  }
+  return <Dashboard {...connection} />;
+}
+
+function Dashboard({apiBaseUrl, wsBaseUrl}) {
   /* ---- live stream state (from React app) ---- */
   const [frame, setFrame] = useState(null);
   const [alerts, setAlerts] = useState([]);
@@ -222,8 +230,8 @@ export default function App() {
   const [systemLog, setSystemLog] = useState('SYSTEM INITIALIZED // WAITING FOR SENSOR DATA INPUT');
   
   // Connection targets set by Landing Page
-  const [apiBaseUrl, setApiBaseUrl] = useState(null);
-  const [wsBaseUrl, setWsBaseUrl] = useState(null);
+
+
   
   const wsRef = useRef(null);
   const configRef = useRef(config);
@@ -244,8 +252,10 @@ export default function App() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
   const [targetMetrics, setTargetMetrics] = useState(null);
-  const [analyticsMode, setAnalyticsMode] = useState("balanced");
-  const [modelProfile, setModelProfile] = useState("yolo_ultra_accurate");
+  const [analyticsMode, setAnalyticsMode] = useState(() => localStorage.getItem("e2c.analyticsMode") || "balanced");
+  const [modelProfile, setModelProfile] = useState(() => localStorage.getItem("e2c.modelProfile") || "yolo_ultra_accurate");
+  useEffect(() => { localStorage.setItem("e2c.analyticsMode", analyticsMode); }, [analyticsMode]);
+  useEffect(() => { localStorage.setItem("e2c.modelProfile", modelProfile); }, [modelProfile]);
   const [analyticsRunning, setAnalyticsRunning] = useState(false);
   const [apiBaseUrlForAnalytics, setApiBaseUrlForAnalytics] = useState(null);
   const mutedRef = useRef(false);
@@ -258,7 +268,7 @@ export default function App() {
   const dragRef = useRef({ dragging: false, sx: 0, sy: 0 });
 
   const [engineRunning, setEngineRunning] = useState(false);
-  const [engineLogs, setEngineLogs] = useState([] as string[]);
+  const [engineLogs, setEngineLogs] = useState([]);
   const [engineStatus, setEngineStatus] = useState('Ready');
 
   const filteredBoxes = useMemo(() => {
@@ -271,10 +281,6 @@ export default function App() {
     const t = setInterval(() => setTime(new Date().toISOString().substring(11, 19) + ' UTC'), 1000);
     return () => clearInterval(t);
   }, []);
-
-  if (!apiBaseUrl) {
-    return <LandingPage onConnect={(api, ws) => { setApiBaseUrl(api); setWsBaseUrl(ws); }} />;
-  }
 
   useEffect(() => { configRef.current = config; }, [config]);
   useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
@@ -687,15 +693,6 @@ socket.onmessage = (event) => {
     chirp('click');
   }, [alerts, chirp]);
 
-  const exportAlerts = useCallback(() => {
-    const blob = new Blob([JSON.stringify(alerts, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'ibvap_alerts.json';
-    a.click();
-    chirp('click');
-  }, [alerts, chirp]);
-
   const startAnalytics = useCallback(async () => {
     if (!apiBaseUrlForAnalytics) {
       setApiBaseUrlForAnalytics(apiBaseUrl);
@@ -712,7 +709,7 @@ socket.onmessage = (event) => {
           headers: { 'Content-Type': 'application/json' },
         });
         const result = await response.json();
-        setSystemLog(`ANALYTICS ${result.status.toUpperCase() // CAMERA_ID}`);
+        setSystemLog(`ANALYTICS ${result.status.toUpperCase()}`);
       }
     } catch (err) {
       setSystemLog(`ANALYTICS FAULT: ${err.message}`);
@@ -836,7 +833,7 @@ socket.onmessage = (event) => {
       setSystemLog(`SUCCESS: ${result.deduplicated.length} detections after NMS`);
       chirp('lock');
       // Optionally update state with deduplicated results
-      const dedupedBoxes = result.deduplicated.map((b: any) => ({
+      const dedupedBoxes = result.deduplicated.map((b) => ({
         x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, confidence: b.confidence, label: b.label
       }));
       setDetections({ ...detections, boxes: dedupedBoxes, dedupedCount: result.deduplicated.length });
@@ -975,9 +972,9 @@ socket.onmessage = (event) => {
             <div className="panel-body">
               <div className="field">
                 <label>Detection Mode</label>
-                <select ref={analyticsModeRef} onChange={(e) => setAnalyticsMode(e.target.value)}>
+                <select value={analyticsMode} onChange={(e) => setAnalyticsMode(e.target.value)}>
                   <option value="fast">Fast - Multiple streams, basic tracking</option>
-                  <option value="balanced" selected>Balanced - Recommended default</option>
+                  <option value="balanced">Balanced - Recommended default</option>
                   <option value="accurate">Accurate - Important cameras, enhanced detection</option>
                   <option value="forensic">Forensic - Recorded video analysis</option>
                   <option value="demo">Demo - Fallback mode (no GPU required)</option>
@@ -985,11 +982,11 @@ socket.onmessage = (event) => {
               </div>
               <div className="field">
                 <label>Model Profile</label>
-                <select ref={modelProfileRef} onChange={(e) => setModelProfile(e.target.value)}>
+                <select value={modelProfile} onChange={(e) => setModelProfile(e.target.value)}>
                   <option value="yolo_nano_fast">yolo_nano_fast (nano, 640p)</option>
                   <option value="yolo_small_balanced">yolo_small_balanced (small, balanced)</option>
                   <option value="yolo_medium_accuracy">yolo_medium_accuracy (medium, accurate)</option>
-                  <option value="yolo_ultra_accurate" selected>yolo_ultra_accurate (ultra, all features)</option>
+                  <option value="yolo_ultra_accurate">yolo_ultra_accurate (ultra, all features)</option>
                 </select>
               </div>
               <div className="field">
@@ -1000,7 +997,7 @@ socket.onmessage = (event) => {
                       <input
                         type="checkbox"
                         checked={config.enabled_classes?.includes(cls) || cls === "person"}
-                        onChange={(e) => onConfigChange({ enabled_classes: config.enabled_classes?.map((c: any) => c) || [] })}
+                        onChange={(e) => onConfigChange({ enabled_classes: config.enabled_classes?.map((c) => c) || [] })}
                       />{cls}
                     </label>
                   ))}
