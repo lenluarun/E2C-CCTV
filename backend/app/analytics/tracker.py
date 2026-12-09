@@ -333,3 +333,7 @@ class ObjectTracker:
         self.tracks.clear()
         self.next_id = 1
         self.frame_count = 0
+
+
+# Standardized tracking result format
+TrackResult = Dict[str, Any]

@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.core.camera_manager import CameraManager
-from backend.app.analytics.detector import YOLODetector, RTDETRDetector
 from backend.app.analytics.tracker import ObjectTracker
 from backend.app.analytics.geofence_engine import GeofenceEngine
 from backend.app.analytics.event_engine import EventEngine
@@ -15,7 +14,7 @@ from backend.app.analytics.face_service import FaceService
 from backend.app.api.routes_v1 import router as v1_router
 
 # Initialize components
-camera_manager = CameraManager.get_instance()
+camera_manager = CameraManager()
 detector_available = False
 tracker = ObjectTracker(max_age=30, min_hits=3, iou_threshold=0.3)
 geofence_engine = GeofenceEngine()

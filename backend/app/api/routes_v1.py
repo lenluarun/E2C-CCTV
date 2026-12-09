@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Query, Body
 from fastapi.responses import JSONResponse
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from datetime import datetime
 
 from backend.app.schemas.camera import CameraConfig, CameraCreate, CameraUpdate, CameraResponse, CameraStatus, CameraSourceType, ConnectionStatus

@@ -1,4 +1,5 @@
 import re
+import numpy as np
 import logging
 from typing import List, Optional, Dict, Any
 from dataclasses import dataclass

@@ -57,3 +57,19 @@ class GeofenceUpdate(BaseModel):
 
 class GeofenceResponse(GeofenceConfig):
     pass
+
+
+class GeofenceRule(BaseModel):
+    """Geofence rule for geofence engine compatibility."""
+    id: str
+    name: str
+    rule_type: GeofenceType
+    normalized_coordinates: List[List[float]]
+    allowed_classes: List[str] = Field(default_factory=list)
+    active_schedule: Dict[str, Any] = Field(default_factory=dict)
+    minimum_confidence: float = 0.5
+    severity: str = "INFO"
+    cooldown_seconds: int = 30
+    direction_vector: Optional[List[float]] = None
+    dwell_time_threshold: Optional[float] = None
+    enabled: bool = True

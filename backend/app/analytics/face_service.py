@@ -133,7 +133,7 @@ class FaceService:
 
                     # Combined quality score
                     quality_metrics = [brightness_ok, sharpness_ok, size_ok]
-                    quality_score = float(np.mean([int(m) for m in quality_metrics])
+                    quality_score = float(np.mean([int(m) for m in quality_metrics]))
 
                     if not all(quality_metrics):
                         confidence *= quality_score  # Reduce confidence
