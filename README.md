@@ -21,6 +21,14 @@ The desktop app decodes video with OpenCV, reads evidence files in a background 
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
 - **Branding:** E2C identifies the product. The executable uses the LENLU mascot, and both footers use the monochrome LENLU Groups lockup. Publisher artwork comes from [LENLU Groups](https://github.com/lenluarun/lenlu-dlp/tree/HEAD/app/gui/assets).
 
+### Desktop models and updates
+
+The Camera dashboard displays preview FPS, received frames, source dimensions and queue depth. Under **Models & updates**, choose a provider and model, save the configuration and select **Explain metrics**. Ollama runs locally. Its install button uses Windows Package Manager, and its download button pulls the selected model. OpenAI uses the signed-in Windows user's `OPENAI_API_KEY` environment variable after app restart. Only numeric playback and catalog metrics are sent. Model presets are editable. A local YOLO ONNX export can be tested with a synthetic RGB input to measure OpenCV CPU compatibility and latency.
+
+The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. For this private GitHub repository, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
+
+Maintainers publish the tested installer by pushing a `windows-vX.Y.Z` tag matching the application and Inno Setup versions. PR build artifacts are available separately from the release channel.
+
 ## Problem Statement (SIH 2026 — PS ID 26187)
 
 Border security forces use CCTV cameras at Border Out Posts (BOPs), check posts, border roads, and strategic locations. Conventional CCTV requires operators to watch feeds continuously. Dedicated Facial Recognition Systems, ANPR systems, smart cameras, and proprietary intrusion systems are expensive and difficult to scale, particularly in remote locations.

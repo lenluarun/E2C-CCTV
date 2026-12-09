@@ -6,6 +6,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from control import ControlPanel
 from catalog import Catalog
 from viewer import CameraView
 
@@ -37,9 +38,11 @@ class ReviewDesk:
         tabs = ttk.Notebook(root)
         tabs.pack(fill="both", expand=True)
         self.viewer = CameraView(tabs, database.parent / "Snapshots", lambda path: self.start([path]))
-        tabs.add(self.viewer, text="Camera viewer")
+        tabs.add(self.viewer, text="Camera dashboard")
         body = ttk.Frame(tabs, padding=20)
         tabs.add(body, text="Evidence Desk")
+        self.control = ControlPanel(tabs, database.parent, self.metrics, self.close)
+        tabs.add(self.control, text="Models & updates")
         bar = ttk.Frame(body)
         bar.pack(fill="x", pady=(0, 14))
         self.buttons = []
@@ -71,6 +74,10 @@ class ReviewDesk:
         tk.Label(footer, image=self.publisher, bg=NAVY).pack(side="left", padx=8)
         self.refresh()
         root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def metrics(self):
+        count = self.catalog.db.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]
+        return {**self.viewer.metrics(), "catalog_entries": count}
 
     def refresh(self):
         self.table.delete(*self.table.get_children())
@@ -151,6 +158,7 @@ class ReviewDesk:
         self.root.after(120, self.poll)
 
     def close(self):
+        self.control.close()
         self.viewer.close()
         self.stop.set()
         self.catalog.db.close()

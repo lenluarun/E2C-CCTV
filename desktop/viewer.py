@@ -57,12 +57,18 @@ class CameraView(ttk.Frame):
         self.frames = queue.Queue(maxsize=1)
         self.messages = queue.Queue()
         self.frame = self.photo = None
+        self.received = 0
+        self.rate = 0.0
+        self.sample_count = 0
+        self.sample_time = time.monotonic()
+        self.telemetry = tk.StringVar(value="Preview 0 fps   •   Frames 0")
         bar = ttk.Frame(self)
         bar.pack(fill="x")
         for title, action in [("Open recording…", self.open_file), ("USB camera…", self.usb),
                               ("Network camera…", self.network), ("Stop", self.stop),
                               ("Save snapshot", self.snapshot)]:
             ttk.Button(bar, text=title, command=action).pack(side="left", padx=(0, 6))
+        ttk.Label(self, textvariable=self.telemetry).pack(anchor="w", pady=(6,0))
         self.screen = tk.Canvas(self, bg="#101e33", highlightthickness=0, width=320, height=180)
         self.screen.pack(fill="both", expand=True, pady=8)
         self.picture = self.screen.create_image(0, 0)
@@ -106,7 +112,16 @@ class CameraView(ttk.Frame):
         self.messages = queue.Queue()
         self.frame = self.photo = None
         self.screen.itemconfigure(self.picture, image="")
+        self.received = self.sample_count = 0
+        self.rate = 0.0
+        self.sample_time = time.monotonic()
+        self.telemetry.set("Preview 0 fps   •   Frames 0")
         self.status.set("Stopped")
+
+    def metrics(self):
+        height, width = self.frame.shape[:2] if self.frame is not None else (0, 0)
+        return dict(preview_fps=round(self.rate, 1), received_frames=self.received,
+                    width=width, height=height, queue_depth=self.frames.qsize())
 
     def poll(self):
         while not self.messages.empty():
@@ -115,6 +130,7 @@ class CameraView(ttk.Frame):
             # The decoder can replace a buffered frame between polling and retrieval.
             try:
                 self.frame = self.frames.get_nowait()
+                self.received += 1
             except queue.Empty:
                 pass
             if self.frame is not None and self.winfo_viewable():
@@ -128,6 +144,14 @@ class CameraView(ttk.Frame):
                     self.photo = tk.PhotoImage(data=data.tobytes(), format="PPM")
                     self.screen.coords(self.picture, width//2, height//2)
                     self.screen.itemconfigure(self.picture, image=self.photo)
+        elapsed = time.monotonic() - self.sample_time
+        if elapsed >= 1:
+            self.rate = (self.received - self.sample_count) / elapsed
+            self.sample_count = self.received
+            self.sample_time = time.monotonic()
+            stats = self.metrics()
+            self.telemetry.set(f"Preview {self.rate:.1f} fps   •   Frames {self.received:,}   •   "
+                               f"{stats['width']} × {stats['height']}   •   Queue {stats['queue_depth']}")
         self.timer = self.after(33, self.poll)
 
     def snapshot(self):

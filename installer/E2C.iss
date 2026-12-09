@@ -1,7 +1,7 @@
 [Setup]
 AppId={{6E01B796-99D0-42BE-8CF1-DAB6202007FD}
 AppName=E2C CCTV
-AppVersion=1.1.0
+AppVersion=1.2.0
 AppPublisher=LENLU Groups
 DefaultDirName={localappdata}\Programs\E2C Evidence Desk
 PrivilegesRequired=lowest
