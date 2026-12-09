@@ -74,6 +74,14 @@ function WindowsDashboard() {
   const [version,setVersion] = useState(''), [update,setUpdate] = useState(''), [log,setLog] = useState('Opening dashboard…');
   const [modal,setModal] = useState({open:false}), [preview,setPreview] = useState({}), [image,setImage] = useState('');
   const [zoom,setZoom] = useState(1);
+  const [history, setHistory] = useState([]);
+  useEffect(() => {
+    const entry = {time: new Date().toISOString(), message: log};
+    setHistory(previous => [...previous.slice(-99), entry]);
+  }, [log]);
+  useEffect(() => {
+    if (preview.status) setLog(preview.paused ? 'Playback paused' : preview.status);
+  }, [preview.id, preview.status, preview.paused]);
   const reload = async () => setRows(await api().evidence());
   async function run(fn) {
     try { const result = await fn(); if (typeof result === 'string') setLog(result); }
@@ -151,8 +159,11 @@ function WindowsDashboard() {
         <main className="desktop-page">{tab==='Evidence Desk'?<Evidence rows={rows} run={run} reload={reload}/>:
           config && <Settings config={config} set={setConfig} run={run} check={check} version={version}/>}</main>}
       <aside className="sidebar right"><Panel title="Source metrics"><div className="metrics-grid">
-        {[['Source',active?.name || '—'],['Frames received',preview.count || 0],['Playback',preview.paused?'Paused':preview.status || 'Ready'],['Evidence files',rows.length]].map(([k,v])=>
-          <div className="metric-card" key={k}><div className="metric-label">{k}</div><div className="metric-value">{v}</div></div>)}</div></Panel></aside>
+        {[['Source',active?.name || '—'],['Frames received',preview.count || 0],['Average preview FPS',preview.average_preview_fps ?? 0],['Playback',preview.paused?'Paused':preview.status || 'Ready'],['Evidence files',rows.length]].map(([k,v])=>
+          <div className="metric-card" key={k}><div className="metric-label">{k}</div><div className="metric-value">{v}</div></div>)}</div></Panel>
+        <Panel title="Session log"><ol style={{maxHeight:240, overflowY:'auto'}}>
+          {[...history].reverse().map((entry,index)=><li key={index}><time dateTime={entry.time}>{entry.time.slice(11,19)} UTC</time> {entry.message}</li>)}
+        </ol></Panel></aside>
     </div>
     <footer><div className="footer-log" role="status">{log}</div><img src={publisher} alt="A digital product by LENLU Groups"/></footer>
     <CameraModal isOpen={modal.open} editingCamera={modal.editing} onClose={()=>setModal({open:false})} onSave={f=>run(()=>save(f))} browseFile={()=>api().pick('recording')}/>
