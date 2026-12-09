@@ -48,11 +48,28 @@ export default function RecordingDesk({onClose}) {
     } catch (error) { setMessage(error.message); }
   }
 
+  async function addFiles(files) {
+    try {
+      for (const file of files) {
+        const digest = await fingerprint(file);
+        const current = JSON.parse(localStorage.getItem(catalogKey) || '[]');
+        const existing = current.find(row => row.name === file.name);
+        const checked = new Date().toISOString();
+        if (existing) {
+          store({...existing, checked, status: digest === existing.sha256 ? 'Verified' : 'Changed'});
+        } else {
+          store({name: file.name, sha256: digest, bytes: file.size, status: 'Catalogued', checked});
+        }
+      }
+      if (files.length) setMessage('Evidence catalog updated.');
+    } catch (error) { setMessage(error.message); }
+  }
+
   async function verify(file) {
     if (!file) return;
     try {
       const record = rows.find(row => row.name === file.name);
-      if (!record) throw new Error('Choose a saved snapshot with its original filename.');
+      if (!record) throw new Error('Choose a catalogued file with its original filename.');
       const status = await fingerprint(file) === record.sha256 ? 'Verified' : 'Changed';
       store({...record, status, checked: new Date().toISOString()});
       setMessage(status);
@@ -61,7 +78,11 @@ export default function RecordingDesk({onClose}) {
 
   function exportCsv() {
     const lines = [columns, ...rows.map(row => columns.map(column => row[column]))];
-    download(new Blob([lines.map(line => line.join(',')).join('\r\n')], {type: 'text/csv'}), 'evidence.csv');
+    download(new Blob([lines.map(line => line.map(value => {
+      const text = String(value);
+      const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    }).join(',')).join('\r\n')], {type: 'text/csv'}), 'evidence.csv');
   }
 
   return <main className="panel-body">
@@ -79,7 +100,11 @@ export default function RecordingDesk({onClose}) {
     <label>Zoom <input type="range" min="1" max="5" step=".25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/>{zoom}×</label>
     <button onClick={snapshot}>Snap Frame</button>
     <h2>Evidence Desk</h2>
-    <label>Verify saved snapshot <input type="file" accept=".png" onChange={e=>{verify(e.target.files[0]);e.target.value='';}}/></label>
+    <label>Add evidence files <input type="file" multiple onChange={e => {
+      addFiles(Array.from(e.target.files)); e.target.value = '';
+    }}/></label>
+    <p>Files are matched by filename. Adding the same name again checks its original fingerprint.</p>
+    <label>Verify evidence file <input type="file" onChange={e=>{verify(e.target.files[0]);e.target.value='';}}/></label>
     <button disabled={!rows.length} onClick={exportCsv}>Export CSV</button>
     <table><thead><tr>{columns.map(key=><th key={key}>{key}</th>)}</tr></thead>
       <tbody>{rows.map(row=><tr key={row.name}>{columns.map(key=><td key={key}>{row[key]}</td>)}</tr>)}</tbody></table>
