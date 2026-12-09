@@ -5,6 +5,7 @@ from pathlib import Path
 import secrets
 import site
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -49,6 +50,20 @@ def run():
                 return
         await app(scope, receive, send)
 
+    from fastapi import Header, HTTPException
+    setup_process = None
+
+    @app.post("/desktop-setup")
+    async def setup_requirements(x_sentinel_setup: str = Header(default=""), origin: str = Header(default="")):
+        nonlocal setup_process
+        if x_sentinel_setup != "1" or origin != f"http://127.0.0.1:{port}":
+            raise HTTPException(403)
+        if setup_process is None or setup_process.poll() is not None:
+            setup_process = subprocess.Popen(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                                              "-File", str(ROOT / "Install-Requirements.ps1")],
+                                             cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        return {"opened": True}
+
     app.mount("/desktop", StaticFiles(directory=ROOT / "windows-ui", html=True))
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -63,7 +78,7 @@ def run():
                 time.sleep(.1)
             webview.settings["ALLOW_DOWNLOADS"] = True
             webview.create_window("Sentinel CCTV", f"http://127.0.0.1:{port}/launch/{token}", width=1440, height=920)
-            webview.start(gui="edgechromium")
+            webview.start(gui="edgechromium", icon=str(ROOT / "frontend/src/brand/app.ico"))
         finally:
             server.should_exit = True
             worker.join(10)

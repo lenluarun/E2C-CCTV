@@ -21,14 +21,27 @@ jobs:
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build:desktop
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare bundled requirements
+        run: |
+          python -m pip wheel -r requirements-windows.txt -w installer-wheels
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force prereqs
+          curl.exe -fsSL https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe -o prereqs/python.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL 'https://go.microsoft.com/fwlink/?LinkId=2124701' -o prereqs/webview.exe
       - name: Compile Windows launcher and installer
         shell: pwsh
         run: |
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /out:Sentinel.exe Sentinel.cs
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /win32icon:frontend/src/brand/app.ico /out:Sentinel.exe Sentinel.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" Sentinel.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /DBundleRequirements Sentinel.iss
       - uses: actions/upload-artifact@v4
         with:
           name: Sentinel-CCTV-Setup-x64
-          path: installer-output/Sentinel-CCTV-Setup-x64.exe
+          path: installer-output/E2C-Sentinel-x64-*.exe
           if-no-files-found: error

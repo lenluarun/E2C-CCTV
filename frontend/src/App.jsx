@@ -1,3 +1,5 @@
+import projectLogo from './brand/e2c.png';
+import groupLogo from './brand/lenlu.png';
 import Models from './Models.jsx';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
@@ -90,7 +92,7 @@ function LandingPage({ onConnect }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #101828, #1d2939)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)' }}>
       <div style={{ background: '#ffffff', padding: 40, borderRadius: 12, width: 400, maxWidth: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', textAlign: 'center' }}>
-        <img src="/assets/logo.png" alt="Logo" style={{ height: 50, marginBottom: 20 }} />
+        <img src={projectLogo} alt="E2C Smart India Hackathon" style={{ height: 50, marginBottom: 20 }} />
         <h2 style={{ fontSize: 18, color: '#101828', marginBottom: 5 }}>SENTINEL C2 NETWORK</h2>
         <p style={{ fontSize: 12, color: '#667085', marginBottom: 25 }}>Authentication Required</p>
         
@@ -261,6 +263,12 @@ export default function App() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isMuted, setIsMuted] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('sentinel-theme') || 'clear');
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('sentinel-theme', theme);
+  }, [theme]);
+  const [cropPreview, setCropPreview] = useState('');
   const [targetMetrics, setTargetMetrics] = useState(null);
   const [analyticsMode, setAnalyticsMode] = useState("balanced");
   const [modelProfile, setModelProfile] = useState("yolo_nano_fast");
@@ -698,9 +706,14 @@ socket.onmessage = (event) => {
     chirp('click');
   }, [alerts, chirp]);
 
-  const startAnalytics = async () => {
+  const startAnalytics = async (restart = false) => {
     const ids = {yolo_nano_fast: 'yolov8n', yolo_small_balanced: 'yolov8s', yolo_medium_accuracy: 'yolov8m', yolo_ultra_accurate: 'yolov8m', locate: 'LocateAnything-3B'};
     try {
+      if (restart === true) {
+        const stopped = await fetch(apiBaseUrl + '/api/models/' + ids[modelProfile] + '/stop', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
+        if (!stopped.ok) throw Error('Could not stop detector for restart');
+        setAnalyticsRunning(false);
+      }
       const r = await fetch(apiBaseUrl + '/api/models/' + ids[modelProfile] + '/start', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
       const data = await r.json();
       if (!r.ok) throw Error(data.detail);
@@ -710,7 +723,7 @@ socket.onmessage = (event) => {
     } catch (e) { setSystemLog(e.message); }
   };
   const stopAnalytics = () => { onConfigChange({inference_enabled: false}); setAnalyticsRunning(false); };
-  const restartAnalytics = startAnalytics;
+  const restartAnalytics = () => startAnalytics(true);
 
   const clearDetections = useCallback(() => {
     setDetections(null);
@@ -868,20 +881,27 @@ socket.onmessage = (event) => {
   }} />;
   return (
     <>
+      <Modal isOpen={!!cropPreview} title="Target crop" onClose={() => setCropPreview('')}>
+        <img src={cropPreview || undefined} alt="Selected target" style={{maxWidth:'100%',maxHeight:'70vh'}} />
+      </Modal>
       <header>
         <div className="nav-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/assets/logo.png" alt="Logo" style={{ height: 30, objectFit: 'contain' }} />
-          <span className="brand-badge">PRO-VLM 3B</span>
-          <span className="brand-title">CCTV-Survillence RECON &amp; SURVEILLANCE SUITE</span>
+          <img src={projectLogo} alt="E2C Smart India Hackathon" style={{ height: 30, objectFit: 'contain' }} />
+          <div><strong>E2C Sentinel CCTV</strong><small style={{display: 'block'}}>A digital product of</small></div>
+          <img src={groupLogo} alt="Lenlu Groups" style={{width: 92, borderRadius: 4}} />
         </div>
-        <div className="header-meta"><button className="btn-secondary" onClick={() => setShowModels(true)}>Local models</button>
-          <div className="meta-tag" role="button" tabIndex={0}
-            onClick={() => { const root = document.documentElement; root.dataset.theme = root.dataset.theme === 'original' ? '' : 'original'; }}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.currentTarget.click(); }} style={{ cursor: 'pointer', background: 'var(--bg-canvas)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--border)' }}>
-            🌗 Theme
-          </div>
+        <div className="header-meta">{desktop && <button className="btn-secondary" onClick={async () => {
+          try {
+            const response = await fetch('/desktop-setup', {method: 'POST', headers: {'X-Sentinel-Setup': '1'}});
+            if (!response.ok) throw Error('Could not open requirements setup');
+            setSystemLog('Requirements setup opened. Follow progress in the setup window.');
+          } catch (error) { setSystemLog(error.message); }
+        }}>Install requirements</button>}<button className="btn-secondary" onClick={() => setShowModels(true)}>Local models</button>
+          <button className="btn-secondary" onClick={() => setTheme(theme === 'clear' ? 'original' : 'clear')}>
+            Theme · {theme === 'clear' ? 'Clear' : 'Classic'}
+          </button>
           <div className="meta-tag">
-            <button style={{ background: 'none', border: '1px solid var(--border)', padding: '3px 8px', borderRadius: 4, fontFamily: 'var(--font-mono)', fontSize: 10, cursor: 'pointer', color: 'var(--intel-blue)' }}>ROLE: ADMIN</button>
+            <span>Role · Admin</span>
           </div>
           <div className="meta-tag">
             <span className="indicator-dot" id="systemDot" style={backendOnline ? undefined : { background: 'var(--status-red)', boxShadow: '0 0 0 3px rgba(198,40,40,0.10)' }} />
@@ -1253,9 +1273,9 @@ socket.onmessage = (event) => {
             <div className="panel-title"><span>TELEMETRY ACTIONS</span></div>
             <div className="panel-body">
               <div className="btn-group">
-                <button className="btn-secondary" onClick={exportManifestJSON}>JSON Data</button>
-                <button className="btn-secondary" onClick={exportManifestCSV}>CSV Data</button>
-                <button className="btn-secondary" onClick={sourceMode === 'image' ? captureSnapshot : snapshotLive}>Snap Frame</button>
+                <button className="btn-secondary" disabled={!detections} onClick={exportManifestJSON}>JSON Data</button>
+                <button className="btn-secondary" disabled={!detections} onClick={exportManifestCSV}>CSV Data</button>
+                <button className="btn-secondary" disabled={sourceMode === 'image' ? !imageURL : !frame} onClick={sourceMode === 'image' ? captureSnapshot : snapshotLive}>Snap Frame</button>
               </div>
               <div className="btn-group">
                 <button className="btn-secondary" onClick={resetCanvasView}>Reset Zoom</button>
@@ -1338,9 +1358,9 @@ socket.onmessage = (event) => {
                 {!targetMetrics && <div className="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target crop</div>}
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
-                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Export</button>
-                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Pop Up</button>
-                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} onClick={() => chirp('click')}>Full Screen</button>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} disabled={!targetMetrics} onClick={() => { const link = document.createElement('a'); link.href = cropCanvasRef.current.toDataURL(); link.download = 'target-crop.png'; link.click(); }}>Export</button>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} disabled={!targetMetrics} onClick={() => setCropPreview(cropCanvasRef.current.toDataURL())}>Pop Up</button>
+                <button className="btn-secondary" style={{ flex: 1, fontSize: 11 }} disabled={!targetMetrics} onClick={() => cropCanvasRef.current.requestFullscreen().catch(e => setSystemLog(e.message))}>Full Screen</button>
               </div>
               <div className="metrics-grid" style={{ marginTop: 10 }}>
                 <div className="metric-card"><div className="metric-label">BOUNDING RECT</div><div className="metric-value" id="targDims">{targetMetrics?.dims || '-- x --'}</div></div>

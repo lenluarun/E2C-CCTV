@@ -13,3 +13,7 @@ MagiAttention/
 
 working samples/
 assets/videos/demo.mp4
+
+/installer-wheels/
+/prereqs/
+/installer-output/

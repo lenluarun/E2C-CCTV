@@ -416,3 +416,15 @@ footer {
     .presets-row { grid-template-columns: repeat(2, 1fr); }
     .btn-group { grid-template-columns: repeat(2, 1fr) !important; }
 }
+[data-theme="clear"] {
+    --bg-canvas: #f4f7fb;
+    --text-muted: #536478;
+    --text-dim: #536478;
+    --border: #c7d3df;
+    --border-color: #c7d3df;
+    --status-green: #08764e;
+}
+button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 3px solid #1673cf;
+    outline-offset: 2px;
+}
