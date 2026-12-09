@@ -1,0 +1,34 @@
+name: Build Sentinel prototype installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [prototype/windows-inno-987ec12, main]
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build React dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build:desktop
+      - name: Compile Windows launcher and installer
+        shell: pwsh
+        run: |
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /out:Sentinel.exe Sentinel.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" Sentinel.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sentinel-CCTV-Setup-x64
+          path: installer-output/Sentinel-CCTV-Setup-x64.exe
+          if-no-files-found: error

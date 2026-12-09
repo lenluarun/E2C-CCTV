@@ -1,3 +1,4 @@
+import Models from './Models.jsx';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -227,6 +228,9 @@ export default function App() {
   const [connectionState, setConnectionState] = useState('connecting');
   const [time, setTime] = useState(new Date().toISOString().substring(11, 19) + ' UTC');
   const [isDrawing, setIsDrawing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [alertQuery, setAlertQuery] = useState('');
+  const [wireStart, setWireStart] = useState(null);
   const [alertFilter, setAlertFilter] = useState('ALL');
   const [cameraModal, setCameraModal] = useState({ open: false, editing: null });
   const [settingsModal, setSettingsModal] = useState(false);
@@ -234,8 +238,10 @@ export default function App() {
   const [systemLog, setSystemLog] = useState('SYSTEM INITIALIZED // WAITING FOR SENSOR DATA INPUT');
   
   // Connection targets set by Landing Page
-  const [apiBaseUrl, setApiBaseUrl] = useState(null);
-  const [wsBaseUrl, setWsBaseUrl] = useState(null);
+  const desktop = location.pathname.startsWith('/desktop/');
+  const [showModels, setShowModels] = useState(false);
+  const [apiBaseUrl, setApiBaseUrl] = useState(desktop ? location.origin : null);
+  const [wsBaseUrl, setWsBaseUrl] = useState(desktop ? 'ws://' + location.host + '/ws/stream' : null);
   
   const wsRef = useRef(null);
   const configRef = useRef(config);
@@ -257,9 +263,9 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [targetMetrics, setTargetMetrics] = useState(null);
   const [analyticsMode, setAnalyticsMode] = useState("balanced");
-  const [modelProfile, setModelProfile] = useState("yolo_ultra_accurate");
+  const [modelProfile, setModelProfile] = useState("yolo_nano_fast");
   const [analyticsRunning, setAnalyticsRunning] = useState(false);
-  const [apiBaseUrlForAnalytics, setApiBaseUrlForAnalytics] = useState(null);
+
   const mutedRef = useRef(false);
   const chirp = useChirp(mutedRef);
   const fileInputRef = useRef(null);
@@ -269,9 +275,6 @@ export default function App() {
   const cropCanvasRef = useRef(null);
   const dragRef = useRef({ dragging: false, sx: 0, sy: 0 });
 
-  const [engineRunning, setEngineRunning] = useState(false);
-  const [engineLogs, setEngineLogs] = useState([] as string[]);
-  const [engineStatus, setEngineStatus] = useState('Ready');
 
   const filteredBoxes = useMemo(() => {
     if (!detections?.boxes) return [];
@@ -283,10 +286,6 @@ export default function App() {
     const t = setInterval(() => setTime(new Date().toISOString().substring(11, 19) + ' UTC'), 1000);
     return () => clearInterval(t);
   }, []);
-
-  if (!apiBaseUrl) {
-    return <LandingPage onConnect={(api, ws) => { setApiBaseUrl(api); setWsBaseUrl(ws); }} />;
-  }
 
   useEffect(() => { configRef.current = config; }, [config]);
   useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
@@ -311,12 +310,12 @@ export default function App() {
   const requestCameras = useCallback(async () => {
     if (!apiBaseUrl) return;
     try {
-      const r = await fetch(`${apiBaseUrl}/api/cameras`);
+      const r = await fetch(`${apiBaseUrl}/api/cameras`, {headers: {Authorization: "Bearer admin_secret"}});
       if (!r.ok) throw new Error(`Camera request failed: ${r.status}`);
       const data = await r.json();
       setCameras(data.cameras || []);
     } catch (e) { console.error('Camera request failed:', e); }
-  }, []);
+  }, [apiBaseUrl]);
 
   /* ---- WebSocket live stream ---- */
   useEffect(() => {
@@ -434,7 +433,7 @@ socket.onmessage = (event) => {
     };
     const method = form.camera_id && cameraModal.editing ? 'PUT' : 'POST';
     const url = method === 'PUT' ? `${apiBaseUrl}/api/cameras/${encodeURIComponent(form.camera_id)}` : `${apiBaseUrl}/api/cameras`;
-    fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    fetch(url, { method, headers: { Authorization: 'Bearer admin_secret', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then((r) => { if (!r.ok) throw new Error(`Camera save failed: ${r.status}`); return requestCameras(); })
       .then(() => setSystemLog('CAMERA REGISTRY UPDATED'))
       .catch((e) => { console.error('Save camera failed:', e); setSystemLog(`CAMERA SAVE FAULT // ${e.message}`); });
@@ -442,7 +441,7 @@ socket.onmessage = (event) => {
 
   const handleRemoveCamera = useCallback((id) => {
     if (!window.confirm('Remove this camera?')) return;
-    fetch(`${apiBaseUrl}/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    fetch(`${apiBaseUrl}/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE', headers: {Authorization: 'Bearer admin_secret'} })
       .then((r) => { if (!r.ok) throw new Error(`Remove failed: ${r.status}`); return requestCameras(); })
       .then(() => setSystemLog(`CAMERA REMOVED // ${id}`))
       .catch((e) => console.error('Remove camera failed:', e));
@@ -602,7 +601,7 @@ socket.onmessage = (event) => {
     try {
       let response = await fetch(`${apiBaseUrl}/api/detect`, { method: 'POST', body: formData });
       if (response.status === 404) response = await fetch(`${apiBaseUrl}/detect`, { method: 'POST', body: formData });
-      if (!response.ok) throw new Error(`HTTP Fault: ${response.status}`);
+      if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
       const data = await response.json();
       const elapsed = Math.round(performance.now() - t0);
       setDetections({ ...data, latency_ms: data.latency_ms ?? elapsed });
@@ -618,7 +617,7 @@ socket.onmessage = (event) => {
     } finally {
       setInferRunning(false);
     }
-  }, [imageFile, query, inferRunning, chirp, apiBaseUrl]);
+  }, [imageFile, query, inferRunning, chirp, apiBaseUrl, config.inference_mode, config.detection_style]);
 
   /* ---- SENTINEL: manifest + inspector ---- */
   const focusTarget = useCallback((idx) => {
@@ -699,80 +698,19 @@ socket.onmessage = (event) => {
     chirp('click');
   }, [alerts, chirp]);
 
-  const exportAlerts = useCallback(() => {
-    const blob = new Blob([JSON.stringify(alerts, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'ibvap_alerts.json';
-    a.click();
-    chirp('click');
-  }, [alerts, chirp]);
-
-  const startAnalytics = useCallback(async () => {
-    if (!apiBaseUrlForAnalytics) {
-      setApiBaseUrlForAnalytics(apiBaseUrl);
-    }
-    setAnalyticsRunning(true);
-    setSystemLog('STARTING LIVE ANALYTICS...');
-    chirp('click');
-    
+  const startAnalytics = async () => {
+    const ids = {yolo_nano_fast: 'yolov8n', yolo_small_balanced: 'yolov8s', yolo_medium_accuracy: 'yolov8m', yolo_ultra_accurate: 'yolov8m', locate: 'LocateAnything-3B'};
     try {
-      // Tell backend to start analytics for the active camera
-      if (apiBaseUrlForAnalytics) {
-        const response = await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/start`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        const result = await response.json();
-        setSystemLog(`ANALYTICS ${result.status.toUpperCase() // CAMERA_ID}`);
-      }
-    } catch (err) {
-      setSystemLog(`ANALYTICS FAULT: ${err.message}`);
-      chirp('alert');
-    } finally {
-      setAnalyticsRunning(false);
-    }
-  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
-
-  const stopAnalytics = useCallback(async () => {
-    setAnalyticsRunning(false);
-    setSystemLog('STOPPING LIVE ANALYTICS...');
-    chirp('click');
-    
-    try {
-      if (apiBaseUrlForAnalytics) {
-        await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/stop`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        setSystemLog('ANALYTICS STOPPED');
-      }
-    } catch (err) {
-      setSystemLog(`ANALYTICS STOP FAULT: ${err.message}`);
-      chirp('alert');
-    }
-  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
-
-  const restartAnalytics = useCallback(async () => {
-    setAnalyticsRunning(true);
-    setSystemLog('RESTARTING LIVE ANALYTICS...');
-    chirp('click');
-    
-    try {
-      if (apiBaseUrlForAnalytics) {
-        await fetch(`${apiBaseUrlForAnalytics}/api/v1/cameras/${activeCameraId || 'cam_1'}/analytics/restart`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        setSystemLog('ANALYTICS RESTARTED');
-      }
-    } catch (err) {
-      setSystemLog(`ANALYTICS RESTART FAULT: ${err.message}`);
-      chirp('alert');
-    } finally {
-      setAnalyticsRunning(false);
-    }
-  }, [apiBaseUrlForAnalytics, activeCameraId, chirp]);
+      const r = await fetch(apiBaseUrl + '/api/models/' + ids[modelProfile] + '/start', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
+      const data = await r.json();
+      if (!r.ok) throw Error(data.detail);
+      onConfigChange({inference_enabled: true, analytics_mode: analyticsMode});
+      setAnalyticsRunning(true);
+      setSystemLog(data.message);
+    } catch (e) { setSystemLog(e.message); }
+  };
+  const stopAnalytics = () => { onConfigChange({inference_enabled: false}); setAnalyticsRunning(false); };
+  const restartAnalytics = startAnalytics;
 
   const clearDetections = useCallback(() => {
     setDetections(null);
@@ -785,53 +723,6 @@ socket.onmessage = (event) => {
     chirp('click');
   }, [renderCanvas, chirp]);
 
-  const startEngine = useCallback(async () => {
-    if (!apiBaseUrl) return;
-    setEngineStatus('STARTING LocateAnything-3B Engine...');
-    setEngineLogs([]);
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/engine/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const result = await response.json();
-      if (result.status === 'success') {
-        setEngineRunning(true);
-        setEngineStatus('LocateAnything-3B Engine running');
-        setSystemLog('LocateAnything-3B Engine started successfully');
-      } else {
-        setEngineStatus('Engine start failed: ' + (result.message || 'unknown error'));
-        setSystemLog('Engine start failed: ' + (result.message || 'unknown error'));
-      }
-    } catch (err) {
-      setEngineStatus('Engine start error: ' + err.message);
-      setSystemLog('Engine start error: ' + err.message);
-    }
-  }, [apiBaseUrl]);
-
-  const stopEngine = useCallback(async () => {
-    if (!apiBaseUrl) return;
-    setEngineStatus('STOpping LocateAnything-3B Engine...');
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/v1/engine/stop`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const result = await response.json();
-      if (result.status === 'success') {
-        setEngineRunning(false);
-        setEngineStatus('Engine stopped');
-        setSystemLog('Engine stopped');
-      } else {
-        setEngineStatus('Engine stop failed: ' + (result.message || 'unknown error'));
-        setSystemLog('Engine stop failed: ' + (result.message || 'unknown error'));
-      }
-    } catch (err) {
-      setEngineStatus('Engine stop error: ' + err.message);
-      setSystemLog('Engine stop error: ' + err.message);
-    }
-  }, [apiBaseUrl]);
-
   const handleDeduplicate = useCallback(async () => {
     if (!detections || inferRunning) return;
     setInferRunning(true);
@@ -840,7 +731,7 @@ socket.onmessage = (event) => {
     try {
       const response = await fetch(`${apiBaseUrl}/api/v1/detections/deduplicate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer admin_secret', 'Content-Type': 'application/json' },
         body: JSON.stringify({ detections: detections.boxes, query: detections.query })
       });
       if (!response.ok) throw new Error(`Deduplication failed: ${response.status}`);
@@ -848,7 +739,7 @@ socket.onmessage = (event) => {
       setSystemLog(`SUCCESS: ${result.deduplicated.length} detections after NMS`);
       chirp('lock');
       // Optionally update state with deduplicated results
-      const dedupedBoxes = result.deduplicated.map((b: any) => ({
+      const dedupedBoxes = result.deduplicated.map((b) => ({
         x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, confidence: b.confidence, label: b.label
       }));
       setDetections({ ...detections, boxes: dedupedBoxes, dedupedCount: result.deduplicated.length });
@@ -919,10 +810,37 @@ socket.onmessage = (event) => {
     const x = (e.clientX - canvasRect.left - ox) / iw;
     const y = (e.clientY - canvasRect.top - oy) / ih;
     if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
-      onConfigChange({ geofence: [...config.geofence, [x, y]] });
+      if (isDrawing === 'wire') {
+        if (!wireStart) { setWireStart([x, y]); setSystemLog('Click the tripwire endpoint'); }
+        else {
+          onConfigChange({tripwires: [...(config.tripwires || []), [wireStart, [x, y]]]});
+          setWireStart(null); setIsDrawing(false);
+        }
+      } else onConfigChange({ geofence: [...config.geofence, [x, y]] });
       chirp('click');
     }
-  }, [isDrawing, config.geofence, onConfigChange, chirp]);
+  }, [isDrawing, wireStart, config.tripwires, config.geofence, onConfigChange, chirp]);
+
+  const importProfiles = async (event) => {
+    const files = [...event.target.files];
+    event.target.value = '';
+    if (!files.length) return;
+    try {
+      const terms = [];
+      for (const file of files) {
+        const data = JSON.parse(await file.text());
+        const values = Array.isArray(data) ? data : [data.query];
+        if (!values.length || values.some(v => typeof v !== 'string' || !v.trim())) {
+          throw Error('Use a JSON array of descriptions or an object with a query field');
+        }
+        terms.push(...values.map(v => v.trim()));
+      }
+      const prompt = [...new Set(terms)].join(', ');
+      setQuery(prompt);
+      onConfigChange({custom_prompt: prompt});
+      setSystemLog('Imported detection profile: ' + prompt);
+    } catch (e) { setSystemLog('Profile import failed: ' + e.message); }
+  };
 
   /* ---- misc handlers ---- */
   const handleDismissAlert = useCallback((alert) => {
@@ -936,8 +854,18 @@ socket.onmessage = (event) => {
 
   const activeCamera = cameras.find((c) => c.id === activeCameraId);
   const runDisabled = !imageFile || !query.trim() || inferRunning;
-  const visibleAlerts = alertFilter === 'ALL' ? alerts : alerts.filter((a) => a.severity === alertFilter);
+  const visibleAlerts = alerts.filter(a => (alertFilter === 'ALL' || a.severity === alertFilter) && [a.message, a.type, a.object_id].join(' ').toLowerCase().includes(alertQuery.trim().toLowerCase()));
 
+  if (!apiBaseUrl) {
+    return <LandingPage onConnect={(api, ws) => { setApiBaseUrl(api); setWsBaseUrl(ws); }} />;
+  }
+
+  if (showModels) return <Models api={apiBaseUrl} close={() => setShowModels(false)} onDetectorChange={(id, running) => {
+    const profiles = {yolov8n: 'yolo_nano_fast', yolov8s: 'yolo_small_balanced', yolov8m: 'yolo_medium_accuracy', 'LocateAnything-3B': 'locate'};
+    setModelProfile(profiles[id]);
+    setAnalyticsRunning(running);
+    onConfigChange({inference_enabled: running});
+  }} />;
   return (
     <>
       <header>
@@ -946,8 +874,10 @@ socket.onmessage = (event) => {
           <span className="brand-badge">PRO-VLM 3B</span>
           <span className="brand-title">CCTV-Survillence RECON &amp; SURVEILLANCE SUITE</span>
         </div>
-        <div className="header-meta">
-          <div className="meta-tag" style={{ cursor: 'pointer', background: 'var(--bg-canvas)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--border)' }}>
+        <div className="header-meta"><button className="btn-secondary" onClick={() => setShowModels(true)}>Local models</button>
+          <div className="meta-tag" role="button" tabIndex={0}
+            onClick={() => { const root = document.documentElement; root.dataset.theme = root.dataset.theme === 'original' ? '' : 'original'; }}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.currentTarget.click(); }} style={{ cursor: 'pointer', background: 'var(--bg-canvas)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--border)' }}>
             🌗 Theme
           </div>
           <div className="meta-tag">
@@ -1014,9 +944,9 @@ socket.onmessage = (event) => {
             <div className="panel-body">
               <div className="field">
                 <label>Detection Mode</label>
-                <select ref={analyticsModeRef} onChange={(e) => setAnalyticsMode(e.target.value)}>
+                <select value={analyticsMode} onChange={(e) => setAnalyticsMode(e.target.value)}>
                   <option value="fast">Fast - Multiple streams, basic tracking</option>
-                  <option value="balanced" selected>Balanced - Recommended default</option>
+                  <option value="balanced">Balanced - Recommended default</option>
                   <option value="accurate">Accurate - Important cameras, enhanced detection</option>
                   <option value="forensic">Forensic - Recorded video analysis</option>
                   <option value="demo">Demo - Fallback mode (no GPU required)</option>
@@ -1024,11 +954,12 @@ socket.onmessage = (event) => {
               </div>
               <div className="field">
                 <label>Model Profile</label>
-                <select ref={modelProfileRef} onChange={(e) => setModelProfile(e.target.value)}>
+                <select value={modelProfile} onChange={(e) => setModelProfile(e.target.value)}>
                   <option value="yolo_nano_fast">yolo_nano_fast (nano, 640p)</option>
                   <option value="yolo_small_balanced">yolo_small_balanced (small, balanced)</option>
                   <option value="yolo_medium_accuracy">yolo_medium_accuracy (medium, accurate)</option>
-                  <option value="yolo_ultra_accurate" selected>yolo_ultra_accurate (ultra, all features)</option>
+                  <option value="yolo_ultra_accurate">yolo_ultra_accurate (ultra, all features)</option>
+                  <option value="locate">NVIDIA LocateAnything-3B (local)</option>
                 </select>
               </div>
               <div className="field">
@@ -1038,15 +969,15 @@ socket.onmessage = (event) => {
                     <label key={cls} className="checkbox-inline">
                       <input
                         type="checkbox"
-                        checked={config.enabled_classes?.includes(cls) || cls === "person"}
-                        onChange={(e) => onConfigChange({ enabled_classes: config.enabled_classes?.map((c: any) => c) || [] })}
+                        checked={(config.enabled_classes ?? ["person"]).includes(cls)}
+                        onChange={(e) => onConfigChange({ enabled_classes: e.target.checked ? [...(config.enabled_classes ?? ["person"]), cls] : (config.enabled_classes ?? ["person"]).filter(c => c !== cls) })}
                       />{cls}
                     </label>
                   ))}
                   <label key="all" className="checkbox-inline">
                     <input
                       type="checkbox"
-                      checked={config.enabled_classes?.length === 7 || config.enabled_classes?.includes("person")}
+                      checked={config.enabled_classes?.length === 7}
                       onChange={(e) => onConfigChange({ enabled_classes: e.target.checked ? ["person", "car", "truck", "bus", "motorcycle", "backpack", "handbag"] : [] })}
                     />All
                   </label>
@@ -1150,14 +1081,14 @@ socket.onmessage = (event) => {
                 <button 
                   className="btn-secondary" 
                   onClick={stopAnalytics}
-                  disabled={!inferRunning}
+                  disabled={!analyticsRunning}
                 >
                   Stop Analytics
                 </button>
                 <button 
                   className="btn-secondary" 
                   onClick={restartAnalytics}
-                  disabled={!inferRunning}
+                  disabled={!analyticsRunning}
                 >
                   Restart
                 </button>
@@ -1175,15 +1106,15 @@ socket.onmessage = (event) => {
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">PROCESSED FPS</div>
-                  <div className="metric-value" id="procFps">{systemStats.avg_inference_ms ? (1000 / systemStats.avg_inference_ms).toFixed(1) : '--'}</div>
+                  <div className="metric-value" id="procFps">{systemStats.processed_fps?.toFixed(1) ?? '--'}</div>
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">DETECTOR FPS</div>
-                  <div className="metric-value" id="detFps">--</div>
+                  <div className="metric-value" id="detFps">{systemStats.inference_ms ? (1000 / systemStats.inference_ms).toFixed(1) : '--'}</div>
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">INFERENCE MS</div>
-                  <div className="metric-value" id="inferMs">{systemStats.avg_inference_ms?.toFixed(1) || '--'}</div>
+                  <div className="metric-value" id="inferMs">{systemStats.inference_ms?.toFixed(1) ?? '--'}</div>
                 </div>
               </div>
               <div className="metrics-grid">
@@ -1197,11 +1128,11 @@ socket.onmessage = (event) => {
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">QUEUE DEPTH</div>
-                  <div className="metric-value" id="queueDepth">0</div>
+                  <div className="metric-value" id="queueDepth">{systemStats.queue_depth ?? 0}</div>
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">DROPPED FRAMES</div>
-                  <div className="metric-value" id="droppedFrames">0</div>
+                  <div className="metric-value" id="droppedFrames">{systemStats.dropped_frames ?? '--'}</div>
                 </div>
               </div>
             </div>
@@ -1248,8 +1179,8 @@ socket.onmessage = (event) => {
               <div className="field" style={{ marginTop: 10 }}>
                 <label>Watchlist Operations</label>
                 <div className="presets-row" style={{ gridTemplateColumns: '1fr' }}>
-                  <button className="btn-secondary" onClick={() => { document.getElementById('watchlistImport').click(); chirp('click'); }}>⇪ Import Target Profiles</button>
-                  <input type="file" id="watchlistImport" style={{ display: 'none' }} accept=".json,.zip,image/*" multiple onChange={() => alert('Watchlist targets imported successfully!')} />
+                  <button className="btn-secondary" onClick={() => { document.getElementById('watchlistImport').click(); chirp('click'); }}>Import detection profiles (.json)</button>
+                  <input type="file" id="watchlistImport" style={{ display: 'none' }} accept=".json" multiple onChange={importProfiles} />
                 </div>
               </div>
               <div className="field">
@@ -1312,7 +1243,7 @@ socket.onmessage = (event) => {
               </div>
               <div className="btn-group" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                 <button className="btn-secondary" onClick={() => { setIsDrawing((d) => !d); chirp('click'); }}>{isDrawing ? 'Finish GEO' : 'Geofence'}</button>
-                <button className="btn-secondary" id="drawTripwireBtn" onClick={() => { alert('Tripwire drawing logic needs backend support, placeholder'); chirp('click'); }}>Tripwire</button>
+                <button className="btn-secondary" id="drawTripwireBtn" onClick={() => { setWireStart(null); setIsDrawing('wire'); setSystemLog('Click two points on the live image to draw a tripwire'); chirp('click'); }}>Tripwire</button>
                 <button className="btn-secondary" onClick={() => { onConfigChange({ geofence: [], tripwires: [] }); setIsDrawing(false); chirp('click'); }}>Clear All</button>
               </div>
             </div>
@@ -1385,7 +1316,7 @@ socket.onmessage = (event) => {
                     <canvas ref={geoCanvasRef} onClick={onLiveOverlayClick} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: isDrawing ? 'crosshair' : 'default' }} />
                     {!systemStats.inference_available && (
                       <div style={{ position: 'absolute', bottom: 52, left: 12, maxWidth: 340, border: '1px solid rgba(245,184,0,0.4)', background: 'rgba(0,0,0,0.75)', padding: '6px 10px', fontSize: 11, color: '#f5b800' }}>
-                        Live video connected. Detection disabled: real AI model unavailable.
+                        Live video connected. Start a detector in Local models to enable detection.
                       </div>
                     )}
                   </>
@@ -1462,8 +1393,8 @@ socket.onmessage = (event) => {
             <div className="panel-title">
               <span>INCIDENT LOG</span>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="text" className="input-text" style={{ width: 140, fontSize: 10, padding: '3px 6px' }} placeholder="Forensic search..." />
-                <button className="btn-secondary" style={{ padding: '3px 6px', fontSize: 10 }}>Search</button>
+                <input type="text" className="input-text" style={{ width: 140, fontSize: 10, padding: '3px 6px' }} placeholder="Forensic search..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") setAlertQuery(search); }} />
+                <button className="btn-secondary" style={{ padding: '3px 6px', fontSize: 10 }} onClick={() => setAlertQuery(search)}>Search</button>
                 <span style={{ fontFamily: 'var(--font-mono)' }}>{alerts.length}</span>
                 <select value={alertFilter} onChange={(e) => setAlertFilter(e.target.value)} style={{ width: 'auto', padding: '3px 6px', fontSize: 10 }}>
                   {['ALL', 'CRITICAL', 'WARNING', 'INFO', 'SUCCESS'].map((f) => (<option key={f} value={f}>{f}</option>))}
@@ -1504,7 +1435,7 @@ socket.onmessage = (event) => {
                     attribution="&copy; OpenStreetMap contributors"
                   />
                   <Marker position={[38.8977, -77.0365]}>
-                    <Popup>Live Tracking Center</Popup>
+                    <Popup>Prototype map reference point</Popup>
                   </Marker>
                 </MapContainer>
               </div>
@@ -1522,7 +1453,7 @@ socket.onmessage = (event) => {
         isOpen={cameraModal.open}
         onClose={() => setCameraModal({ open: false, editing: null })}
         onSave={handleSaveCamera}
-        editingCamera={cameraModal.editing}
+        editingCamera={cameraModal.editing} api={apiBaseUrl}
       />
       <SettingsModal
         isOpen={settingsModal}
@@ -1546,7 +1477,7 @@ socket.onmessage = (event) => {
 }
 
 /* ================= Modals ================= */
-function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
+function CameraModal({ isOpen, onClose, onSave, editingCamera, api }) {
   const [form, setForm] = useState({ sourceType: 'webcam', source: '', name: '', camera_id: '', username: '', password: '', fps_target: 30, width: '', height: '' });
 
   useEffect(() => {
@@ -1567,6 +1498,18 @@ function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
     }
   }, [editingCamera, isOpen]);
 
+  const [scanMessage, setScanMessage] = useState('');
+  const scan = async () => {
+    setScanMessage('Scanning…');
+    try {
+      const r = await fetch(api + '/api/cameras/scan', {headers: {Authorization: 'Bearer admin_secret'}});
+      if (!r.ok) throw Error(r.statusText);
+      const devices = (await r.json()).available_cameras;
+      setScanMessage(devices.map(d => d.id + ' (' + d.status + ')').join(', ') || 'No cameras found');
+      const device = devices.find(d => d.status === 'available') || devices[0];
+      if (device) setForm(f => ({...f, sourceType: 'webcam', source: device.id}));
+    } catch (e) { setScanMessage(e.message); }
+  };
   const submit = () => {
     onSave({ ...form, resolution: form.width && form.height ? [Number(form.width), Number(form.height)] : undefined });
     onClose();
@@ -1588,7 +1531,7 @@ function CameraModal({ isOpen, onClose, onSave, editingCamera }) {
         <label>Source (URL or Index)</label>
         <div style={{ display: 'flex', gap: 6 }}>
           <input className="input-text" style={{ flex: 1 }} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder={form.sourceType === 'webcam' ? '0' : 'rtsp://...'} />
-          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px', fontSize: 10 }} onClick={() => alert('Scanning local devices...')}>Scan Local</button>
+          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px', fontSize: 10 }} onClick={scan}>Scan Local</button><output>{scanMessage}</output>
         </div>
       </div>
       <div className="field"><label>Camera ID</label><input className="input-text" value={form.camera_id} onChange={(e) => setForm({ ...form, camera_id: e.target.value })} placeholder="Auto-generated if empty" /></div>
@@ -1616,7 +1559,7 @@ function SettingsModal({ isOpen, onClose, config, onConfigChange }) {
       </div>
       <div className="field">
         <label>Webhook Integration (Alerts)</label>
-        <input className="input-text" placeholder="https://..." onChange={() => {}} />
+        <input className="input-text" placeholder="https://..." value={(config.webhooks || []).join(", ")} onChange={e => onConfigChange({webhooks: e.target.value.split(",").map(s => s.trim())})} />
       </div>
       <SentinelToggle checked={!!config.tracking_enabled} onChange={(v) => onConfigChange({ tracking_enabled: v })} label="Enable Multi-Object Tracking" />
     </Modal>

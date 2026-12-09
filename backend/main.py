@@ -32,18 +32,14 @@ def require_operator(credentials: HTTPAuthorizationCredentials = Security(securi
     return "operator"
 
 from camera_stream import CameraManager, CameraConfig, StreamSourceType, create_camera_from_source
-from inference import create_engine, LocateAnythingEngine
+from inference import LocateAnythingEngine
+import local_models
 from tracker import ObjectTracker
 
 import os
 import easyocr
 import threading
 import collections
-try:
-    from deepface import DeepFace
-except ImportError:
-    DeepFace = None
-
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -57,15 +53,15 @@ engine = None
 engine_is_running = False
 engine_logs: List[str] = []
 tracker = ObjectTracker(iou_threshold=0.3, max_age=90, min_hits=2)
-if easyocr:
-    import sys
-    try:
-        sys.stdout.reconfigure(encoding='utf-8')
-    except AttributeError:
-        pass
-    ocr_reader = easyocr.Reader(['en'])
-else:
-    ocr_reader = None
+ocr_reader = None
+ocr_lock = threading.Lock()
+
+def read_plate(crop):
+    global ocr_reader
+    with ocr_lock:
+        if ocr_reader is None:
+            ocr_reader = easyocr.Reader(['en'])
+        return ocr_reader.readtext(crop)
 
 # Extracted metadata cache (obj_id -> extracted info)
 extracted_metadata: Dict[str, str] = {}
@@ -169,16 +165,18 @@ def build_prompt_from_config(cfg: Dict) -> str:
             prompts.append("</c>".join(custom_parts))
 
     p = cfg.get("prompts", {})
+    modules = cfg.get("enabled_modules", {})
+    prompts.extend(cfg.get("enabled_classes", []))
 
-    if p.get("human"):
+    if p.get("human") and modules.get("person", True):
         prompts.append("person")
-    if p.get("vehicle"):
+    if p.get("vehicle") and modules.get("vehicle", True):
         prompts.append("car</c>truck</c>motorcycle</c>bus</c>bicycle")
-    if p.get("face"):
+    if p.get("face") and modules.get("face", True):
         prompts.append("face")
-    if p.get("anpr"):
+    if p.get("anpr") and modules.get("anpr", True):
         prompts.append("license plate")
-    if p.get("suspicious"):
+    if p.get("suspicious") and modules.get("bag", True):
         prompts.append("weapon</c>bag</c>suspicious object</c>unattended baggage</c>person climbing fence</c>person scaling wall")
 
     return "</c>".join(prompts)
@@ -231,15 +229,16 @@ async def process_crop_background(obj_id: str, frame: np.ndarray, bbox: list, la
     crop = frame[y_min:y_max, x_min:x_max]
     
     try:
-        if "license plate" in label and ocr_reader:
-            results = await asyncio.to_thread(ocr_reader.readtext, crop)
+        if "license plate" in label and easyocr:
+            results = await asyncio.to_thread(read_plate, crop)
             text = " ".join([r[1] for r in results if r[2] > 0.3])
             if text:
                 extracted_metadata[obj_id] = f"Plate: {text}"
                 logger.info(f"ANPR Extracted: {text}")
-        elif "face" in label and DeepFace:
+        elif "face" in label:
             # Only search if watchlist has images
             if any(f.endswith(('.jpg', '.png', '.jpeg')) for f in os.listdir(WATCHLIST_DIR)):
+                from deepface import DeepFace
                 dfs = await asyncio.to_thread(
                     DeepFace.find, 
                     img_path=crop, 
@@ -278,10 +277,9 @@ async def process_video_loop():
     """Background task to process video frames continuously."""
     global engine, stats
 
-    # Initialize engine
-    if engine is None:
-        engine = await asyncio.to_thread(create_engine)
 
+
+    last_frame_time = time.monotonic()
     last_inference_task = None
     last_detections = []
     inference_time = 0
@@ -302,7 +300,7 @@ async def process_video_loop():
                 continue
 
             # Low-light enhancement (Night Time)
-            if config.get("prompts", {}).get("night_time", False):
+            if config.get("prompts", {}).get("night_time", False) and config.get("enabled_modules", {}).get("night_enhancement", True):
                 # Convert to LAB space and apply CLAHE to L-channel
                 lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
                 l, a, b = cv2.split(lab)
@@ -313,18 +311,22 @@ async def process_video_loop():
 
             # Run inference asynchronously to avoid blocking the video loop
             new_detections_available = False
-            detections = last_detections
-            if config.get("inference_enabled", True):
-                prompt = build_prompt_from_config(config)
+            prompt = build_prompt_from_config(config)
+            detections = []
+            if engine and engine.is_loaded and config.get("inference_enabled", True):
+                detections = last_detections
 
                 if last_inference_task is None or last_inference_task.done():
                     if last_inference_task is not None:
                         try:
-                            last_detections = last_inference_task.result()
+                            last_detections = [row for row in last_inference_task.result() if row[5] >= config.get("confidence_threshold", 0.5)]
+                            last_inference_task = None
                             detections = last_detections
                             new_detections_available = True
                             inference_time = time.time() - inference_start_time
                         except Exception as e:
+                            last_inference_task = None
+                            last_detections = detections = []
                             logger.error(f"Inference error: {e}")
                     
                     if not prompt:
@@ -332,7 +334,7 @@ async def process_video_loop():
                         last_detections = []
                         detections = []
                         new_detections_available = True
-                    else:
+                    elif stats["frames_processed"] % max(1, int(config.get("detection_interval", 1))) == 0:
                         inference_start_time = time.time()
                         # Use generation_mode="fast" and max_new_tokens=512 for much faster response
                         last_inference_task = asyncio.create_task(
@@ -342,14 +344,18 @@ async def process_video_loop():
                                 prompt,
                                 generation_mode=config.get("inference_mode", "fast"),
                                 max_new_tokens=512,
-                                temperature=0.1
+                                temperature=0.1,
+                                **({"imgsz": {"fast": 416, "balanced": 640, "accurate": 768, "forensic": 960, "demo": 320}.get(config.get("analytics_mode"), 640)} if isinstance(engine, local_models.YoloEngine) else {})
                             )
                         )
 
 
+            now_frame = time.monotonic()
+            processed_fps = 1 / max(now_frame - last_frame_time, 0.0001)
+            last_frame_time = now_frame
             # Update statistics
             stats["frames_processed"] += 1
-            stats["total_detections"] += len(detections)
+            stats["total_detections"] += len(detections) if new_detections_available else 0
             stats["avg_inference_time"] = (
                 (stats["avg_inference_time"] * (stats["frames_processed"] - 1) + inference_time)
                 / stats["frames_processed"]
@@ -438,7 +444,7 @@ async def process_video_loop():
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
             # Draw geofence
-            geofence = config.get("geofence", [])
+            geofence = config.get("geofence", []) if config.get("enabled_modules", {}).get("geofence", True) else []
             if geofence and len(geofence) >= 3:
                 h, w = frame.shape[:2]
                 pts = np.array([[int(p[0] * w), int(p[1] * h)] for p in geofence], np.int32)
@@ -570,7 +576,7 @@ async def process_video_loop():
                                 })
 
             # Unauthorized Night Gathering
-            if config.get("prompts", {}).get("night_time", False):
+            if config.get("prompts", {}).get("night_time", False) and config.get("enabled_modules", {}).get("night_enhancement", True):
                 human_count = sum(1 for obj in tracked_objects if "person" in obj["label"].lower() or "human" in obj["label"].lower())
                 if human_count >= 3:
                     alerts.append({
@@ -588,7 +594,7 @@ async def process_video_loop():
             filtered_alerts = []
             for alert in alerts:
                 alert_key = (alert.get("type"), alert.get("object_id"), alert.get("zone", ""))
-                if now - alert_last_seen.get(alert_key, 0) < alert_cooldown_seconds:
+                if now - alert_last_seen.get(alert_key, 0) < config.get("event_cooldown_seconds", alert_cooldown_seconds):
                     continue
                 alert_last_seen[alert_key] = now
                 filtered_alerts.append(alert)
@@ -640,10 +646,14 @@ async def process_video_loop():
                         "alerts": alerts,
                         "stats": {
                             "fps": camera.get_fps(),
-                            "inference_ms": round(inference_time * 1000, 1) if engine.is_loaded else 0,
+                            "processed_fps": processed_fps,
+                            "frames_processed": stats["frames_processed"],
+                            "total_detections": stats["total_detections"],
+                            "queue_depth": int(last_inference_task is not None and not last_inference_task.done()),
+                            "inference_ms": round(inference_time * 1000, 1) if engine and engine.is_loaded else 0,
                             "detections": len(detections),
                             "tracks": len(tracked_objects),
-                            "inference_available": engine.is_loaded
+                            "inference_available": bool(engine and engine.is_loaded)
                         },
                         "detections_report": {
                             "query": prompt,
@@ -897,8 +907,8 @@ async def detect_image(
         logger.error(f"Unexpected error during image read: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-    if engine is None:
-        engine = await asyncio.to_thread(create_engine)
+    if not engine or not engine.is_loaded:
+        raise HTTPException(409, "Start a detector from Local models first")
 
     h, w = frame.shape[:2]
     prompt = (query or "person").strip() or "person"
@@ -1171,48 +1181,65 @@ async def get_tracks(role: str = Depends(require_operator)):
     return {"tracks": tracker.get_all_tracks()}
 
 
+model_lock = asyncio.Lock()
+active_model = None
+
+@app.post("/api/v1/detections/deduplicate")
+async def deduplicate(payload: dict, role: str = Depends(require_operator)):
+    groups = collections.defaultdict(list)
+    for box in payload.get("detections", []):
+        groups[box.get("label")].append(box)
+    kept = []
+    for boxes in groups.values():
+        rects = [[b["x1"], b["y1"], b["x2"] - b["x1"], b["y2"] - b["y1"]] for b in boxes]
+        indices = cv2.dnn.NMSBoxes(rects, [float(b.get("confidence", 1)) for b in boxes], 0, 0.45)
+        kept.extend(boxes[i] for i in np.asarray(indices).flatten())
+    return {"deduplicated": kept}
+
+@app.get("/api/models")
+async def model_catalog():
+    return [{"id": key, "name": name, "installed": local_models.installed(key),
+             "active": active_model == key and bool(engine and engine.is_loaded)}
+            for key, name in local_models.CATALOG.items()]
+
+@app.post("/api/models/{key}/{action}")
+async def manage_model(key: str, action: str, role: str = Depends(require_operator)):
+    global engine, active_model
+    if key not in local_models.CATALOG or action not in {"download", "start", "stop"}:
+        raise HTTPException(404, "Unknown model or action")
+    async with model_lock:
+        try:
+            if action == "download":
+                await asyncio.to_thread(local_models.download, key)
+                return {"message": f"{key} downloaded"}
+            if action == "stop":
+                if active_model == key:
+                    active_model = engine = None
+                return {"message": f"{key} stopped"}
+            if not local_models.installed(key):
+                raise HTTPException(409, f"Download {key} from Local models first")
+            if active_model != key or not engine or not engine.is_loaded:
+                if key == local_models.LOCATE:
+                    loaded = await asyncio.to_thread(LocateAnythingEngine, str(local_models.ROOT / key))
+                else:
+                    loaded = await asyncio.to_thread(local_models.YoloEngine, key)
+                if not loaded.is_loaded:
+                    raise RuntimeError(getattr(loaded, "load_error", "Model failed to initialize"))
+                engine, active_model = loaded, key
+            config["inference_enabled"] = True
+            return {"status": "success", "message": f"{key} running locally"}
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(503, str(exc)) from exc
+
 @app.post("/api/v1/engine/start")
 async def start_engine(role: str = Depends(require_operator)):
-    """Start the LocateAnything-3B inference engine on-demand."""
-    global engine, engine_is_running, engine_logs
-
-    if engine_is_running:
-        return {"status": "error", "message": "Engine is already running"}
-
-    engine_logs.clear()
-    engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine start requested")
-
-    try:
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Initializing LocateAnything-3B Engine...")
-        engine = await asyncio.to_thread(create_engine)
-        engine_is_running = True
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] LocateAnything-3B Engine started successfully")
-        return {"status": "success", "message": "LocateAnything-3B Engine started"}
-    except Exception as e:
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine start failed: {str(e)}")
-        engine_is_running = False
-        return {"status": "error", "message": f"Engine start failed: {str(e)}"}
-
+    return await manage_model(local_models.LOCATE, "start", role)
 
 @app.post("/api/v1/engine/stop")
 async def stop_engine(role: str = Depends(require_operator)):
-    """Stop the LocateAnything-3B inference engine."""
-    global engine, engine_is_running, engine_logs
-
-    if not engine_is_running:
-        return {"status": "error", "message": "Engine is not running"}
-
-    try:
-        engine_is_running = False
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stop requested")
-        # Engine doesn't have explicit stop, just set to None
-        engine = None
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stopped")
-        return {"status": "success", "message": "Engine stopped"}
-    except Exception as e:
-        engine_logs.append(f"[{time.strftime('%H:%M:%S')}] Engine stop error: {str(e)}")
-        return {"status": "error", "message": f"Engine stop error: {str(e)}"}
-
+    return await manage_model(local_models.LOCATE, "stop", role)
 
 @app.post("/api/reset")
 async def reset_system(role: str = Depends(require_admin)):

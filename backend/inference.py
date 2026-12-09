@@ -16,24 +16,7 @@ import torch
 logger = logging.getLogger(__name__)
 
 # Add LocateAnything to path
-DEFAULT_MODEL_PATHS = [
-    os.path.join(os.path.dirname(__file__), "..", "models", "LocateAnything-3B"),
-    r"C:\\Users\\arune\\.cache\\huggingface\\hub\\models--nvidia--LocateAnything-3B",
-    r"C:\\Users\\arune\\Documents\\github_f\\SIH\\models\\LocateAnything-3B"
-]
-
-def get_valid_model_path():
-    for path in DEFAULT_MODEL_PATHS:
-        abs_path = os.path.abspath(path)
-        if os.path.isdir(abs_path):
-            return abs_path
-    return None
-
-LOCATE_ANYTHING_PATH = get_valid_model_path()
-if LOCATE_ANYTHING_PATH:
-    sys.path.append(LOCATE_ANYTHING_PATH)
-else:
-    logger.warning("No valid LocateAnything-3B model directory found in default paths.")
+LOCATE_ANYTHING_PATH = str(Path(__file__).resolve().parents[1] / "models" / "LocateAnything-3B")
 
 
 class LocateAnythingEngine:
@@ -72,9 +55,8 @@ class LocateAnythingEngine:
         self.repetition_penalty = repetition_penalty
         self._inference_error_reported = False
 
-        # Force offline mode for local model
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["TRANSFORMERS_OFFLINE"] = "1"
+        if self.model_path and self.model_path not in sys.path:
+            sys.path.append(self.model_path)
 
         try:
             logger.info(f"Loading model from {self.model_path}...")
@@ -114,6 +96,7 @@ class LocateAnythingEngine:
             logger.info("LocateAnything-3B model loaded successfully!")
 
         except Exception as e:
+            self.load_error = str(e)
             logger.error("Failed to load LocateAnything model: %s", e)
             logger.error("LocateAnything model initialization failed; inference is disabled")
             self.is_loaded = False
@@ -235,10 +218,12 @@ class LocateAnythingEngine:
                 if not self._inference_error_reported:
                     logger.error("Inference disabled after CUDA out-of-memory error: %s", e)
                     self._inference_error_reported = True
+                raise RuntimeError("GPU memory exhausted during inference") from e
             except Exception as e:
                 if not self._inference_error_reported:
                     logger.error(f"Inference error: {e}", exc_info=True)
                     self._inference_error_reported = True
+                raise
 
         return detections
 

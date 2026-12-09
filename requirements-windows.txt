@@ -1,0 +1,9 @@
+-r backend/requirements.txt
+pywebview==6.2.1
+transformers==4.57.1
+accelerate
+peft
+decord==0.6.0
+lmdb
+einops
+huggingface_hub<1
