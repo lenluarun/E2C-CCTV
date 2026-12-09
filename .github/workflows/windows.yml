@@ -22,6 +22,8 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
+      - name: Install video decoder
+        run: python -m pip install -r desktop/requirements.txt
       - name: Test local catalog
         run: python -m unittest discover -s desktop -p "test_*.py"
       - name: Bundle the Windows desktop app
@@ -42,11 +44,11 @@ jobs:
             if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
           }
           $install = Join-Path $env:RUNNER_TEMP "E2C smoke"
-          Run-Checked ".\dist\installer\E2C-Evidence-Desk-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
+          Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
           Run-Checked "$install\E2C.exe" "--smoke-test"
           Run-Checked "$install\unins000.exe" "/VERYSILENT /NORESTART"
       - uses: actions/upload-artifact@v4
         with:
-          name: E2C-Evidence-Desk-Windows-x64
+          name: E2C-CCTV-Windows-x64
           path: dist/installer/*.exe
           if-no-files-found: error

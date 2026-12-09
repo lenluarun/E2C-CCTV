@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from catalog import Catalog
+from viewer import CameraView
 
 ASSETS = Path(__file__).resolve().parent
 NAVY = "#101e33"
@@ -20,7 +21,8 @@ class ReviewDesk:
         self.events = queue.Queue()
         self.stop = threading.Event()
         self.busy = False
-        root.title("E2C • Evidence desk")
+        self.pending = []
+        root.title("E2C CCTV")
         root.geometry("940x630")
         root.minsize(700, 470)
         if sys.platform == "win32":
@@ -30,10 +32,14 @@ class ReviewDesk:
         header = tk.Frame(root, bg=NAVY, padx=22, pady=12)
         header.pack(fill="x")
         tk.Label(header, image=self.brand, bg=NAVY).pack(side="left", padx=(0, 16))
-        tk.Label(header, text="Evidence desk", font=("Segoe UI", 23, "bold"),
+        tk.Label(header, text="CCTV workspace", font=("Segoe UI", 23, "bold"),
                  fg="white", bg=NAVY).pack(side="left")
-        body = ttk.Frame(root, padding=20)
-        body.pack(fill="both", expand=True)
+        tabs = ttk.Notebook(root)
+        tabs.pack(fill="both", expand=True)
+        self.viewer = CameraView(tabs, database.parent / "Snapshots", lambda path: self.start([path]))
+        tabs.add(self.viewer, text="Camera viewer")
+        body = ttk.Frame(tabs, padding=20)
+        tabs.add(body, text="Evidence Desk")
         bar = ttk.Frame(body)
         bar.pack(fill="x", pady=(0, 14))
         self.buttons = []
@@ -98,7 +104,10 @@ class ReviewDesk:
                 messagebox.showerror("Export failed", str(err))
 
     def start(self, paths):
-        if not paths or self.busy:
+        if self.busy:
+            self.pending.extend(paths)
+            return
+        if not paths:
             return
         self.busy = True
         for button in self.buttons:
@@ -135,11 +144,14 @@ class ReviewDesk:
                 for button in self.buttons:
                     button.state(["!disabled"])
                 self.status.set("Check complete." if not value else f"{len(value)} error(s). {value[0]}")
+                pending, self.pending = self.pending, []
+                self.start(pending)
                 return
             self.status.set(value)
         self.root.after(120, self.poll)
 
     def close(self):
+        self.viewer.close()
         self.stop.set()
         self.catalog.db.close()
         self.root.destroy()
