@@ -1,0 +1,52 @@
+name: Windows installer
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'installer/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'installer/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Test local catalog
+        run: python -m unittest discover -s desktop -p "test_*.py"
+      - name: Bundle the Windows desktop app
+        run: |
+          python -m pip install pyinstaller==6.16.0
+          python -m PyInstaller --noconfirm --onedir --windowed --name E2C --icon desktop/lenlu.ico --add-data "desktop/e2c.png:." --add-data "desktop/publisher.png:." --add-data "desktop/lenlu.ico:." desktop/main.py
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer/E2C.iss
+          exit $LASTEXITCODE
+      - name: Smoke-test installation, desktop startup and uninstall
+        shell: pwsh
+        run: |
+          function Run-Checked($file, $arguments) {
+            $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
+            if (!$process.WaitForExit(120000)) { $process.Kill(); throw "$file timed out" }
+            if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
+          }
+          $install = Join-Path $env:RUNNER_TEMP "E2C smoke"
+          Run-Checked ".\dist\installer\E2C-Evidence-Desk-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
+          Run-Checked "$install\E2C.exe" "--smoke-test"
+          Run-Checked "$install\unins000.exe" "/VERYSILENT /NORESTART"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E2C-Evidence-Desk-Windows-x64
+          path: dist/installer/*.exe
+          if-no-files-found: error
