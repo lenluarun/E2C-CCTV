@@ -54,7 +54,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./installer/test-upgrade.ps1
+        run: |
+          python -m pip install playwright
+          ./installer/test-upgrade.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: E2C-CCTV-Windows-x64
