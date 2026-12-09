@@ -66,6 +66,9 @@ class DashboardAPI:
     def requirements(self):
         return runtime_requirements.status(self._dir)
 
+    def installation_progress(self):
+        return runtime_requirements.progress()
+
     def install_requirements(self):
         return runtime_requirements.install(self._dir)
 

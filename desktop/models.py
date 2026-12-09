@@ -1,4 +1,5 @@
 """Model diagnostics run on aggregate statistics or a synthetic ONNX input."""
+import hashlib
 import json
 import os
 import time
@@ -45,9 +46,15 @@ def pull_model(name):
 def benchmark(path, size):
     if size not in (320, 640, 1280):
         raise ValueError("Select a supported test input size.")
+    with open(path, "rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
     net = cv2.dnn.readNetFromONNX(path)
     tensor = np.zeros((1, 3, size, size), dtype=np.float32)
     net.setInput(tensor)
     start = time.perf_counter()
-    net.forward(net.getUnconnectedOutLayersNames())
-    return f"ONNX test completed at {size} × {size} in {(time.perf_counter()-start)*1000:.0f} ms."
+    outputs = net.forward(net.getUnconnectedOutLayersNames())
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    shapes = ", ".join(str(output.shape) for output in outputs)
+    return (f"ONNX test completed at {size} × {size} in {elapsed_ms:.1f} ms. "
+            f"OpenCV {cv2.__version__}; zero float32 input {tensor.shape}; "
+            f"output shapes {shapes}; model SHA-256 {digest}.")
