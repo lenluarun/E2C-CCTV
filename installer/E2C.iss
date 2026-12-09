@@ -22,9 +22,12 @@ Source: "..\dist\E2C\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 [InstallDelete]
 Type: files; Name: "{userprograms}\E2C Evidence Desk.lnk"
 
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
 [Icons]
 Name: "{userprograms}\E2C CCTV"; Filename: "{app}\E2C.exe"
-Name: "{userdesktop}\E2C CCTV"; Filename: "{app}\E2C.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\E2C CCTV"; Filename: "{app}\E2C.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 [Run]
 Filename: "{app}\E2C.exe"; Description: "Launch E2C CCTV"; Flags: nowait postinstall skipifsilent
 

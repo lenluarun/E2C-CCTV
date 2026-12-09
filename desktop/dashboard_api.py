@@ -164,6 +164,7 @@ class DashboardAPI:
                     image = "data:image/jpeg;base64," + base64.b64encode(jpg).decode()
             height, width = self._frame.shape[:2] if self._frame is not None else (0,0)
             return dict(image=image, width=width, height=height, count=self._received,
+                        average_preview_fps=round(self._received / max(time.monotonic() - self._since, 0.001), 1),
                         status=self._status, paused=self._pause.is_set(),
                         id=self._source["id"] if self._source else "",
                         interval=max(16, 1000/self._source["fps_target"]) if self._source else 300)
