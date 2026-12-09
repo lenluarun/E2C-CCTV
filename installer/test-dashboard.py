@@ -19,6 +19,11 @@ def main():
     exe = Path(os.environ["LOCALAPPDATA"]) / "Programs/E2C Evidence Desk/E2C.exe"
     env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=19232")
     env.pop("GH_TOKEN", None)
+    if args.phase == "seed":
+        from dashboard_api import DashboardAPI
+        from windows_app import smoke_fixture
+        data.mkdir(parents=True, exist_ok=True)
+        smoke_fixture(DashboardAPI(data), data)
     process = subprocess.Popen([str(exe)], env=env)
     try:
         with sync_playwright() as playwright:
@@ -43,11 +48,6 @@ def main():
                 assert process.wait(timeout=180) == 0
                 return
             if args.phase == "seed":
-                # Supply the recording path through the app's normal bridge. Exercise playback via its UI.
-                from windows_app import smoke_fixture
-                from dashboard_api import DashboardAPI
-                smoke_fixture(DashboardAPI(data), data)
-                page.reload()
                 camera = button("button", name="Fixture recording", exact=True)
                 camera.click(timeout=30000)
                 frame = page.locator("#camera-frame")

@@ -19,7 +19,22 @@ if ($LASTEXITCODE) { throw "Baseline setup failed" }
 function Inventory { (Get-ChildItem -File -Recurse $data | Sort-Object FullName | Get-FileHash | ForEach-Object { "$($_.Path) $($_.Hash)" }) -join "`n" }
 $before = Inventory
 Write-Output $before
-Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+if ($env:E2C_VERIFY_PUBLISHED -eq "true") {
+    $env:E2C_GITHUB_TOKEN = $env:GH_TOKEN
+    python installer/test-dashboard.py update
+    if ($LASTEXITCODE) { throw "Published update notification or download failed" }
+    $asset = gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq '.assets[] | select(.name=="E2C-CCTV-Windows-x64.exe") | .digest'
+    $download = Get-ChildItem "$env:TEMP/E2C-update-*/E2C-CCTV-Windows-x64.exe" | Where-Object { ("sha256:" + (Get-FileHash $_.FullName).Hash.ToLowerInvariant()) -eq $asset } | Select-Object -First 1
+    if (!$download) { throw "Updater did not leave the verified published installer" }
+    # Switch the interactive wizard started by 1.3.0 to unattended setup on this VM.
+    $wizard = Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $download.FullName }
+    if (!$wizard) { throw "Updater did not launch the verified installer" }
+    foreach ($proc in $wizard) { taskkill /PID $proc.ProcessId /T /F }
+    Run-Checked $download.FullName "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+    Write-Output "Production feed, notification, download, digest and installer handoff passed. Wizard completed via unattended relaunch."
+} else {
+    Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+}
 $lnk = Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "E2C CCTV.lnk"
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
 if (!(Test-Path $lnk) -or $shortcut.TargetPath -ne "$install\E2C.exe") { throw "Incorrect desktop shortcut" }

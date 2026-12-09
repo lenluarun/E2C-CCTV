@@ -17,3 +17,12 @@ The original browser uses a server camera registry and WebSocket frames. Its sna
 - Added browser recording playback and snapshot catalog review. Converted the fixture with `ffmpeg -i recording.avi -c:v libx264 -pix_fmt yuv420p recording.mp4`. In Edge, Playwright loaded the MP4, observed time advancing, paused and resumed the video, changed zoom to 1.25, downloaded a 320 by 180 PNG, selected it for verification, downloaded CSV, and compared its SHA-256 to the PNG. Verified status survived reload. Browser verification requires selecting the downloaded file. Windows verification reopens the catalogued path.
 - The locally packaged Windows executable returned 0 from `E2C.exe --smoke-test`. The upgrade workflow downloads and hashes the original published 1.3.0 installer, seeds a catalog and preferences on a fresh Windows runner, runs the candidate installer directly, checks the desktop link and compares the before/after file hashes. This workflow uses a manual installer invocation. It does not assert an update notification from the production feed.
 - On this Windows host, ran the actual requirements installation against a fresh private Python 3.11 environment. All 18 manifest entries reported installed and pip check succeeded. The rebuilt executable smoke test also exercised pause, resume, zoom and requirement status rendering.
+### Local model compatibility
+
+Windows, AMD Ryzen 7 8845HS CPU, GeForce RTX 4060 Laptop and Radeon graphics present. OpenCV DNN 4.12.0 used its default CPU backend. Each test passed one float32 zero tensor of shape (1, 3, 320, 320) to the desktop benchmark. Files came from onnxruntime 1.32.0 test datasets.
+
+| File | SHA-256 | Observed result |
+|---|---|---|
+| sigmoid.onnx | 5340aba67a7e3475162ad794378af55f1718f55f9a5d74b4af60ecc7f7a624b6 | Forward pass completed in 15 ms |
+| mul_1.onnx | 71f431c4e9321ec6fbeb158d02ed240459a7dcc98673fa79a4f439ce42efaf10 | Incompatible input shapes, elementwise broadcast failed |
+| logreg_iris.onnx | 8224784c98d73412d9fd99abcd57a38568bd590980d0fbe5916464531c52e8fc | OpenCV rejected the output type during import |

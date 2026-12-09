@@ -15,6 +15,11 @@ on:
       - 'installer/**'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
+    inputs:
+      verify_published_update:
+        description: "Exercise the published updater from Windows 1.3.0 on a fresh VM"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -54,6 +59,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          E2C_VERIFY_PUBLISHED: ${{ inputs.verify_published_update }}
         run: |
           python -m pip install playwright
           ./installer/test-upgrade.ps1
@@ -82,4 +88,17 @@ jobs:
           version=$(python -c 'import sys; sys.path.insert(0,"desktop"); from updates import VERSION; print(VERSION)')
           test "$GITHUB_REF_NAME" = "windows-v$version"
           grep -Fx "AppVersion=$version" installer/E2C.iss
-          gh release create "$GITHUB_REF_NAME" installer-output/*.exe --verify-tag --title "E2C CCTV $version" --generate-notes
+          installer=E2C-CCTV-Windows-x64.exe
+          digest=$(sha256sum "installer-output/$installer" | cut -d' ' -f1)
+          {
+            echo "Tested commit: $GITHUB_SHA"
+            echo
+            echo "[Download Windows installer](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$installer)"
+            echo
+            echo "SHA-256: $digest"
+            echo
+            echo "[Windows installation, shortcut, and data-preservation results](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo
+            cat docs/windows-parity.md
+          } > release-notes.md
+          gh release create "$GITHUB_REF_NAME" "installer-output/$installer" --verify-tag --title "E2C CCTV $version" --notes-file release-notes.md
