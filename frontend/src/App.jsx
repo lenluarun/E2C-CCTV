@@ -1,3 +1,4 @@
+import RecordingDesk from './RecordingDesk.jsx';
 import {CameraModal, CameraRegistry, DashboardHeader, Modal, ZoomControls} from './DashboardControls.jsx';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
@@ -53,7 +54,7 @@ function decodeHexToIp(hex) {
 }
 
 /* ---------------- Landing Page ---------------- */
-function LandingPage({ onConnect }) {
+function LandingPage({ onConnect, onRecordings }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [connecting, setConnecting] = useState(false);
@@ -91,7 +92,7 @@ function LandingPage({ onConnect }) {
     <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #101828, #1d2939)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)' }}>
       <div style={{ background: '#ffffff', padding: 40, borderRadius: 12, width: 400, maxWidth: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', textAlign: 'center' }}>
         <img src="/assets/logo.png" alt="Logo" style={{ height: 50, marginBottom: 20 }} />
-        <h2 style={{ fontSize: 18, color: '#101828', marginBottom: 5 }}>SENTINEL C2 NETWORK</h2>
+        <button onClick={onRecordings}>Recordings and Evidence Desk</button><h2 style={{ fontSize: 18, color: '#101828', marginBottom: 5 }}>SENTINEL C2 NETWORK</h2>
         <p style={{ fontSize: 12, color: '#667085', marginBottom: 25 }}>Authentication Required</p>
         
         {error === 'CONNECTION_FAILED' ? (
@@ -197,13 +198,15 @@ function SentinelToggle({ checked, onChange, label, disabled }) {
 /* ================= MAIN APP ================= */
 export default function App() {
   const [connection, connect] = useState(null);
+  const [recordings, setRecordings] = useState(false);
+  if (recordings) return <RecordingDesk onClose={() => setRecordings(false)} />;
   if (!connection) {
-    return <LandingPage onConnect={(apiBaseUrl, wsBaseUrl) => connect({apiBaseUrl, wsBaseUrl})} />;
+    return <LandingPage onRecordings={() => setRecordings(true)} onConnect={(apiBaseUrl, wsBaseUrl) => connect({apiBaseUrl, wsBaseUrl})} />;
   }
-  return <Dashboard {...connection} />;
+  return <Dashboard {...connection} onRecordings={() => setRecordings(true)} />;
 }
 
-function Dashboard({apiBaseUrl, wsBaseUrl}) {
+function Dashboard({apiBaseUrl, wsBaseUrl, onRecordings}) {
   /* ---- live stream state (from React app) ---- */
   const [frame, setFrame] = useState(null);
   const [alerts, setAlerts] = useState([]);
@@ -925,7 +928,7 @@ socket.onmessage = (event) => {
 
   return (
     <>
-      <DashboardHeader>
+      <DashboardHeader><button onClick={onRecordings}>Recordings and Evidence Desk</button>
         <div className="header-meta">
           <div className="meta-tag" style={{ cursor: 'pointer', background: 'var(--bg-canvas)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--border)' }}>
             🌗 Theme

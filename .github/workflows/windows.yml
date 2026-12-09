@@ -50,18 +50,11 @@ jobs:
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer/E2C.iss
           exit $LASTEXITCODE
-      - name: Smoke-test installation, desktop startup and uninstall
+      - name: Install published 1.3.0 and verify upgrade on fresh Windows runner
         shell: pwsh
-        run: |
-          function Run-Checked($file, $arguments) {
-            $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
-            if (!$process.WaitForExit(120000)) { $process.Kill(); throw "$file timed out" }
-            if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP/e2c-dashboard-smoke.log" -ErrorAction SilentlyContinue; throw "$file exited with $($process.ExitCode)" }
-          }
-          $install = Join-Path $env:RUNNER_TEMP "E2C smoke"
-          Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
-          Run-Checked "$install\E2C.exe" "--smoke-test"
-          Run-Checked "$install\unins000.exe" "/VERYSILENT /NORESTART"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./installer/test-upgrade.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: E2C-CCTV-Windows-x64

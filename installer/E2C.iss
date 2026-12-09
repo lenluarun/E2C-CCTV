@@ -25,6 +25,9 @@ Type: files; Name: "{userprograms}\E2C Evidence Desk.lnk"
 [Icons]
 Name: "{userprograms}\E2C CCTV"; Filename: "{app}\E2C.exe"
 Name: "{userdesktop}\E2C CCTV"; Filename: "{app}\E2C.exe"; WorkingDir: "{app}"
+[Run]
+Filename: "{app}\E2C.exe"; Description: "Launch E2C CCTV"; Flags: nowait postinstall skipifsilent
+
 [Code]
 function HasWebView: Boolean;
 var
@@ -42,5 +45,8 @@ begin
   if HasWebView then exit;
   ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
   if not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Code) or not HasWebView then
-    Result := Format('WebView2 setup failed (code %d). Check the internet connection and retry setup.', [Code]);
+    Result := Format('WebView2 setup failed (code %d). Check the internet connection and retry setup.', [Run]
+Filename: "{app}\E2C.exe"; Description: "Launch E2C CCTV"; Flags: nowait postinstall skipifsilent
+
+[Code]);
 end;
