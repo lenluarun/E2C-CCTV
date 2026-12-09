@@ -47,7 +47,7 @@ class LocateAnythingEngine:
         logger.info("Initializing LocateAnything-3B Engine...")
         self.is_loaded = False
         self.device = device if torch.cuda.is_available() else "cpu"
-        self.dtype = dtype if self.device == "cuda" else torch.float32
+        self.dtype = dtype
         self.model_path = model_path or LOCATE_ANYTHING_PATH
         self.max_new_tokens = max_new_tokens
         self.temperature = temperature
@@ -81,6 +81,7 @@ class LocateAnythingEngine:
                 "trust_remote_code": True,
                 "attn_implementation": "sdpa",
                 "low_cpu_mem_usage": True,
+                "device_map": {"": self.device},
                 "offload_state_dict": True,
             }
             if self.device == "cuda":
