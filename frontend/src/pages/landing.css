@@ -1,0 +1,13 @@
+.connect-page { position: fixed; inset: 0; display: grid; place-items: safe center; overflow: auto; padding: 20px; background: #eef3f8; color: #152338; font: 16px/1.5 "Segoe UI", sans-serif; }
+.connect-card { width: min(100%, 460px); box-sizing: border-box; padding: clamp(24px,5vw,44px); background: white; border: 1px solid #ccd8e4; border-radius: 16px; }
+.connect-card h1 { margin: 16px 0 6px; font-size: clamp(26px,4vw,36px); line-height: 1.15; }
+.connect-card p, .connect-card small { color: #495d73; }
+.connect-card form { display: grid; gap: 8px; margin: 24px 0; }
+.connect-card label { font-weight: 650; }
+.connect-card input, .connect-card button { border-radius: 6px; padding: 12px; font: inherit; }
+.connect-card input { border: 1px solid #8194a8; color: #152338; background: white; }
+.connect-card button { border: 0; color: white; background: #145db1; cursor: pointer; }
+.connect-card button:disabled { background: #546b83; }
+.connect-card [role="alert"] { color: #91251f; margin: 0; }
+.connect-publisher { padding-top: 16px; border-top: 1px solid #dae2eb; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.connect-publisher img { border-radius: 3px; }

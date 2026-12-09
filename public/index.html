@@ -4,13 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E2C // Smart India Hackathon</title>
+    <title>E2C Sentinel CCTV | Lenlu Groups</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { corePlugins: { preflight: false } }</script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <!-- Link Icon (Favicon) -->
-    <link rel="icon" href="assets/logo.png" type="image/png">
+    <link rel="icon" href="assets/brand/app.ico" type="image/x-icon">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1596,7 +1596,7 @@
     <!-- Navigation -->
     <nav>
         <a href="#" class="nav-brand">
-            <img src="assets/logo.png" alt="E2C Logo" class="nav-logo" style="height: 60px; object-fit: contain;">
+            <img src="assets/brand/e2c.png" alt="E2C Smart India Hackathon" class="nav-logo" style="height: 60px; object-fit: contain;">
         </a>
         <div class="nav-links">
             <a href="#home">Home</a>
@@ -1611,13 +1611,11 @@
 
     <!-- Hero Section -->
     <div class="hero" id="home">
-        <div class="hero-badge" data-aos="fade-down" data-aos-duration="1000">CCTV-Survillence // E2C</div>
-        <h1 data-aos="zoom-in" data-aos-duration="1000">Intelligent Border <span>Video Analytics</span></h1>
-        <p data-aos="fade-up" data-aos-delay="200" data-aos-duration="1000">Zero-latency threat triage converting
-            standard border optical & thermal feeds into actionable defense intelligence. Powered by an advanced
-            Vision-Language architecture.</p>
+        <div class="hero-badge" data-aos="fade-down" data-aos-duration="1000">A digital product of <img src="assets/brand/lenlu.png" alt="Lenlu Groups" style="width:92px;vertical-align:middle;margin-left:6px"></div>
+        <h1 data-aos="zoom-in" data-aos-duration="1000">E2C <span>Sentinel CCTV</span></h1>
+        <p data-aos="fade-up" data-aos-delay="200" data-aos-duration="1000">Monitor live cameras, review alerts, and inspect detections from local YOLO and LocateAnything models.</p>
         <div class="btn-group" data-aos="fade-up" data-aos-delay="400">
-            <a href="#" onclick="openDashboard(); return false;" class="btn">Launch Live Demo</a>
+            <a href="#" onclick="openDashboard(); return false;" class="btn">Connect to dashboard</a>
             <a href="#presentation" class="btn btn-outline">View Presentation</a>
         </div>
     </div>
@@ -2303,7 +2301,7 @@
         }
 
         // Initialize Scroll Animations
-        AOS.init({
+        window.AOS?.init({
             once: true,
             offset: 50,
             duration: 800,
@@ -2323,7 +2321,7 @@
         function decodeHexToIp(hex) {
             try {
                 const cleanHex = hex.trim().toUpperCase();
-                if (cleanHex.length !== 8) return null;
+                if (!/^[0-9A-F]{8}$/.test(cleanHex)) return null;
                 const octets = [];
                 for (let i = 0; i < 8; i += 2) {
                     octets.push(parseInt(cleanHex.substr(i, 2), 16));

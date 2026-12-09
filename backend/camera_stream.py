@@ -157,7 +157,7 @@ class CameraStream:
 
             # Store latest frame (thread-safe)
             with self._frame_lock:
-                self._latest_frame = frame.copy()
+                self._latest_frame = frame
 
             # Small delay to prevent CPU spinning
             time.sleep(0.001)

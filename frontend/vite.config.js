@@ -11,6 +11,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: {
+    fs: { allow: [import.meta.dirname, path.resolve(import.meta.dirname, '../public/assets/brand')] },
     port: 5173,
     host: true,
     proxy: {

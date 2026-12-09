@@ -27,6 +27,7 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
+      - ./public/assets/brand:/public/assets/brand:ro
     ports:
       - "5173:5173"
     command: >

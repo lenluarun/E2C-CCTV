@@ -49,11 +49,11 @@ cls
 :: -------------------------------------------------------------------
 echo %C_GREEN%[+] INITIALIZING CYBERWARFARE SUITE...%C_RESET%
 powershell -Command "Start-Sleep -Milliseconds 100" >nul
-echo %C_DARKGREEN%    > Bypassing local gateway constraints...%C_RESET%
+echo %C_DARKGREEN%    ^> Bypassing local gateway constraints...%C_RESET%
 powershell -Command "Start-Sleep -Milliseconds 80" >nul
-echo %C_DARKGREEN%    > Allocating virtual memory buffers...%C_RESET%
+echo %C_DARKGREEN%    ^> Allocating virtual memory buffers...%C_RESET%
 powershell -Command "Start-Sleep -Milliseconds 80" >nul
-echo %C_DARKGREEN%    > Establishing encrypted tunnel...%C_RESET%
+echo %C_DARKGREEN%    ^> Establishing encrypted tunnel...%C_RESET%
 powershell -Command "Start-Sleep -Milliseconds 120" >nul
 echo %C_GREEN%[+] HANDSHAKE SUCCESSFUL. SYSTEM READY.%C_RESET%
 powershell -Command "Start-Sleep -Milliseconds 300" >nul

@@ -1,5 +1,6 @@
-import projectLogo from './brand/e2c.png';
-import groupLogo from './brand/lenlu.png';
+import LandingPage from './pages/LandingPage.jsx';
+import projectLogo from '../../public/assets/brand/e2c.png';
+import groupLogo from '../../public/assets/brand/lenlu.png';
 import Models from './Models.jsx';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
@@ -39,97 +40,6 @@ const SPECTRUM_FILTERS = [
   { value: 'filter-nvg', label: 'Electro-Optical Image Intensifier (NVG Gen-3)' },
   { value: 'filter-fusion', label: 'Sensor Fusion (Edge-Contour Heat Overlay)' },
 ];
-
-/* ---------------- HEX Decoder ---------------- */
-function decodeHexToIp(hex) {
-  try {
-    const cleanHex = hex.trim().toUpperCase();
-    if (cleanHex.length !== 8) return null;
-    const octets = [];
-    for (let i = 0; i < 8; i += 2) {
-      octets.push(parseInt(cleanHex.substr(i, 2), 16));
-    }
-    if (octets.some(isNaN)) return null;
-    return octets.join('.');
-  } catch (e) { return null; }
-}
-
-/* ---------------- Landing Page ---------------- */
-function LandingPage({ onConnect }) {
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [connecting, setConnecting] = useState(false);
-
-  const handleConnect = async (e) => {
-    e.preventDefault();
-    setError('');
-    const ip = decodeHexToIp(code.trim());
-    if (!ip) {
-      setError('Invalid Hex Code Format');
-      return;
-    }
-    
-    const apiUrl = `http://${ip}:8000`;
-    setConnecting(true);
-    
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`${apiUrl}/api/health`, { signal: controller.signal });
-      clearTimeout(timeout);
-      
-      if (res.ok) {
-        onConnect(apiUrl, `ws://${ip}:8000/ws/stream`);
-      } else {
-        throw new Error('Server returned error');
-      }
-    } catch (err) {
-      setConnecting(false);
-      setError('CONNECTION_FAILED');
-    }
-  };
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'linear-gradient(135deg, #101828, #1d2939)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-ui)' }}>
-      <div style={{ background: '#ffffff', padding: 40, borderRadius: 12, width: 400, maxWidth: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)', textAlign: 'center' }}>
-        <img src={projectLogo} alt="E2C Smart India Hackathon" style={{ height: 50, marginBottom: 20 }} />
-        <h2 style={{ fontSize: 18, color: '#101828', marginBottom: 5 }}>SENTINEL C2 NETWORK</h2>
-        <p style={{ fontSize: 12, color: '#667085', marginBottom: 25 }}>Authentication Required</p>
-        
-        {error === 'CONNECTION_FAILED' ? (
-          <div style={{ background: '#fef3f2', border: '1px solid #fecdca', padding: 15, borderRadius: 8, marginBottom: 20 }}>
-            <h3 style={{ fontSize: 14, color: '#b42318', margin: '0 0 5px 0' }}>Server Unavailable</h3>
-            <p style={{ fontSize: 12, color: '#d92d20', margin: '0 0 15px 0' }}>Could not reach the server at the decoded IP. The server might be offline.</p>
-            <a href="mailto:admin@example.com?subject=Start%20CCTV%20Server&body=Please%20start%20the%20SENTINEL%20server.%20I%20am%20trying%20to%20connect%20to%20the%20dashboard." 
-               style={{ display: 'inline-block', background: '#b42318', color: '#fff', padding: '8px 16px', borderRadius: 4, textDecoration: 'none', fontSize: 12, fontWeight: 600 }}>
-              ✉ Notify Admin to Start Server
-            </a>
-            <button onClick={() => setError('')} style={{ display: 'block', width: '100%', marginTop: 10, background: 'none', border: 'none', color: '#667085', fontSize: 12, cursor: 'pointer' }}>Try Again</button>
-          </div>
-        ) : (
-          <form onSubmit={handleConnect}>
-            <div style={{ textAlign: 'left', marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#344054', marginBottom: 5 }}>NETWORK HOST CODE</label>
-              <input 
-                type="text" 
-                value={code} 
-                onChange={e => setCode(e.target.value)}
-                placeholder="Enter Hex Code..." 
-                style={{ width: '100%', padding: '10px 12px', border: '1px solid #d0d5dd', borderRadius: 6, fontSize: 14, outline: 'none' }} 
-                autoFocus
-                required
-              />
-              {error && <div style={{ color: '#d92d20', fontSize: 11, marginTop: 5 }}>{error}</div>}
-            </div>
-            <button type="submit" disabled={connecting || !code.trim()} style={{ width: '100%', padding: 12, background: 'var(--intel-blue)', color: '#fff', border: 'none', borderRadius: 6, fontSize: 14, fontWeight: 600, cursor: (connecting || !code.trim()) ? 'not-allowed' : 'pointer', opacity: (connecting || !code.trim()) ? 0.7 : 1 }}>
-              {connecting ? 'Establishing Link...' : 'Connect to Feed'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-}
 
 /* ---------------- Audio feedback (SENTINEL chirp, lazy AudioContext) -------- */
 function useChirp(mutedRef) {

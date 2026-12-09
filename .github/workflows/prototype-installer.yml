@@ -35,7 +35,7 @@ jobs:
       - name: Compile Windows launcher and installer
         shell: pwsh
         run: |
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /win32icon:frontend/src/brand/app.ico /out:Sentinel.exe Sentinel.cs
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:public/assets/brand/app.ico /out:Sentinel.exe Sentinel.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" Sentinel.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

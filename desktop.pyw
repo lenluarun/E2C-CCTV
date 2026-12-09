@@ -59,9 +59,7 @@ def run():
         if x_sentinel_setup != "1" or origin != f"http://127.0.0.1:{port}":
             raise HTTPException(403)
         if setup_process is None or setup_process.poll() is not None:
-            setup_process = subprocess.Popen(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                                              "-File", str(ROOT / "Install-Requirements.ps1")],
-                                             cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+            setup_process = subprocess.Popen([str(ROOT / "Sentinel.exe"), "--requirements"], cwd=ROOT)
         return {"opened": True}
 
     app.mount("/desktop", StaticFiles(directory=ROOT / "windows-ui", html=True))
@@ -78,7 +76,7 @@ def run():
                 time.sleep(.1)
             webview.settings["ALLOW_DOWNLOADS"] = True
             webview.create_window("Sentinel CCTV", f"http://127.0.0.1:{port}/launch/{token}", width=1440, height=920)
-            webview.start(gui="edgechromium", icon=str(ROOT / "frontend/src/brand/app.ico"))
+            webview.start(gui="edgechromium", icon=str(ROOT / "public/assets/brand/app.ico"))
         finally:
             server.should_exit = True
             worker.join(10)
