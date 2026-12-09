@@ -19,6 +19,7 @@ from catalog import Catalog
 from models import benchmark, describe, pull_model
 from updates import VERSION, download, latest
 from viewer import decode
+import runtime_requirements
 
 
 class DashboardAPI:
@@ -61,6 +62,12 @@ class DashboardAPI:
     def state(self):
         return dict(cameras=self._read("cameras.json", []), settings=self.settings(),
                     version=VERSION, evidence=self.evidence())
+
+    def requirements(self):
+        return runtime_requirements.status(self._dir)
+
+    def install_requirements(self):
+        return runtime_requirements.install(self._dir)
 
     def settings(self):
         return self._read("preferences.json", {"provider": "Ollama", "names": {"Ollama": "llama3.2:1b",

@@ -15,6 +15,11 @@ on:
       - 'installer/**'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
+    inputs:
+      verify_published_update:
+        description: "Exercise the published updater from Windows 1.3.0 on a fresh VM"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -33,6 +38,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          npm run build
           npx vite build --config vite.windows.js
       - name: Install video decoder
         run: python -m pip install -r desktop/requirements.txt
@@ -41,24 +47,22 @@ jobs:
       - name: Bundle the Windows desktop app
         run: |
           python -m pip install pyinstaller==6.16.0
-          python -m PyInstaller --noconfirm --onedir --windowed --name E2C --icon desktop/lenlu.ico --collect-all webview --add-data "frontend/dist-windows:ui" desktop/windows_app.py
+          python -m PyInstaller --noconfirm --onedir --windowed --name E2C --icon desktop/lenlu.ico --add-data "backend/requirements.txt:." --collect-all webview --add-data "frontend/dist-windows:ui" desktop/windows_app.py
+      - name: Fetch signed WebView2 bootstrapper
+        run: ./installer/fetch-webview.ps1
       - name: Compile installer
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer/E2C.iss
           exit $LASTEXITCODE
-      - name: Smoke-test installation, desktop startup and uninstall
+      - name: Install published 1.3.0 and verify upgrade on fresh Windows runner
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          E2C_VERIFY_PUBLISHED: ${{ inputs.verify_published_update }}
         run: |
-          function Run-Checked($file, $arguments) {
-            $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
-            if (!$process.WaitForExit(120000)) { $process.Kill(); throw "$file timed out" }
-            if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP/e2c-dashboard-smoke.log" -ErrorAction SilentlyContinue; throw "$file exited with $($process.ExitCode)" }
-          }
-          $install = Join-Path $env:RUNNER_TEMP "E2C smoke"
-          Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$install`""
-          Run-Checked "$install\E2C.exe" "--smoke-test"
-          Run-Checked "$install\unins000.exe" "/VERYSILENT /NORESTART"
+          python -m pip install playwright
+          ./installer/test-upgrade.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: E2C-CCTV-Windows-x64
@@ -84,4 +88,17 @@ jobs:
           version=$(python -c 'import sys; sys.path.insert(0,"desktop"); from updates import VERSION; print(VERSION)')
           test "$GITHUB_REF_NAME" = "windows-v$version"
           grep -Fx "AppVersion=$version" installer/E2C.iss
-          gh release create "$GITHUB_REF_NAME" installer-output/*.exe --verify-tag --title "E2C CCTV $version" --generate-notes
+          installer=E2C-CCTV-Windows-x64.exe
+          digest=$(sha256sum "installer-output/$installer" | cut -d' ' -f1)
+          {
+            echo "Tested commit: $GITHUB_SHA"
+            echo
+            echo "[Download Windows installer](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$installer)"
+            echo
+            echo "SHA-256: $digest"
+            echo
+            echo "[Windows installation, shortcut, and data-preservation results](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            echo
+            cat docs/windows-parity.md
+          } > release-notes.md
+          gh release create "$GITHUB_REF_NAME" "installer-output/$installer" --verify-tag --title "E2C CCTV $version" --notes-file release-notes.md
