@@ -1,5 +1,7 @@
 """Manage the optional reference analytics stack in an app-owned environment."""
+from collections import deque
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -14,15 +16,35 @@ if not getattr(sys, "frozen", False):
 install_lock = threading.Lock()
 
 
-def run(args):
-    result = subprocess.run(args, capture_output=True, text=True, errors="replace",
-                            creationflags=subprocess.CREATE_NO_WINDOW)
-    if result.returncode:
-        details = (result.stderr or result.stdout).strip().splitlines()
-        raise RuntimeError(f"{Path(args[0]).name} exited with {result.returncode}. " +
-                           next((line for line in reversed(details) if line.startswith("ERROR:")),
-                                details[-1] if details else "No diagnostic was returned."))
-    return result.stdout
+log_lines = deque(maxlen=500)
+log_lock = threading.Lock()
+
+
+def append_log(line):
+    # Package indexes can contain private paths, credentials and signed queries.
+    line = re.sub(r"(?i)(?:https?|ftp)://[^\s]+", "[package URL]", line)
+    with log_lock:
+        log_lines.append(line[:4096])
+
+
+def progress():
+    with log_lock:
+        return {"running": install_lock.locked(), "lines": list(log_lines)}
+
+
+def run(args, stage=None):
+    if stage is None:
+        return subprocess.check_output(args, text=True, errors="replace",
+                                       creationflags=subprocess.CREATE_NO_WINDOW)
+    append_log(stage)
+    with subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace", creationflags=subprocess.CREATE_NO_WINDOW,
+                          env={**os.environ, "PYTHONUNBUFFERED": "1"}) as process:
+        for line in process.stdout:
+            if line.strip():
+                append_log(line.rstrip())
+        if process.wait():
+            raise RuntimeError(f"{stage} failed (exit {process.returncode}). See installation log.")
 
 
 def interpreter(directory):
@@ -48,6 +70,9 @@ def status(directory):
 def install(directory):
     if not install_lock.acquire(blocking=False):
         raise ValueError("Installation already running.")
+    with log_lock:
+        log_lines.clear()
+    append_log("Starting requirements installation.")
     try:
         python = interpreter(directory)
         if not python.exists():
@@ -64,13 +89,18 @@ def install(directory):
                     raise ValueError("Install Python 3.11 or Windows App Installer, then retry.")
                 run([winget, "install", "--id", "Python.Python.3.11", "--exact", "--scope", "user",
                      "--source", "winget", "--silent", "--accept-package-agreements",
-                     "--accept-source-agreements", "--disable-interactivity"])
+                     "--accept-source-agreements", "--disable-interactivity"], "Install Python 3.11")
                 if not installed.is_file():
                     raise ValueError("Python 3.11 was not found after installation. Restart E2C and retry.")
                 command = [str(installed)]
-            run([*command, "-m", "venv", str(python.parents[1])])
-        run([str(python), "-m", "pip", "install", "--disable-pip-version-check", "-r", str(MANIFEST)])
-        run([str(python), "-m", "pip", "check"])
-        return status(directory)
+            run([*command, "-m", "venv", str(python.parents[1])], "Create analytics environment")
+        run([str(python), "-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off", "-r", str(MANIFEST)], "Install Python packages")
+        run([str(python), "-m", "pip", "check"], "Check installed dependencies")
+        rows = status(directory)
+        append_log("Requirements installation complete.")
+        return rows
+    except Exception as error:
+        append_log(str(error))
+        raise
     finally:
         install_lock.release()

@@ -37,6 +37,22 @@ function Settings({config, set, run, check, version}) {
   const [requirements, showRequirements] = useState([]);
   const [installing, setInstalling] = useState(false);
   useEffect(() => { run(async () => showRequirements(await api().requirements())); }, []);
+  const [progress, setProgress] = useState({running:false, lines:[]});
+  useEffect(() => {
+    let closed = false;
+    let timer;
+    async function refresh() {
+      try {
+        const next = await api().installation_progress();
+        if (!closed) setProgress(next);
+      } catch (error) {
+        if (!closed) setProgress({running:false, lines:[String(error)]});
+      }
+      if (!closed) timer = setTimeout(refresh, 700);
+    }
+    refresh();
+    return () => { closed = true; clearTimeout(timer); };
+  }, []);
   const field = (key,value) => set({...config,[key]:value});
   const model = config.names[config.provider] || '';
   const action = task => run(() => api().model_action(task, config));
@@ -56,11 +72,15 @@ function Settings({config, set, run, check, version}) {
     <h3>Reference analytics requirements</h3>
     <p>The Windows viewer includes its decoder. The optional Python analytics packages use a separate environment.</p>
     <ul>{requirements.map(row => <li key={row}>{row}</li>)}</ul>
-    {button(installing ? "Installing..." : "Install requirements", () => run(async () => {
+    {button(installing || progress.running ? "Installing..." : "Install requirements", () => run(async () => {
       setInstalling(true);
       try { showRequirements(await api().install_requirements()); return "Analytics requirements installed."; }
       finally { setInstalling(false); showRequirements(await api().requirements()); }
-    }), installing)}
+    }), installing || progress.running)}
+    {progress.lines.length > 0 && <section aria-label="Installation log">
+      <h3>Installation log</h3>
+      <pre tabIndex={0} style={{maxHeight:280, overflow:'auto', whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{progress.lines.join('\n')}</pre>
+    </section>}
     <h3>Windows updates · {version}</h3>
     <label><input type="checkbox" checked={config.updates} onChange={e=>field('updates',e.target.checked)}/> Check at startup and daily</label>
     <div className="actions">{button('Check now',()=>run(check))}
