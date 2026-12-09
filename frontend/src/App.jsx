@@ -1251,7 +1251,7 @@ socket.onmessage = (event) => {
                     )}
                   </>
                 ) : (
-                  <div className="crop-placeholder">Connecting to video stream...<br />{activeCamera?.name || 'No camera selected'}</div>
+                  <div className="crop-placeholder">{connectionState === 'connected' ? 'Waiting for a camera frame. Check the selected camera and close other apps using it.' : 'Connecting to the camera server…'}<br />{activeCamera?.name || 'No camera selected'}</div>
                 )}
               </div>
             )}
@@ -1305,7 +1305,7 @@ socket.onmessage = (event) => {
                         const t = threatOf(areaPct);
                         return (
                           <tr key={origIdx} id={`row-${origIdx}`} className={origIdx === selectedIndex ? 'active-row' : ''} onClick={() => focusTarget(origIdx)}>
-                            <td style={{ fontWeight: 600, color: 'var(--text-white)' }}>{origIdx + 1}</td>
+                            <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{origIdx + 1}</td>
                             <td>{detections.query}</td>
                             <td>[{b.x1}, {b.y1}, {b.x2}, {b.y2}]</td>
                             <td><span className={cn('tag-threat', t.cls)}>{t.label}</span></td>

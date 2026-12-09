@@ -606,7 +606,9 @@ async def process_video_loop():
                 record_frames_left = 0
                 video_writer = None
 
-            frame_buffer.append(annotated_frame.copy())
+            encoded, jpeg = cv2.imencode('.jpg', annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            if encoded:
+                frame_buffer.append(jpeg)
             
             for alert in alerts:
                 alert_history.insert(0, alert)
@@ -621,7 +623,7 @@ async def process_video_loop():
                     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
                     video_writer = cv2.VideoWriter(filename, fourcc, 30.0, (w, h))
                     for f in frame_buffer:
-                        video_writer.write(f)
+                        video_writer.write(cv2.imdecode(f, cv2.IMREAD_COLOR))
                     alert["video_clip"] = filename
 
             if record_frames_left > 0 and video_writer:
@@ -635,58 +637,56 @@ async def process_video_loop():
                 alert_history[:] = alert_history[:max_alert_history]
 
             # Broadcast to WebSockets
-            if active_websockets:
-                ret, buffer = cv2.imencode('.jpg', annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
-                if ret:
-                    frame_base64 = base64.b64encode(buffer).decode('utf-8')
+            if active_websockets and encoded:
+                frame_base64 = base64.b64encode(jpeg).decode('utf-8')
 
-                    payload = {
-                        "frame": frame_base64,
-                        "objects": tracked_objects,
-                        "alerts": alerts,
-                        "stats": {
-                            "fps": camera.get_fps(),
-                            "processed_fps": processed_fps,
-                            "frames_processed": stats["frames_processed"],
-                            "total_detections": stats["total_detections"],
-                            "queue_depth": int(last_inference_task is not None and not last_inference_task.done()),
-                            "inference_ms": round(inference_time * 1000, 1) if engine and engine.is_loaded else 0,
-                            "detections": len(detections),
-                            "tracks": len(tracked_objects),
-                            "inference_available": bool(engine and engine.is_loaded)
-                        },
-                        "detections_report": {
-                            "query": prompt,
-                            "boxes": [
-                                {
-                                    "x1": round(det[0] / frame.shape[1] * 1000),
-                                    "y1": round(det[1] / frame.shape[0] * 1000),
-                                    "x2": round(det[2] / frame.shape[1] * 1000),
-                                    "y2": round(det[3] / frame.shape[0] * 1000),
-                                    "confidence": det[5],
-                                    "label": det[4],
-                                } for det in detections
-                            ],
-                            "count": len(detections),
-                            "latency_ms": round(inference_time * 1000, 1),
-                            "model_loaded": engine.is_loaded if engine else False,
-                            "image": {"width": frame.shape[1], "height": frame.shape[0]},
-                        },
-                        "timestamp": time.time()
-                    }
+                payload = {
+                    "frame": frame_base64,
+                    "objects": tracked_objects,
+                    "alerts": alerts,
+                    "stats": {
+                        "fps": camera.get_fps(),
+                        "processed_fps": processed_fps,
+                        "frames_processed": stats["frames_processed"],
+                        "total_detections": stats["total_detections"],
+                        "queue_depth": int(last_inference_task is not None and not last_inference_task.done()),
+                        "inference_ms": round(inference_time * 1000, 1) if engine and engine.is_loaded else 0,
+                        "detections": len(detections),
+                        "tracks": len(tracked_objects),
+                        "inference_available": bool(engine and engine.is_loaded)
+                    },
+                    "detections_report": {
+                        "query": prompt,
+                        "boxes": [
+                            {
+                                "x1": round(det[0] / frame.shape[1] * 1000),
+                                "y1": round(det[1] / frame.shape[0] * 1000),
+                                "x2": round(det[2] / frame.shape[1] * 1000),
+                                "y2": round(det[3] / frame.shape[0] * 1000),
+                                "confidence": det[5],
+                                "label": det[4],
+                            } for det in detections
+                        ],
+                        "count": len(detections),
+                        "latency_ms": round(inference_time * 1000, 1),
+                        "model_loaded": engine.is_loaded if engine else False,
+                        "image": {"width": frame.shape[1], "height": frame.shape[0]},
+                    },
+                    "timestamp": time.time()
+                }
 
-                    # Send to all connected clients
-                    disconnected = []
-                    for ws in active_websockets:
-                        try:
-                            await ws.send_json(payload)
-                        except Exception:
-                            disconnected.append(ws)
+                # Send to all connected clients
+                disconnected = []
+                for ws in active_websockets:
+                    try:
+                        await ws.send_json(payload)
+                    except Exception:
+                        disconnected.append(ws)
 
-                    # Clean up disconnected
-                    for ws in disconnected:
-                        if ws in active_websockets:
-                            active_websockets.remove(ws)
+                # Clean up disconnected
+                for ws in disconnected:
+                    if ws in active_websockets:
+                        active_websockets.remove(ws)
 
         except Exception as e:
             logger.error(f"Error in video processing loop: {e}")

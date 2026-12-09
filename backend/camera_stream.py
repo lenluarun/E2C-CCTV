@@ -3,6 +3,7 @@ Camera Stream Manager for IBVAP
 Supports webcam, RTSP streams, video files, and ONVIF cameras.
 """
 import cv2
+import sys
 import time
 import asyncio
 import logging
@@ -98,6 +99,11 @@ class CameraStream:
             # Use FFMPEG backend for RTSP streams
             if self.config.source_type in [StreamSourceType.RTSP, StreamSourceType.HTTP_MJPEG]:
                 self.cap = cv2.VideoCapture(source, cv2.CAP_FFMPEG)
+            elif self.config.source_type == StreamSourceType.WEBCAM and sys.platform == "win32":
+                self.cap = cv2.VideoCapture(source, cv2.CAP_DSHOW)
+                if not self.cap.isOpened():
+                    self.cap.release()
+                    self.cap = cv2.VideoCapture(source)
             else:
                 self.cap = cv2.VideoCapture(source)
 
