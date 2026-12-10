@@ -66,6 +66,8 @@ def installed_smoke(window, result):
         window.evaluate_js("document.querySelector('td input').click()")
         click("Verify selected")
         wait_for("document.body.innerText.includes('Verified')")
+        click("Audit all files")
+        wait_for("document.body.innerText.includes('Audit complete. 1 verified')")
         click("Model settings")
         wait_for("document.body.innerText.includes('Install requirements') && document.body.innerText.includes('fastapi>=0.100.0')")
         click("Save settings")

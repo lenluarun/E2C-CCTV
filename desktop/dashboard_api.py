@@ -196,18 +196,21 @@ class DashboardAPI:
             for path in paths or []:
                 catalog.inspect(path)
 
-    def verify(self, paths):
+    def verify(self, paths=None):
         with self._catalog() as catalog:
-            known = {row["path"] for row in catalog.records()}
-            for path in paths:
-                if path in known:
-                    catalog.inspect(path)
+            return catalog.audit(paths)
 
-    def export(self):
-        paths = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename="evidence.csv")
+    def export(self, report_format="csv"):
+        if report_format not in ("csv", "json"):
+            raise ValueError("Choose CSV or JSON.")
+        paths = self._window.create_file_dialog(
+            webview.SAVE_DIALOG, save_filename=f"evidence.{report_format}",
+            file_types=(f"{report_format.upper()} files (*.{report_format})",))
         if paths:
+            target = paths[0] if isinstance(paths, (list, tuple)) else paths
             with self._catalog() as catalog:
-                catalog.export(paths[0] if isinstance(paths,(list,tuple)) else paths)
+                catalog.export(target, report_format)
+            return f"Saved {report_format.upper()} report to {target}"
 
     def model_action(self, task, config):
         name = config["names"][config["provider"]]

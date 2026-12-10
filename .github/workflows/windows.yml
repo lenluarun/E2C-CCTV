@@ -62,6 +62,8 @@ jobs:
           E2C_VERIFY_PUBLISHED: ${{ inputs.verify_published_update }}
         run: |
           python -m pip install playwright
+          python installer/test-browser-evidence.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./installer/test-upgrade.ps1
       - uses: actions/upload-artifact@v4
         with:
@@ -99,6 +101,7 @@ jobs:
             echo
             echo "[Windows installation, shortcut, and data-preservation results](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
             echo
-            cat docs/windows-parity.md
+            notes="docs/releases/$GITHUB_REF_NAME.md"
+            if [ -f "$notes" ]; then cat "$notes"; fi
           } > release-notes.md
           gh release create "$GITHUB_REF_NAME" "installer-output/$installer" --verify-tag --title "E2C CCTV $version" --notes-file release-notes.md
