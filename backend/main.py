@@ -775,6 +775,10 @@ PUBLIC_DIR = os.path.join(PROJECT_ROOT, "public")
 async def serve_landing():
     return FileResponse(os.path.join(PUBLIC_DIR, "index.html"), headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
 
+@app.get("/hackathon.html")
+async def serve_project_archive():
+    return FileResponse(os.path.join(PUBLIC_DIR, "hackathon.html"))
+
 @app.get("/integrated_frontend.html")
 async def serve_dashboard():
     return FileResponse(os.path.join(PUBLIC_DIR, "integrated_frontend.html"), headers={"Cache-Control": "no-cache, no-store, must-revalidate"})

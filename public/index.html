@@ -4,17 +4,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101e33"><title>E2C CCTV • LENLU Groups</title>
 <meta name="description" content="Catalog CCTV recordings and snapshots on Windows, verify saved fingerprints, and export a local review report.">
-<link rel="icon" href="assets/brand/lenlu-groups.svg"><link rel="stylesheet" href="evidence.css">
+<link rel="icon" href="assets/brand/lenlu-groups.svg"><link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
-<header><div class="wrap mast"><a class="brand" href="./"><img src="assets/logo.png" width="62" height="42" alt="E2C"> CCTV</a><nav aria-label="Primary"><a href="#review">Review tools</a><a href="hackathon.html">Project archive ↗</a></nav></div></header>
+<header><div class="wrap mast">
+<a class="brand" href="./"><img src="assets/brand/lenlu-groups.svg" width="38" height="44" alt=""> Lenlu Groups</a>
+<nav aria-label="Primary"><a href="#review">Features</a><a href="#project">Project</a><a href="#team">Team</a><a href="https://ogd.lenlu.me/app/e2c-cctv">Download</a></nav>
+</div></header>
 <main>
 <section class="wrap hero">
 <div><p class="eyebrow"><span></span> WINDOWS APPLICATION</p>
-<h1>CCTV<br><em>Workspace.</em></h1>
-<p class="intro">View a camera or play a recording. Save a snapshot directly to Evidence Desk, verify files, and export a local report.</p>
-<a class="action" href="https://github.com/lenluarun/E2C-CCTV/actions/workflows/windows.yml">Windows installer builds <b aria-hidden="true">↗</b></a>
-<p class="fine">Windows x64 · Download the installer artifact from a successful build with repository access.</p></div>
+<h1>E2C<br><em>CCTV.</em></h1>
+<p class="intro">Open a live camera or a recording on Windows. Save the frame that matters, check whether an evidence file has changed, and export your findings.</p>
+<a class="action" href="https://ogd.lenlu.me/app/e2c-cctv">Download E2C CCTV <b aria-hidden="true">↗</b></a>
+<p class="fine">For Windows x64 · Published by Lenlu Groups.</p></div>
 <figure><div class="plate"><img src="assets/logo.png" alt="E2C Smart India Hackathon" width="1024" height="682"></div><figcaption><strong>E2C</strong><span>SMART INDIA HACKATHON 2026</span></figcaption></figure>
 </section>
 <section id="review"><div class="wrap"><p class="eyebrow">LOCAL FILE REVIEW</p><h2>From recording to report</h2><div class="features">
@@ -22,6 +25,26 @@
 <article><h3>Catalog files</h3><p>Add completed recordings and snapshots from disk. Each file keeps its original location and a saved SHA-256 fingerprint.</p></article>
 <article><h3>Verify integrity</h3><p>Select files for a fresh check. See which still match, which have changed, and which are missing.</p></article>
 <article><h3>Export the review</h3><p>Save a CSV with file paths, baseline sizes, fingerprints, integrity status, and the time of the last check.</p></article>
-</div></div></section></main>
+</div></div></section>
+<section id="project" class="wrap showcase"><h2>The project</h2>
+<p>E2C began as a Smart India Hackathon 2026 project for problem statement 26187. The team explored how operators at border outposts could use existing CCTV feeds to spot events and find the corresponding frames. The multicamera prototype runs YOLO locally, lets an operator switch between feeds, and saves annotated detections for review.</p>
+<p>The original presentation includes these detection examples, diagrams, and evaluation figures. Select an image to read it at full size.</p>
+<div class="gallery"><figure><a href="assets/images/1.jpeg"><img loading="lazy" src="assets/images/1.jpeg" alt="View video analytics pipeline at full resolution"></a><figcaption>Video analytics pipeline</figcaption></figure>
+<figure><a href="assets/images/2.jpeg"><img loading="lazy" src="assets/images/2.jpeg" alt="View object detection examples at full resolution"></a><figcaption>Object detection examples</figcaption></figure>
+<figure><a href="assets/images/3.jpeg"><img loading="lazy" src="assets/images/3.jpeg" alt="View detections across different scenes at full resolution"></a><figcaption>Detections across different scenes</figcaption></figure>
+<figure><a href="assets/images/4.jpeg"><img loading="lazy" src="assets/images/4.jpeg" alt="View crowd detection in a street scene at full resolution"></a><figcaption>Crowd detection in a street scene</figcaption></figure>
+<figure><a href="assets/images/5.jpeg"><img loading="lazy" src="assets/images/5.jpeg" alt="View model evaluation charts at full resolution"></a><figcaption>Model evaluation charts</figcaption></figure>
+<figure><a href="assets/images/6.jpeg"><img loading="lazy" src="assets/images/6.jpeg" alt="View dataset composition at full resolution"></a><figcaption>Dataset composition</figcaption></figure>
+<figure><a href="assets/images/7.jpeg"><img loading="lazy" src="assets/images/7.jpeg" alt="View model comparison table at full resolution"></a><figcaption>Model comparison table</figcaption></figure>
+<figure><a href="assets/images/8.jpeg"><img loading="lazy" src="assets/images/8.jpeg" alt="View scene annotations and evaluation at full resolution"></a><figcaption>Scene annotations and evaluation</figcaption></figure>
+<figure><a href="assets/images/9.jpeg"><img loading="lazy" src="assets/images/9.jpeg" alt="View benchmark results at full resolution"></a><figcaption>Benchmark results</figcaption></figure>
+<figure><a href="assets/images/10.jpeg"><img loading="lazy" src="assets/images/10.jpeg" alt="View visual grounding examples at full resolution"></a><figcaption>Visual grounding examples</figcaption></figure></div><a class="archive" href="hackathon.html">Open the original project presentation →</a></section>
+<section id="team" class="wrap showcase"><h2>Meet the team</h2><div class="team-grid"><figure><img loading="lazy" src="assets/Team/Neon%20Cyberpunk%20Arunesh%20Avatar.png" alt="Portrait of Arunesh"><figcaption><strong>Arunesh</strong><span>Team lead</span></figcaption></figure>
+<figure><img loading="lazy" src="assets/Team/Neon%20Cyberpunk%20Portrait_%20Dinesh.png" alt="Portrait of Dinesh"><figcaption><strong>Dinesh</strong><span>Research and development</span></figcaption></figure>
+<figure><img loading="lazy" src="assets/Team/Neon%20Cyberpunk%20Portrait%20of%20Haris.png" alt="Portrait of Haris"><figcaption><strong>Haris</strong><span>Research and development</span></figcaption></figure>
+<figure><img loading="lazy" src="assets/Team/Neon%20Cyberpunk%20Adithya%20Portrait.png" alt="Portrait of Adithya"><figcaption><strong>Adithya</strong><span>Documentation</span></figcaption></figure>
+<figure><img loading="lazy" src="assets/Team/Neon%20Cyberpunk%20Portrait_%20LITHIKA.png" alt="Portrait of Lithika"><figcaption><strong>Lithika</strong><span>Presentation</span></figcaption></figure>
+<figure><img loading="lazy" src="assets/Team/Nandhini_%20Neon%20Cyber%20Portrait.png" alt="Portrait of Nandhini"><figcaption><strong>Nandhini</strong><span>Presentation</span></figcaption></figure></div></section>
+</main>
 <footer><div class="wrap foot"><span>A digital product by</span><img src="assets/brand/lenlu-groups-lockup-mono.svg" width="116" height="41" alt="LENLU Groups"></div></footer>
 </body></html>

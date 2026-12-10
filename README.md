@@ -1,9 +1,16 @@
-# IBVAP / E2C — Intelligent Border Video Analytics Platform
+# E2C CCTV
 
-The [Windows multicamera dashboard](prototypes/windows/WINDOWS.md) includes local YOLO detection, camera previews, and detection image logs. [Download the Windows prototype](https://github.com/lenluarun/E2C-CCTV/releases/tag/prototype-v1.4.0).
+[Download E2C CCTV for Windows x64](https://ogd.lenlu.me/app/e2c-cctv)
 
+E2C CCTV is a Windows workspace from Lenlu Groups for reviewing cameras, recordings, and evidence. Open a USB camera, a network stream, or a video file. Save a frame to Evidence Desk, verify a file against its saved SHA-256 fingerprint, and export the review as a CSV.
 
-> An edge-to-cloud, software-defined video analytics platform that converts existing IP CCTV, thermal, and compatible video feeds into real-time, evidence-backed border-security alerts without requiring proprietary smart cameras.
+| Explore | What you’ll find |
+| --- | --- |
+| [Windows desktop app](desktop/) | Camera playback, snapshots, the evidence catalog, model settings, and software updates. |
+| [Multicamera prototype](prototypes/windows/WINDOWS.md) | Local camera discovery, a camera grid, YOLO model selection, and annotated detection image logs. |
+| [Project presentation](public/hackathon.html) | The original SIH 2026 project, its analytics pipeline, evaluation figures, and team portraits. |
+
+**Project team** · Arunesh (team lead), Dinesh and Haris (research and development), Adithya (documentation), and Lithika and Nandhini (presentation).
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
@@ -18,11 +25,11 @@ The Windows x64 app opens the React CCTV dashboard in a WebView2 window. It shar
 
 The desktop app decodes video with OpenCV, reads evidence files in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
 
-- **Windows installer:** Open a successful [Windows installer workflow run](https://github.com/lenluarun/E2C-CCTV/actions/workflows/windows.yml), download its artifact while signed in, extract the ZIP, and run the EXE. The per-user installer includes the runtime.
+- **Windows installer** — [Download E2C CCTV](https://ogd.lenlu.me/app/e2c-cctv).
 - **Source launch:** With Python 3.11+ and Tk installed, install `desktop/requirements.txt` with pip. In `frontend`, run `npm ci` and `npx vite build --config vite.windows.js`. From the repository root run `python desktop/windows_app.py` on Windows.
 - **Installer source:** [installer/E2C.iss](installer/E2C.iss). The workflow bundles the app, compiles the installer with Inno Setup 6, and exercises install, startup, and uninstall.
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
-- **Branding:** E2C identifies the product. The executable uses the LENLU mascot, and both footers use the monochrome LENLU Groups lockup. Publisher artwork comes from [LENLU Groups](https://github.com/lenluarun/lenlu-dlp/tree/HEAD/app/gui/assets).
+- **Publisher** — Lenlu Groups. The product landing page includes the publisher logo, original team portraits, and project gallery.
 
 ### Desktop models and updates
 
