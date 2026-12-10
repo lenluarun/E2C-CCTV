@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from updates import INSTALLER, VERSION, download, select_release
+from updates import INSTALLER, download, select_release
 
 
 class UpdateTests(unittest.TestCase):
@@ -11,10 +11,8 @@ class UpdateTests(unittest.TestCase):
         body = b"installer test fixture"
         asset = {"id": 23, "name": INSTALLER, "digest": "sha256:"+hashlib.sha256(body).hexdigest(),
                  "size": len(body)}
-        major = int(VERSION.split(".")[0])
-        upcoming = f"{major + 1}.0.0"
-        release = {"assets": [asset], "tag_name": "windows-v" + upcoming}
-        self.assertEqual(select_release(release), (upcoming, asset))
+        release = {"assets": [asset], "tag_name": "windows-v1.4.0"}
+        self.assertEqual(select_release(release), ("1.4.0", asset))
         self.assertIsNone(select_release(dict(release, prerelease=True)))
         self.assertIsNone(select_release(dict(release, tag_name="windows-v1.1.0")))
         with patch("updates.github", return_value=io.BytesIO(body)):

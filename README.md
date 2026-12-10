@@ -2,7 +2,7 @@
 
 [Download E2C CCTV for Windows x64](https://ogd.lenlu.me/app/e2c-cctv)
 
-E2C CCTV is a Windows workspace from Lenlu Groups for reviewing cameras, recordings, and evidence. Open a USB camera, a network stream, or a video file. Save a frame to Evidence Desk, verify a file against its saved SHA-256 fingerprint, and export the review as CSV or JSON.
+E2C CCTV is a Windows workspace from Lenlu Groups for reviewing cameras, recordings, and evidence. Open a USB camera, a network stream, or a video file. Save a frame to Evidence Desk, verify a file against its saved SHA-256 fingerprint, and export the review as a CSV.
 
 | Explore | What you’ll find |
 | --- | --- |
@@ -21,7 +21,7 @@ E2C CCTV is a Windows workspace from Lenlu Groups for reviewing cameras, recordi
 
 ## E2C CCTV for Windows
 
-The Windows x64 app opens the React CCTV dashboard in a WebView2 window. It shares the browser dashboard’s camera registry, camera editor, branding header, zoom controls and Sentinel stylesheet. Evidence Desk and Model settings are dashboard pages. Windows requires the Microsoft Edge WebView2 Evergreen Runtime. Open a local recording, a numbered USB camera, or a direct RTSP/HTTP(S) stream. Save a full-resolution PNG from the current frame to add it to Evidence Desk. Add files to save baseline SHA-256 fingerprints, verify selected entries or audit the full catalog later, and export the results as CSV or JSON. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
+The Windows x64 app opens the React CCTV dashboard in a WebView2 window. It shares the browser dashboard’s camera registry, camera editor, branding header, zoom controls and Sentinel stylesheet. Evidence Desk and Model settings are dashboard pages. Windows requires the Microsoft Edge WebView2 Evergreen Runtime. Open a local recording, a numbered USB camera, or a direct RTSP/HTTP(S) stream. Save a full-resolution PNG from the current frame to add it to Evidence Desk. Add files to save baseline SHA-256 fingerprints, verify selected entries later, and export the catalog to CSV. The catalog stays under `%LOCALAPPDATA%\Lenlu Groups\E2C Evidence Desk`. An initial fingerprint records the bytes present at import. It does not authenticate the source of a recording.
 
 The desktop app decodes video with OpenCV, reads evidence files in a background worker, and links to originals without copying recordings. The existing border analytics prototype and its launchers remain in the repository as a separate application.
 
@@ -31,19 +31,11 @@ The desktop app decodes video with OpenCV, reads evidence files in a background 
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
 - **Publisher** — Lenlu Groups. The product landing page includes the publisher logo, original team portraits, and project gallery.
 
-### Audit local evidence
-
-Install [E2C CCTV 1.5.0 for Windows x64](https://github.com/lenluarun/E2C-CCTV/releases/tag/windows-v1.5.0). In **Evidence Desk**, select **Add files…** to record the original SHA-256 and byte count. **Audit all files** reopens each catalogued path. **Verify selected** checks only the selected entries. A file that cannot be read gets its own result and the audit continues. Open **Fingerprint** on a row to see the path or copy the digest.
-
-**Export CSV…** and **Export JSON…** write the full catalog with its last recorded check times in UTC. The reports include the original size and SHA-256, the existing catalog status, and an `integrity` field. Its values are `BASELINE` (first import), `VERIFIED`, `MODIFIED`, `MISSING`, and `UNREADABLE`. Exporting takes a snapshot of the catalog. Run an audit first for current results. Choose a new filename for each Windows report to preserve older exports.
-
-For browser review, run `npm ci` and `npm run dev` in `frontend`, then open the local URL and choose **Recordings and Evidence Desk**. The browser stores baselines by filename in local storage. Use **Verify evidence files** to select one or more originals. Reports include `batch_result` for the most recent selection in the open desk. `NOT_SELECTED` means a file was omitted from that batch. `NO_BATCH` means no current batch is available. The browser can only read files the reviewer supplies. Both desks hash evidence locally.
-
 ### Desktop models and updates
 
 The Camera dashboard displays preview FPS, received frames, source dimensions and queue depth. Under **Models & updates**, choose a provider and model, save the configuration and select **Explain metrics**. Ollama runs locally. Its install button uses Windows Package Manager, and its download button pulls the selected model. OpenAI uses the signed-in Windows user's `OPENAI_API_KEY` environment variable after app restart. Only numeric playback and catalog metrics are sent. Model presets are editable. A local YOLO ONNX export can be tested with a synthetic RGB input to measure OpenCV CPU compatibility and latency.
 
-The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. The updater reads this repository’s public releases. If authentication is required, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
+The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. For this private GitHub repository, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
 
 Maintainers publish the tested installer by pushing a `windows-vX.Y.Z` tag matching the application and Inno Setup versions. PR build artifacts are available separately from the release channel.
 

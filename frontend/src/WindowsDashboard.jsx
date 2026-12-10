@@ -17,43 +17,18 @@ function Panel({title, children}) {
 
 function Evidence({rows, run, reload}) {
   const [selected, select] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [summary, setSummary] = useState('');
-  const change = action => run(async () => {
-    setBusy(true);
-    setSummary('');
-    try {
-      const message = await action();
-      setSummary(message || '');
-      return message;
-    } finally {
-      try { await reload(); } finally { setBusy(false); }
-    }
-  });
-  const audit = paths => change(async () => {
-    const counts = await api().verify(paths);
-    return 'Audit complete. ' + Object.entries(counts).map(([status, count]) =>
-      count + ' ' + status.toLowerCase()).join(' · ');
-  });
+  const change = (action) => run(async () => { await action(); await reload(); });
   return <Panel title="Evidence Desk">
-    <div className="actions">{button('Add files…', () => change(() => api().add_files()), busy)}
-      {button('Verify selected', () => audit(selected), busy || !selected.length)}
-      {button('Audit all files', () => audit(null), busy || !rows.length)}
-      {button('Export CSV…', () => change(() => api().export('csv')), busy || !rows.length)}
-      {button('Export JSON…', () => change(() => api().export('json')), busy || !rows.length)}</div>
-    {busy && <p role="status">Working on the catalog…</p>}
-    {summary && <p role="status">{summary}</p>}
+    <div className="actions">{button('Add files…', () => change(() => api().add_files()))}
+      {button('Verify selected', () => change(() => api().verify(selected)), !selected.length)}
+      {button('Export CSV…', () => run(() => api().export()))}</div>
     <div className="table-wrap"><table className="manifest-table"><thead><tr>
       <th>File</th><th>Baseline bytes</th><th>Integrity</th><th>Checked (UTC)</th>
     </tr></thead><tbody>{rows.map(r => <tr key={r.path}><td><label title={r.path}>
       <input type="checkbox" checked={selected.includes(r.path)} onChange={e => select(e.target.checked ?
         [...selected,r.path] : selected.filter(p => p !== r.path))}/> {r.name}</label>
-      <details><summary>Fingerprint</summary><code>{r.sha256}</code>
-        {button('Copy SHA-256', () => run(async () => {
-          await navigator.clipboard.writeText(r.sha256);
-          return 'Fingerprint copied.';
-        }))}<p>{r.path}</p></details></td>
-      <td>{r.bytes}</td><td>{r.status === 'Changed' ? 'Modified' : r.status}</td><td>{r.checked}</td></tr>)}</tbody></table></div>
+      <details><summary>Fingerprint</summary><code>{r.sha256}</code><p>{r.path}</p></details></td>
+      <td>{r.bytes}</td><td>{r.status}</td><td>{r.checked}</td></tr>)}</tbody></table></div>
     {!rows.length && <p>Add files or save a camera snapshot to start the catalog.</p>}
   </Panel>;
 }

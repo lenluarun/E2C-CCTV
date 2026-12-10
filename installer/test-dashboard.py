@@ -38,7 +38,7 @@ def main():
             context = browser.contexts[0]
             page = context.pages[0] if context.pages else context.wait_for_event("page")
             button = page.get_by_role
-            expect(button("button", name="+ Add Camera", exact=True)).to_be_enabled(timeout=30000)
+            expect(page.get_by_text("Dashboard ready.", exact=True)).to_be_visible(timeout=30000)
             if args.phase == "update":
                 button("button", name="Model settings", exact=True).click()
                 button("button", name="Check now", exact=True).click()
