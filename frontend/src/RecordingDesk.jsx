@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {sha256} from '@noble/hashes/sha2.js';
+import './recording-desk.css';
 import {bytesToHex} from '@noble/hashes/utils.js';
 
 const catalogKey = 'e2c.browserEvidence';
@@ -155,34 +156,47 @@ export default function RecordingDesk({onClose}) {
     }
   }
 
-  return <main className="panel-body">
-    <button onClick={onClose} disabled={busy}>Back</button>
-    <h2>Recording playback</h2>
-    <label>Open recording <input type="file" accept="video/*" onChange={event => {
-      const file = event.target.files[0];
-      if (file) { setSource(URL.createObjectURL(file)); setZoom(1); setMessage(''); }
-    }}/></label>
-    <div style={{overflow:'hidden', maxWidth:800}}>
-      <video ref={player} src={source || undefined} controls autoPlay muted playsInline
-        style={{width:'100%', transform:'scale(' + zoom + ')'}}
-        onError={() => setMessage('Recording failed to decode. Choose a browser-supported video.')}/>
+  return <main className="recording-desk">
+    <div className="desk-heading">
+      <h1>Recordings and Evidence Desk</h1>
+      <button className="btn-secondary" onClick={onClose} disabled={busy}>Back</button>
     </div>
-    <label>Zoom <input type="range" min="1" max="5" step=".25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/>{zoom}×</label>
-    <button disabled={busy} onClick={() => run(snapshot)}>Snap Frame</button>
-    <h2>Evidence Desk</h2>
-    <label>Add evidence files <input type="file" multiple disabled={busy} onChange={e => pickFiles(e, false)}/></label>
-    <p>Files are matched by filename. Adding the same name again checks its original fingerprint.</p>
-    <label>Verify evidence files <input type="file" multiple disabled={busy || !rows.length} onChange={e => pickFiles(e, true)}/></label>
-    <button disabled={busy || !rows.length} onClick={() => exportReport('csv')}>Export CSV</button>
-    <button disabled={busy || !rows.length} onClick={() => exportReport('json')}>Export JSON</button>
-    <p role="status">{busy ? 'Reading evidence…' : message}</p>
-    <table><thead><tr><th>File</th><th>Baseline SHA-256</th><th>Baseline bytes</th><th>Integrity</th><th>Last checked (UTC)</th>{batch && <th>This batch</th>}</tr></thead>
-      <tbody>{reportRows.map(row=><tr key={row.name}><td>{row.name}</td><td><code>{row.sha256}</code>
-        <button onClick={() => run(async () => {
-          await navigator.clipboard.writeText(row.sha256);
-          setMessage('Fingerprint copied.');
-        })} disabled={busy}>Copy SHA-256</button></td>
-        <td>{row.bytes}</td><td>{row.status === 'Changed' ? 'Modified' : row.status}</td>
-        <td>{row.checked}</td>{batch && <td>{row.batch_result}</td>}</tr>)}</tbody></table>
+    <div className="desk-layout">
+      <section className="desk-panel" aria-label="Recording playback">
+        <h2>Recording playback</h2>
+        <label>Open recording <input type="file" accept="video/*" onChange={event => {
+          const file = event.target.files[0];
+          if (file) { setSource(URL.createObjectURL(file)); setZoom(1); setMessage(''); }
+        }}/></label>
+        <div className="desk-player">
+          <video ref={player} src={source || undefined} controls autoPlay muted playsInline
+            style={{transform:'scale(' + zoom + ')'}}
+            onError={() => setMessage('Recording failed to decode. Choose a browser-supported video.')}/>
+        </div>
+        <label>Zoom · {zoom}× <input type="range" min="1" max="5" step=".25" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
+        <button className="btn-secondary" disabled={busy || !source} onClick={() => run(snapshot)}>Snap Frame</button>
+      </section>
+      <section className="desk-panel" aria-label="Evidence Desk">
+        <h2>Evidence Desk</h2>
+        <label>Add evidence files <input type="file" multiple disabled={busy} onChange={e => pickFiles(e, false)}/></label>
+        <p>Files are matched by filename. Adding the same name again checks its original fingerprint.</p>
+        <label>Verify evidence files <input type="file" multiple disabled={busy || !rows.length} onChange={e => pickFiles(e, true)}/></label>
+        <div className="desk-actions">
+          <button className="btn-secondary" disabled={busy || !rows.length} onClick={() => exportReport('csv')}>Export CSV</button>
+          <button className="btn-secondary" disabled={busy || !rows.length} onClick={() => exportReport('json')}>Export JSON</button>
+        </div>
+        <p role="status">{busy ? 'Reading evidence…' : message}</p>
+        <div className="desk-table" tabIndex={0} aria-label="Catalog entries" role="region">
+          <table className="manifest-table"><thead><tr><th>File</th><th>Baseline SHA-256</th><th>Baseline bytes</th><th>Integrity</th><th>Last checked (UTC)</th>{batch && <th>This batch</th>}</tr></thead>
+            <tbody>{reportRows.map(row=><tr key={row.name}><td>{row.name}</td><td><code>{row.sha256}</code>
+              <button className="btn-secondary" onClick={() => run(async () => {
+                await navigator.clipboard.writeText(row.sha256);
+                setMessage('Fingerprint copied.');
+              })} disabled={busy}>Copy SHA-256</button></td>
+              <td>{row.bytes}</td><td>{row.status === 'Changed' ? 'Modified' : row.status}</td>
+              <td>{row.checked}</td>{batch && <td>{row.batch_result}</td>}</tr>)}</tbody></table>
+        </div>
+      </section>
+    </div>
   </main>;
 }

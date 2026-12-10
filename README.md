@@ -33,7 +33,7 @@ The desktop app decodes video with OpenCV, reads evidence files in a background 
 
 ### Audit local evidence
 
-In the Windows **Evidence Desk**, select **Add files…** to record the original SHA-256 and byte count. **Audit all files** reopens each catalogued path. **Verify selected** checks only the selected entries. A file that cannot be read gets its own result and the audit continues. Open **Fingerprint** on a row to see the path or copy the digest.
+Install [E2C CCTV 1.5.0 for Windows x64](https://github.com/lenluarun/E2C-CCTV/releases/tag/windows-v1.5.0). In **Evidence Desk**, select **Add files…** to record the original SHA-256 and byte count. **Audit all files** reopens each catalogued path. **Verify selected** checks only the selected entries. A file that cannot be read gets its own result and the audit continues. Open **Fingerprint** on a row to see the path or copy the digest.
 
 **Export CSV…** and **Export JSON…** write the full catalog with its last recorded check times in UTC. The reports include the original size and SHA-256, the existing catalog status, and an `integrity` field. Its values are `BASELINE` (first import), `VERIFIED`, `MODIFIED`, `MISSING`, and `UNREADABLE`. Exporting takes a snapshot of the catalog. Run an audit first for current results. Choose a new filename for each Windows report to preserve older exports.
 
@@ -43,7 +43,7 @@ For browser review, run `npm ci` and `npm run dev` in `frontend`, then open the 
 
 The Camera dashboard displays preview FPS, received frames, source dimensions and queue depth. Under **Models & updates**, choose a provider and model, save the configuration and select **Explain metrics**. Ollama runs locally. Its install button uses Windows Package Manager, and its download button pulls the selected model. OpenAI uses the signed-in Windows user's `OPENAI_API_KEY` environment variable after app restart. Only numeric playback and catalog metrics are sent. Model presets are editable. A local YOLO ONNX export can be tested with a synthetic RGB input to measure OpenCV CPU compatibility and latency.
 
-The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. For this private GitHub repository, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
+The bundled runtime includes the camera and evidence dependencies. Optional models are installed separately. Update checks run at startup and daily while enabled, or on demand with **Check now**. The updater reads this repository’s public releases. If authentication is required, set `E2C_GITHUB_TOKEN` to a token with read-only Contents access and restart the app. A newer compatible stable release triggers a reminder. Accepting downloads the Windows installer, checks its size and SHA-256 against the GitHub release asset metadata, then starts the installer. Dismissing leaves the current version running.
 
 Maintainers publish the tested installer by pushing a `windows-vX.Y.Z` tag matching the application and Inno Setup versions. PR build artifacts are available separately from the release channel.
 
