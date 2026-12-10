@@ -1,0 +1,73 @@
+name: Build Sentinel prototype installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ['prototype-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: prototypes/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build React dashboard
+        working-directory: prototypes/windows/frontend
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build:desktop
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare bundled requirements
+        run: |
+          python -m pip wheel -r requirements-windows.txt -w installer-wheels
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force prereqs
+          curl.exe -fsSL https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe -o prereqs/python.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL 'https://go.microsoft.com/fwlink/?LinkId=2124701' -o prereqs/webview.exe
+      - name: Compile Windows launcher and installer
+        shell: pwsh
+        run: |
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:public/assets/brand/app.ico /out:Sentinel.exe .\packaging\windows\Sentinel.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" packaging/windows/Sentinel.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /DBundleRequirements packaging/windows/Sentinel.iss
+      - run: python packaging/windows/build_portable.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sentinel-CCTV-Setup-x64
+          path: |
+            prototypes/windows/installer-output/E2C-Sentinel-x64-*.exe
+            prototypes/windows/Sentinel-Windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/prototype-v')
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sentinel-CCTV-Setup-x64
+          path: downloads
+      - name: Publish Windows prototype prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum downloads/installer-output/*.exe downloads/Sentinel-Windows-x64.zip | sed 's|downloads/installer-output/||;s|downloads/||' > SHA256SUMS.txt
+          gh release create "$TAG" downloads/installer-output/*.exe downloads/Sentinel-Windows-x64.zip SHA256SUMS.txt --verify-tag --prerelease --title "Sentinel CCTV Windows ${TAG#prototype-v} (prototype)" --notes-file prototypes/windows/packaging/windows/release-notes.md

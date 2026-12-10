@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Surveillance</title>
+    <link rel="icon" type="image/x-icon" href="assets/brand/app.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* ============================================================
+   CCTV-SURVILLENCE COMMAND CENTER
+   Enterprise / Security Operations UI
+   ============================================================ */
+        :root {
+            --bg-canvas: #fafafa;
+            --panel-bg: #ffffff;
+            --border-color: #eaeaea;
+            --text-main: #111111;
+            --text-muted: #888888;
+            --accent: #111111;
+            --intel-blue: #0070f3;
+            --threat-red: #e00;
+            --warn-amber: #f5a623;
+            --status-green: #0070f3;
+            --ui-radius: 12px;
+            --shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.05);
+
+            --bg-canvas-soft: #fafafa;
+            --bg-panel: #ffffff;
+            --bg-panel-header: #ffffff;
+            --bg-elevated: #ffffff;
+            --bg-input: #ffffff;
+            --border: #eaeaea;
+            --border-light: #f5f5f5;
+            --border-focus: #111111;
+            --intel-blue-hover: #0056b3;
+            --intel-blue-soft: #ebf5ff;
+            --intel-blue-border: #bce0ff;
+            --status-green-soft: #ebf5ff;
+            --status-amber-soft: #fff6e8;
+            --status-red-soft: #ffebeb;
+            --status-cyan: #0070f3;
+            --status-cyan-soft: #ebf5ff;
+            --text-white: #ffffff;
+            --text-primary: #111111;
+            --text-secondary: #666666;
+            --text-dim: #888888;
+            --text-on-blue: #ffffff;
+
+            --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            --font-mono: "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --top-bar-height: 64px;
+            --footer-height: 30px;
+            --panel-radius: 12px;
+            --control-radius: 8px;
+            --shadow-xs: 0 2px 4px rgba(0, 0, 0, 0.02);
+            --shadow-sm: 0 4px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
+            --viewport-bg: #f0f2f5;
+            --viewport-border: #eaeaea;
+        }
+
+        [data-theme="original"] {
+            --bg-canvas: #eef2f6;
+            --panel-bg: #ffffff;
+            --border-color: #d1d5db;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --accent: #2563eb;
+            --intel-blue: #155eef;
+            --threat-red: #ef4444;
+            --warn-amber: #f59e0b;
+            --status-green: #087f5b;
+            --ui-radius: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+
+            --bg-canvas-soft: #f5f7fa;
+            --bg-panel: #ffffff;
+            --bg-panel-header: #f7f9fb;
+            --bg-elevated: #ffffff;
+            --bg-input: #f9fafb;
+            --border: #d8e0e8;
+            --border-light: #c6d0db;
+            --border-focus: #7aa2d6;
+            --intel-blue-hover: #004eea;
+            --intel-blue-soft: #eaf2ff;
+            --intel-blue-border: #b9d2ff;
+            --status-green-soft: #e8f7f1;
+            --status-amber-soft: #fff4e5;
+            --status-red-soft: #fff0f0;
+            --status-cyan: #0369a1;
+            --status-cyan-soft: #e9f6ff;
+            --text-white: #172033;
+            --text-primary: #172033;
+            --text-secondary: #536174;
+            --text-dim: #9aa6b5;
+            --text-on-blue: #ffffff;
+
+            --top-bar-height: 58px;
+            --footer-height: 30px;
+            --panel-radius: 7px;
+            --control-radius: 5px;
+            --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+            --shadow-sm: 0 2px 6px rgba(16, 24, 40, 0.06);
+            --shadow-md: 0 5px 16px rgba(16, 24, 40, 0.08);
+            --viewport-bg: #101820;
+            --viewport-border: #cbd5df;
+        }
+
+        .detection-results-panel {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid var(--intel-blue);
+            border-radius: 12px 12px 0 0;
+            padding: 15px;
+            z-index: 100;
+            transition: transform 0.3s ease;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+            max-height: 60%;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .detection-results-panel.open {
+            display: block;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .results-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .summary-item {
+            background: var(--bg-canvas-soft);
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+        }
+
+        .summary-item label {
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            display: block;
+        }
+
+        .summary-item span {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        header {
+            height: var(--top-bar-height);
+            min-height: var(--top-bar-height);
+            background: rgba(255, 255, 255, 0.85);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            position: relative;
+            z-index: 50;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            background: var(--intel-blue-soft);
+            border: 1px solid var(--intel-blue-border);
+            color: var(--intel-blue);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.05em;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .meta-tag {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--status-green);
+            box-shadow: 0 0 0 3px var(--status-green-soft);
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 350px minmax(420px, 1fr) 370px;
+            flex: 1;
+            height: calc(100vh - var(--top-bar-height) - var(--footer-height));
+            min-height: 0;
+            position: relative;
+            background: var(--bg-canvas);
+        }
+
+        .sidebar {
+            background: var(--bg-panel);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            position: relative;
+            min-width: 0;
+        }
+
+        .sidebar.right {
+            border-right: none;
+            border-left: 1px solid var(--border);
+        }
+
+        .panel-block {
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            padding: 4px 0;
+        }
+
+        .panel-block:last-child {
+            border-bottom: none;
+        }
+
+        .panel-title {
+            background: var(--bg-panel);
+            padding: 12px 18px;
+            min-height: 38px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .panel-title::before {
+            content: "";
+            width: 4px;
+            height: 14px;
+            background: var(--text-primary);
+            border-radius: 2px;
+            margin-right: 8px;
+        }
+
+        .panel-title>*:first-child {
+            margin-right: auto;
+        }
+
+        .panel-body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: var(--bg-panel);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .field-mono-val {
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .input-text,
+        select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 10px 12px;
+            border-radius: var(--control-radius);
+            font-size: 13px;
+            font-family: var(--font-ui);
+            outline: none;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .input-text:hover,
+        select:hover {
+            border-color: #d0d0d0;
+        }
+
+        .input-text:focus,
+        select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 1px var(--border-focus);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: auto;
+        }
+
+        .file-box {
+            border: 1px dashed #cccccc;
+            border-radius: var(--control-radius);
+            padding: 24px 16px;
+            background: #ffffff;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .file-box:hover {
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .file-box input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-box-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .file-box-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .presets-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn-chip {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 8px 6px;
+            border-radius: var(--control-radius);
+            cursor: pointer;
+            text-align: center;
+            font-family: var(--font-ui);
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-chip:hover {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .btn-chip:active {
+            transform: scale(0.98);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #eaeaea;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ffffff;
+            border: 2px solid var(--text-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #000000;
+            color: #ffffff;
+            border: 1px solid #000000;
+            padding: 12px;
+            border-radius: var(--control-radius);
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #333333;
+            border-color: #333333;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            background: #f5f5f5;
+            border-color: #eaeaea;
+            color: #aaaaaa;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 8px;
+            border-radius: var(--control-radius);
+            cursor: pointer;
+            font-family: var(--font-ui);
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+            background: #fafafa;
+        }
+
+        .viewport-container {
+            background: var(--viewport-bg);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+        }
+
+        .viewport-container::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0.05;
+            background-image: linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .viewport-canvas-host {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: crosshair;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            image-rendering: auto;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .filter-standard {
+            filter: none;
+        }
+
+        .filter-flir {
+            filter: invert(1) contrast(2) grayscale(1);
+        }
+
+        .filter-flir-white {
+            filter: contrast(2.2) grayscale(1) brightness(0.9);
+        }
+
+        .filter-ironbow {
+            filter: contrast(2) saturate(3.5) hue-rotate(295deg) brightness(1.1);
+        }
+
+        .filter-nvg {
+            filter: brightness(1.2) contrast(1.4) hue-rotate(80deg) saturate(2.5);
+        }
+
+        .filter-fusion {
+            filter: contrast(2.4) invert(0.2) saturate(1.8);
+        }
+
+        .viewport-hud {
+            position: absolute;
+            inset: 12px;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hud-top-bar,
+        .hud-bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.70);
+        }
+
+        .hud-top-bar {
+            align-items: flex-start;
+        }
+
+        .hud-bottom-bar {
+            align-items: flex-end;
+        }
+
+        .hud-pill {
+            background: rgba(13, 21, 29, 0.78);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 5px 8px;
+            border-radius: 4px;
+            color: rgba(255, 255, 255, 0.68);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        .hud-pill b {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .viewport-canvas-host::before,
+        .viewport-canvas-host::after {
+            content: "";
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.16;
+        }
+
+        .viewport-canvas-host::before {
+            width: 100%;
+            height: 1px;
+            left: 0;
+            top: 50%;
+            background: linear-gradient(90deg, transparent, #ffffff 45%, #ffffff 55%, transparent);
+        }
+
+        .viewport-canvas-host::after {
+            height: 100%;
+            width: 1px;
+            left: 50%;
+            top: 0;
+            background: linear-gradient(180deg, transparent, #ffffff 45%, #ffffff 55%, transparent);
+        }
+
+        .viewport-tools {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            display: flex;
+            gap: 5px;
+            z-index: 20;
+        }
+
+        .tool-btn {
+            background: rgba(16, 24, 32, 0.86);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            width: 30px;
+            height: 30px;
+            display: grid;
+            place-items: center;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+
+        .tool-btn:hover {
+            background: rgba(34, 47, 59, 0.95);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .target-crop-box {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            height: 150px;
+            border-radius: var(--control-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .target-crop-box::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            pointer-events: none;
+            border-radius: var(--control-radius);
+        }
+
+        .target-crop-box canvas {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .crop-placeholder {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            font-family: var(--font-ui);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .metric-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 12px 14px;
+            border-radius: var(--control-radius);
+            box-shadow: var(--shadow-xs);
+            transition: all 0.2s ease;
+        }
+
+        .metric-card:hover {
+            border-color: #d0d0d0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: 4px;
+        }
+
+        .table-wrap {
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--control-radius);
+            background: #ffffff;
+            box-shadow: var(--shadow-xs);
+        }
+
+        table.manifest-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: var(--font-ui);
+            text-align: left;
+        }
+
+        table.manifest-table th {
+            background: #fafafa;
+            color: var(--text-secondary);
+            padding: 10px 12px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            font-size: 10px;
+        }
+
+        table.manifest-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-primary);
+            background: #ffffff;
+            transition: all 0.15s ease;
+            font-weight: 500;
+        }
+
+        table.manifest-table tr:hover td {
+            background: #fafafa;
+            cursor: pointer;
+        }
+
+        table.manifest-table tr.active-row td {
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .tag-threat {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .threat-high {
+            background: #fff0f0;
+            color: #e00;
+            border: 1px solid #ffd6d6;
+        }
+
+        .threat-med {
+            background: #fff8eb;
+            color: #f5a623;
+            border: 1px solid #ffe9c2;
+        }
+
+        .threat-low {
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+        }
+
+        footer {
+            height: var(--footer-height);
+            min-height: var(--footer-height);
+            background: #ffffff;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: #7a8797;
+            box-shadow: 0 -1px 3px rgba(16, 24, 40, 0.03);
+            z-index: 40;
+        }
+
+        .footer-log {
+            color: #5f6c7c;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60%;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 650;
+            border: 1px solid transparent;
+        }
+
+        padding: 0 24px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.02);
+        z-index: 40;
+        }
+
+        .footer-log {
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60%;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .badge-blue {
+            background: #eff6ff;
+            color: #2563eb;
+            border-color: #bfdbfe;
+        }
+
+        .badge-green {
+            background: #f0fdf4;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+
+        .badge-amber {
+            background: #fffbeb;
+            color: #d97706;
+            border-color: #fde68a;
+        }
+
+        .badge-red {
+            background: #fef2f2;
+            color: #dc2626;
+            border-color: #fecaca;
+        }
+
+        /* ============================================================
+   SENTINEL CUSTOM COMPONENTS (Toggles & Modals)
+   ============================================================ */
+        .sentinel-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        .sentinel-toggle-disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .sentinel-toggle-track {
+            width: 36px;
+            min-width: 36px;
+            height: 20px;
+            border-radius: 999px;
+            background: #e5e5e5;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .sentinel-toggle-on {
+            background: #000000;
+        }
+
+        .sentinel-toggle-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .sentinel-toggle-on .sentinel-toggle-thumb {
+            left: 18px;
+        }
+
+        .sentinel-toggle-label {
+            font-size: 13px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .sentinel-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 24px;
+        }
+
+        .sentinel-modal-overlay.open {
+            display: flex;
+        }
+
+        .sentinel-modal {
+            width: 540px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--ui-radius);
+            box-shadow: var(--shadow-md);
+        }
+
+        @media (max-width: 1400px) {
+            .workspace-grid {
+                grid-template-columns: 320px minmax(380px, 1fr) 340px;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .workspace-grid {
+                grid-template-columns: 280px minmax(300px, 1fr);
+            }
+
+            .sidebar.right {
+                display: none;
+            }
+
+            /* Hide secondary sidebar on tablet */
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                height: auto;
+            }
+
+            header {
+                height: auto;
+                padding: 10px 15px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .nav-brand {
+                margin-bottom: 5px;
+            }
+
+            .header-meta {
+                display: none;
+            }
+
+            /* Perfect Grid System for Mobile */
+            .workspace-grid {
+                display: grid;
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                height: auto;
+            }
+
+            .viewport-container {
+                grid-row: 1;
+                /* Viewport always on top on mobile */
+                width: 100%;
+                height: 60vh;
+                border-left: none;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                height: auto;
+            }
+
+            .sidebar.right {
+                display: block;
+                border-left: none;
+            }
+
+            /* Refine internal grids for mobile */
+            .presets-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .btn-group {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="nav-brand" style="display: flex; align-items: center; gap: 10px;">
+            <img src="assets/logo.png" alt="E2C Logo" style="height: 30px; object-fit: contain;">
+            <span class="brand-badge">PRO-VLM 3B</span>
+            <span class="brand-title">CCTV Surveillance</span>
+        </div>
+        <div class="header-meta">
+            <div class="meta-tag" id="themeToggle"
+                style="cursor: pointer; background: var(--bg-canvas); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border);">
+                🌗 Theme
+            </div>
+            <div class="meta-tag">
+                <div class="indicator-dot" id="connStatusDot"></div>
+                <span id="connStatusText">WAITING FOR STREAM</span>
+            </div>
+            <div class="meta-tag">
+                <button id="authBtn"
+                    style="background: none; border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; color: var(--intel-blue);"
+                    onclick="toggleRole()">ROLE: ADMIN</button>
+            </div>
+            <div class="meta-tag">
+                <span class="indicator-dot" id="systemDot"></span>
+                <span id="systemStatus">ENGINE ONLINE</span>
+            </div>
+            <div class="meta-tag"><span id="linkStatus">LINK: CONNECTED</span></div>
+            <div class="meta-tag"><span id="portDisplay">PORT: <b>8000</b></span></div>
+            <div class="meta-tag"><span id="systemClock">00:00:00 UTC</span></div>
+        </div>
+    </header>
+
+    <div class="workspace-grid">
+        <!-- Left Panel: Controls & Ingestion -->
+        <aside class="sidebar">
+            <div class="panel-block">
+                <div class="panel-title">OPTICAL SOURCE & SENSOR PIPELINE</div>
+                <div class="panel-body">
+                    <div class="field">
+                        <label>Source Mode</label>
+                        <div class="presets-row" style="grid-template-columns: repeat(2, 1fr);">
+                            <button class="btn-chip" id="modeLiveBtn"
+                                style="color: var(--intel-blue); border-color: #a9c4ed; background: #edf4ff;">Live
+                                Stream</button>
+                            <button class="btn-chip" id="modeImageBtn">Still Image</button>
+                        </div>
+                    </div>
+
+                    <div id="liveSourceControls">
+                        <div class="field">
+                            <label>Active Camera</label>
+                            <select id="cameraSelect">
+                                <option value="" disabled selected>Select camera</option>
+                            </select>
+                            <div class="btn-group" style="margin-top: 8px; grid-template-columns: repeat(2, 1fr);">
+                                <button class="btn-secondary" id="camStartBtn">Start Cam</button>
+                                <button class="btn-secondary" id="camStopBtn">Stop Cam</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Camera Registry</label>
+                            <div id="cameraList"
+                                style="display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;">
+                                <span style="font-size: 11px; color: var(--text-muted);">No cameras configured</span>
+                            </div>
+                        </div>
+                        <button class="btn-secondary" style="width: 100%; margin-top: 8px;"
+                            onclick="openModal('cameraModal')">+ Add Camera</button>
+                    </div>
+
+                    <div id="imageSourceControls" style="display: none;">
+                        <div class="file-box" id="dropArea">
+                            <input type="file" id="imageInput" accept="image/*">
+                            <div class="file-box-title" id="dropTitle">Mount Local Surveillance Frame</div>
+                            <div class="file-box-sub" id="dropSub">PNG, JPEG, WebP, TIFF supported</div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>Sensor Spectrum Filter</label>
+                        <select id="spectrumSelect">
+                            <option value="filter-standard">Normal Visible Spectrum (Standard RGB)</option>
+                            <option value="filter-flir">Thermal Infrared (Black-Hot FLIR)</option>
+                            <option value="filter-flir-white">Thermal Infrared (White-Hot FLIR)</option>
+                            <option value="filter-ironbow">Multi-Spectral Radiometric (Ironbow)</option>
+                            <option value="filter-nvg">Electro-Optical Image Intensifier (NVG Gen-3)</option>
+                            <option value="filter-fusion">Sensor Fusion (Edge-Contour Heat Overlay)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" id="panelTargetQuery" style="display: none;">
+                <div class="panel-title">TARGET DETECTION QUERY</div>
+                <div class="panel-body">
+                    <div class="field">
+                        <label>Target Query String</label>
+                        <input type="text" id="queryInput" class="input-text" value="person"
+                            placeholder="e.g. person, backpack, vehicle, plate">
+                    </div>
+                    <div class="field">
+                        <label>Tactical Quick-Presets</label>
+                        <div class="presets-row">
+                            <button class="btn-chip" onclick="setQuery('person, pedestrian')">Personnel</button>
+                            <button class="btn-chip" onclick="setQuery('car, truck, suv, van')">Vehicles</button>
+                            <button class="btn-chip" onclick="setQuery('backpack, bag, luggage')">Packages</button>
+                        </div>
+                    </div>
+                    <div class="field" style="margin-top: 10px;">
+                        <label>Watchlist Operations</label>
+                        <div class="presets-row" style="grid-template-columns: 1fr;">
+                            <button class="btn-secondary" onclick="document.getElementById('watchlistImport').click()">⇪
+                                Import Target Profiles</button>
+                            <input type="file" id="watchlistImport" style="display: none;" accept=".json,.zip,image/*"
+                                multiple onchange="alert('Watchlist targets imported successfully!')">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>
+                            <span>Target Confidence Gate</span>
+                            <span class="field-mono-val" id="confDisplay">0.25</span>
+                        </label>
+                        <input type="range" id="confSlider" min="0.05" max="0.95" step="0.05" value="0.25">
+                    </div>
+                    <div class="field">
+                        <label>Inference Mode (Live + Still)</label>
+                        <select id="inferModeSelect">
+                            <option value="fast" selected>Fast (MTP Only)</option>
+                            <option value="hybrid">Hybrid (Recommended)</option>
+                            <option value="slow">Slow (Auto-regressive)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Detection Box Style</label>
+                        <select id="detectionStyleSelect">
+                            <option value="standard" selected>Standard (Rectangle)</option>
+                            <option value="cube">3D Cube</option>
+                            <option value="highlight">Highlight Overlay</option>
+                            <option value="blinking">Blinking Box</option>
+                            <option value="skeleton">Skeleton / Crosshair</option>
+                        </select>
+                    </div>
+                    <button id="runBtn" class="btn-primary" disabled>Run Zero-Shot Detection</button>
+                </div>
+            </div>
+
+            <div class="panel-block" id="panelAiControls">
+                <div class="panel-title">
+                    <span>AI CONTROLS</span>
+                    <span id="modelStatusBadge" class="badge badge-amber">MODEL OFFLINE</span>
+                </div>
+                <div class="panel-body">
+                    <div class="sentinel-toggle"
+                        style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+                        <span class="sentinel-toggle-track" id="trackLiveInference"><span
+                                class="sentinel-toggle-thumb"></span></span>
+                        <span class="sentinel-toggle-label" style="font-weight: 700;">Live Neural Inference</span>
+                    </div>
+                    <div id="aiPromptsList" style="display: flex; flex-direction: column; gap: 8px;">
+                        <!-- Toggles generated by JS -->
+                    </div>
+                    <div class="field" style="margin-top: 12px;">
+                        <label>Custom AI Prompt</label>
+                        <input type="text" id="liveCustomPrompt" class="input-text"
+                            placeholder="e.g. eyes, backpack, weapon">
+                    </div>
+                    <div class="field" style="margin-top: 12px;">
+                        <label>
+                            <span>Global Confidence</span>
+                            <span class="field-mono-val" id="globalConfDisplay">0.50</span>
+                        </label>
+                        <input type="range" id="globalConfSlider" min="0.1" max="0.9" step="0.05" value="0.5">
+                    </div>
+                    <div class="sentinel-toggle" style="margin-top: 12px;">
+                        <span class="sentinel-toggle-track" id="trackTracking"><span
+                                class="sentinel-toggle-thumb"></span></span>
+                        <span class="sentinel-toggle-label">Object Tracking</span>
+                    </div>
+                    <div class="field" style="margin-top: 12px;">
+                        <label>Detection Box Style</label>
+                        <select id="detectionStyleSelectLive">
+                            <option value="standard" selected>Standard (Rectangle)</option>
+                            <option value="cube">3D Cube</option>
+                            <option value="highlight">Highlight Overlay</option>
+                            <option value="blinking">Blinking Box</option>
+                            <option value="skeleton">Skeleton / Crosshair</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" id="panelPerimeter">
+                <div class="panel-title">VIRTUAL PERIMETER & TRIPWIRES</div>
+                <div class="panel-body">
+                    <div style="font-size: 11px; color: var(--text-secondary); font-family: var(--font-mono);"
+                        id="geofenceStatus">Geo Points: 0 // Tripwires: 0 // IDLE</div>
+                    <div class="btn-group" style="grid-template-columns: repeat(3, 1fr);">
+                        <button class="btn-secondary" id="drawGeoBtn">Geofence</button>
+                        <button class="btn-secondary" id="drawTripwireBtn">Tripwire</button>
+                        <button class="btn-secondary" id="clearGeoBtn">Clear All</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" id="panelTelemetry">
+                <div class="panel-title">TELEMETRY ACTIONS</div>
+                <div class="panel-body">
+                    <div class="btn-group">
+                        <button class="btn-secondary" id="exportJsonBtn">JSON Data</button>
+                        <button class="btn-secondary" id="exportCsvBtn">CSV Data</button>
+                        <button class="btn-secondary" id="snapFrameBtn">Snap Frame</button>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-secondary" id="resetZoomBtn">Reset Zoom</button>
+                        <button class="btn-secondary" id="muteBtn">Audio: ON</button>
+                        <button class="btn-secondary" id="purgeBtn">Purge</button>
+                    </div>
+                    <div class="btn-group" style="grid-template-columns: repeat(2, 1fr);">
+                        <button class="btn-secondary" id="exportAlertsBtn">Export Alerts</button>
+                        <button class="btn-secondary" id="openSettingsBtn">System Config</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Panel: Viewport -->
+        <main class="viewport-container" id="viewportContainer">
+            <div class="viewport-hud">
+                <div class="hud-top-bar">
+                    <span class="hud-pill" id="hudRes">Resolution: <b>-- × --</b></span>
+                    <span class="hud-pill" id="hudZoom">Zoom: <b>1.00×</b></span>
+                    <span class="hud-pill" id="hudCount">Signatures: <b>0 Locked</b></span>
+                </div>
+                <div class="hud-bottom-bar">
+                    <span class="hud-pill" id="hudTime">Latency: <b>0 ms</b></span>
+                    <span class="hud-pill">Coordinates: <b>Normalized [0–1000]</b></span>
+                    <span class="hud-pill" id="hudState">Ready</span>
+                </div>
+            </div>
+
+            <div class="viewport-tools">
+                <button class="tool-btn" id="zoomInBtn" title="Zoom In">+</button>
+                <button class="tool-btn" id="zoomOutBtn" title="Zoom Out">-</button>
+                <button class="tool-btn" id="fitBtn" title="Fit to Screen">⟲</button>
+            </div>
+
+            <div class="detection-results-panel" id="resultsPanel">
+                <div class="results-header">
+                    <span style="font-weight: 700; font-size: 12px; color: var(--intel-blue);">NEURAL DETECTION ANALYSIS
+                        REPORT</span>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;"
+                            onclick="exportToPDF()">Export PDF</button>
+                        <button class="btn-secondary" style="padding: 4px 8px; font-size: 10px;"
+                            onclick="closeResults()">Close</button>
+                    </div>
+                </div>
+                <div class="results-summary" id="resultsSummary">
+                    <!-- Summary items generated by JS -->
+                </div>
+                <div id="resultsDetails"
+                    style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">
+                    <!-- Detailed items generated by JS -->
+                </div>
+            </div>
+
+            <div class="viewport-canvas-host" id="canvasHost">
+                <img id="sourceImage" style="display:none;" />
+                <img id="livePreview"
+                    style="display:none; max-width: 100%; max-height: 100%; object-fit: contain; z-index: 1;" />
+                <canvas id="mainCanvas" class="filter-standard"></canvas>
+                <canvas id="geoCanvas"
+                    style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; z-index: 5;"></canvas>
+            </div>
+        </main>
+
+        <!-- Right Panel: Inspector & Manifest -->
+        <aside class="sidebar right">
+            <div class="panel-block">
+                <div class="panel-title">ISOLATED TARGET INSPECTOR</div>
+                <div class="panel-body">
+                    <div class="target-crop-box" id="cropBox">
+                        <canvas id="cropCanvas"></canvas>
+                        <div class="crop-placeholder" id="cropEmpty">Select an item from the manifest to inspect target
+                            crop</div>
+                    </div>
+                    <div class="btn-group"
+                        style="margin-top: 8px; margin-bottom: 12px; grid-template-columns: repeat(3, 1fr);">
+                        <button class="btn-secondary" onclick="exportTarget()" style="font-size: 11px;">Export</button>
+                        <button class="btn-secondary" onclick="popupTarget()" style="font-size: 11px;">Pop Up</button>
+                        <button class="btn-secondary" onclick="fullscreenTarget()" style="font-size: 11px;">Full
+                            Screen</button>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">BOUNDING RECT</div>
+                            <div class="metric-value" id="targDims">-- × --</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">EST. DISTANCE</div>
+                            <div class="metric-value" id="targDist">-- m</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">FRAME OCCUPANCY</div>
+                            <div class="metric-value" id="targArea">-- %</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">THREAT MATRIX</div>
+                            <div class="metric-value" id="targThreat">--</div>
+                        </div>
+                    </div>
+                    <div class="metrics-grid" style="margin-top: 8px;">
+                        <div class="metric-card">
+                            <div class="metric-label">CAM FPS</div>
+                            <div class="metric-value" id="statFps">0.0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">FRAMES</div>
+                            <div class="metric-value" id="statFrames">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">DETECTIONS</div>
+                            <div class="metric-value" id="statDetections">0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">ALERTS</div>
+                            <div class="metric-value" id="statAlerts">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" style="flex:1;">
+                <div class="panel-title">
+                    <span>DETECTED SIGNATURES</span>
+                    <span id="manifestTotalCount" style="font-family:var(--font-mono);">0 items</span>
+                </div>
+                <div class="panel-body" style="padding: 10px;">
+                    <div class="table-wrap">
+                        <table class="manifest-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Target Class</th>
+                                    <th>Coords [X1, Y1, X2, Y2]</th>
+                                    <th>Level</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manifestTableBody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No
+                                        target signatures logged</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" style="flex:1;">
+                <div class="panel-title">
+                    <span>INCIDENT LOG</span>
+                    <span style="display: flex; gap: 6px; align-items: center;">
+                        <input type="text" id="alertSearchInput" class="input-text"
+                            style="width: 140px; font-size: 10px; padding: 3px 6px;" placeholder="Forensic search..."
+                            onkeypress="if(event.key==='Enter') searchAlerts()">
+                        <button class="btn-secondary" style="padding: 3px 6px; font-size: 10px;"
+                            onclick="searchAlerts()">Search</button>
+                        <span id="alertCount" style="font-family:var(--font-mono);">0</span>
+                        <select id="alertFilter" style="width: auto; padding: 3px 6px; font-size: 10px;"
+                            onchange="searchAlerts()">
+                            <option value="ALL">ALL</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                            <option value="WARNING">WARNING</option>
+                            <option value="INFO">INFO</option>
+                            <option value="SUCCESS">SUCCESS</option>
+                        </select>
+                    </span>
+                </div>
+                <div class="panel-body" style="padding: 10px;">
+                    <div class="table-wrap" style="max-height: 300px;">
+                        <table class="manifest-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Severity</th>
+                                    <th>Event</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="alertTableBody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No
+                                        events recorded</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-block" style="flex:1;">
+                <div class="panel-title">
+                    <span>SITUATIONAL AWARENESS (GIS)</span>
+                </div>
+                <div class="panel-body" style="padding: 0; position: relative;">
+                    <div id="gisMap" style="width: 100%; height: 250px; background: #222;"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        <div class="footer-log" id="systemLog">SYSTEM INITIALIZED // WAITING FOR SENSOR DATA INPUT</div>
+        <div>SENTINEL-3B C2 VLM ENGINE</div>
+    </footer>
+
+    <!-- Modals -->
+    <div class="sentinel-modal-overlay" id="cameraModal">
+        <div class="sentinel-modal">
+            <div class="panel-title"><span>Camera Configuration</span><button class="btn-secondary"
+                    style="width: auto; padding: 3px 10px;" onclick="closeModal('cameraModal')">X</button></div>
+            <div class="panel-body">
+                <div class="field">
+                    <label>Source Type</label>
+                    <select id="camSourceType">
+                        <option value="webcam">Webcam (index)</option>
+                        <option value="rtsp">RTSP Stream</option>
+                        <option value="http">HTTP/MJPEG</option>
+                        <option value="file">Video File</option>
+                    </select>
+                </div>
+                <div class="field"><label>Source (URL or Index)</label>
+                    <div style="display: flex; gap: 5px;">
+                        <input id="camSource" class="input-text" placeholder="rtsp://..." style="flex: 1;">
+                        <button id="scanCamsBtn" class="btn-secondary"
+                            style="width: auto; padding: 4px 8px; font-size: 10px;" onclick="scanLocalCameras()">Scan
+                            Local</button>
+                    </div>
+                    <div id="scanResults" style="font-size: 10px; color: var(--intel-blue); margin-top: 5px;"></div>
+                </div>
+                <div class="field"><label>Camera ID</label><input id="camId" class="input-text"
+                        placeholder="Auto-generated if empty"></div>
+                <div class="field"><label>Display Name</label><input id="camName" class="input-text"
+                        placeholder="BOP-ALPHA-CAM-01"></div>
+                <div class="field"><label>FPS Target</label><input id="camFps" type="number" class="input-text"
+                        value="30"></div>
+            </div>
+            <div class="panel-body" style="border-top: 1px solid var(--border); padding-top: 12px;">
+                <div class="btn-group" style="grid-template-columns: repeat(2, 1fr);">
+                    <button class="btn-secondary" onclick="closeModal('cameraModal')">Cancel</button>
+                    <button class="btn-primary" id="saveCameraBtn">Save Camera</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sentinel-modal-overlay" id="settingsModal">
+        <div class="sentinel-modal">
+            <div class="panel-title"><span>System Settings</span><button class="btn-secondary"
+                    style="width: auto; padding: 3px 10px;" onclick="closeModal('settingsModal')">X</button></div>
+            <div class="panel-body">
+                <div class="field">
+                    <label>Model Configuration</label>
+                    <select id="settingsInferMode">
+                        <option value="fast">Fast - MTP Only (Lowest Latency)</option>
+                        <option value="hybrid">Hybrid - Balanced (Recommended)</option>
+                        <option value="slow">Slow - Auto-regressive (Highest Accuracy)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label><span>Global Confidence</span><span class="field-mono-val"
+                            id="settingsConfDisplay">0.50</span></label>
+                    <input type="range" id="settingsConfSlider" min="0.1" max="0.9" step="0.05" value="0.5">
+                </div>
+                <div class="sentinel-toggle">
+                    <span class="sentinel-toggle-track" id="trackTrackingSettings"><span
+                            class="sentinel-toggle-thumb"></span></span>
+                    <span class="sentinel-toggle-label">Enable Multi-Object Tracking</span>
+                </div>
+                <div class="field" style="margin-top: 15px;">
+                    <label>Webhook URL (CRITICAL Alerts)</label>
+                    <input id="settingsWebhook" class="input-text" placeholder="https://..." onchange="saveWebhook()">
+                </div>
+            </div>
+            <div class="panel-body" style="border-top: 1px solid var(--border); padding-top: 12px;">
+                <button class="btn-secondary" style="width: 100%;" onclick="closeModal('settingsModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function decodeHexToIp(hex) {
+            try {
+                const cleanHex = hex.trim().toUpperCase();
+                if (cleanHex.length !== 8) return null;
+                const octets = [];
+                for (let i = 0; i < 8; i += 2) {
+                    octets.push(parseInt(cleanHex.substr(i, 2), 16));
+                }
+                if (octets.some(isNaN)) return null;
+                return octets.join('.');
+            } catch (e) { return null; }
+        }
+
+        // Parse URL params for host and port, fallback to window.location
+        const urlParams = new URLSearchParams(window.location.search);
+
+        let API_URL = '';
+        let WS_URL = '';
+
+        const hostParam = urlParams.get('host');
+        const portParam = urlParams.get('port');
+
+        if (hostParam) {
+            let h = hostParam;
+            const decodedH = decodeHexToIp(h);
+            if (decodedH) {
+                h = decodedH;
+            }
+            const p = portParam || '8000';
+            API_URL = `http://${h}:${p}`;
+            WS_URL = `ws://${h}:${p}/ws/stream`;
+        } else {
+            API_URL = window.location.origin;
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            WS_URL = `${wsProtocol}//${window.location.host}/ws/stream`;
+        }
+
+        let currentUserRole = 'admin';
+        let apiToken = 'admin_secret';
+
+        const originalFetch = window.fetch;
+        window.fetch = function () {
+            let [resource, config] = arguments;
+            if (config === undefined) {
+                config = {};
+            }
+            if (config.headers === undefined) {
+                config.headers = {};
+            }
+            config.headers['Authorization'] = 'Bearer ' + apiToken;
+            return originalFetch(resource, config);
+        };
+
+        function toggleRole() {
+            if (currentUserRole === 'admin') {
+                currentUserRole = 'operator';
+                apiToken = 'operator_secret';
+                document.getElementById('authBtn').textContent = 'ROLE: OPERATOR';
+                document.getElementById('authBtn').style.color = 'var(--text-muted)';
+                // Hide write controls
+                document.querySelectorAll('button[onclick^="openModal(\'cameraModal\')"]').forEach(b => b.style.display = 'none');
+            } else {
+                const code = prompt("Enter Admin Code:", "");
+                if (code === "admin") {
+                    currentUserRole = 'admin';
+                    apiToken = 'admin_secret';
+                    document.getElementById('authBtn').textContent = 'ROLE: ADMIN';
+                    document.getElementById('authBtn').style.color = 'var(--intel-blue)';
+                    // Show write controls
+                    document.querySelectorAll('button[onclick^="openModal(\'cameraModal\')"]').forEach(b => b.style.display = '');
+                } else {
+                    alert("ACCESS DENIED");
+                }
+            }
+            // Trigger UI refresh
+            updateCameraList();
+        }
+
+
+        // --- State ---
+        let state = {
+            sourceMode: 'live', // 'live' | 'image'
+            config: {
+                prompts: { human: true, vehicle: true, face: true, anpr: true, suspicious: false, night_time: false },
+                geofence: [],
+                tripwires: [],
+                camera_id: null,
+                inference_mode: 'fast',
+                confidence_threshold: 0.5,
+                tracking_enabled: true,
+                recording: false,
+            },
+            cameras: [],
+            activeCameraId: null,
+            connectionState: 'connecting',
+            systemStats: { fps: 0, frames_processed: 0, total_detections: 0, avg_inference_ms: 0, detections: 0, tracks: 0, inference_ms: 0, inference_available: false },
+            alerts: [],
+            backendOnline: false,
+
+            // Image mode state
+            imageFile: null,
+            imageURL: '',
+            imageDims: { w: 0, h: 0 },
+            query: 'person',
+            confGate: 0.25,
+            spectrum: 'filter-standard',
+            detections: null,
+            selectedIndex: -1,
+            inferRunning: false,
+            hudState: 'Ready',
+            zoom: 1,
+            pan: { x: 0, y: 0 },
+            isMuted: false,
+            targetMetrics: null
+        };
+
+        // --- Audio ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playChirp(type = 'click') {
+            if (state.isMuted) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                if (type === 'click') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(1400, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.03);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.03);
+                } else if (type === 'lock') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.09);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.09);
+                } else if (type === 'alert') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                }
+                osc.connect(gain); gain.connect(audioCtx.destination);
+            } catch (e) { }
+        }
+
+        // --- UI Helpers ---
+        function openModal(id) { document.getElementById(id).classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function setQuery(text) { document.getElementById('queryInput').value = text; state.query = text; checkReady(); playChirp('click'); }
+
+        function updateToggleUI(id, checked) {
+            const track = document.getElementById(id);
+            if (checked) track.classList.add('sentinel-toggle-on');
+            else track.classList.remove('sentinel-toggle-on');
+        }
+
+        function log(msg) { document.getElementById('systemLog').textContent = msg; }
+
+        // --- Core Logic ---
+        function init() {
+            // Clock
+            setInterval(() => {
+                document.getElementById('systemClock').textContent = new Date().toISOString().substring(11, 19) + ' UTC';
+            }, 1000);
+
+            // AI Prompt Toggles
+            const promptList = document.getElementById('aiPromptsList');
+            const AVAILABLE_PROMPTS = [
+                { key: 'human', label: 'Human Detection & Tracking' },
+                { key: 'vehicle', label: 'Vehicle Classification' },
+                { key: 'face', label: 'Face Detection' },
+                { key: 'anpr', label: 'License Plate Detection' },
+                { key: 'suspicious', label: 'Suspicious Activity / Object' },
+                { key: 'night_time', label: 'Night-Time Filter' },
+            ];
+            AVAILABLE_PROMPTS.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'sentinel-toggle';
+                div.innerHTML = `<span class="sentinel-toggle-track" id="track-${p.key}"><span class="sentinel-toggle-thumb"></span></span><span class="sentinel-toggle-label">${p.label}</span>`;
+                div.onclick = () => {
+                    state.config.prompts[p.key] = !state.config.prompts[p.key];
+                    updateToggleUI(`track-${p.key}`, state.config.prompts[p.key]);
+                    sendConfig();
+                    playChirp('click');
+                };
+                promptList.appendChild(div);
+                updateToggleUI(`track-${p.key}`, state.config.prompts[p.key]);
+            });
+
+            // Initial UI Setup
+            updateToggleUI('trackLiveInference', state.config.inference_enabled);
+            updateToggleUI('trackTracking', state.config.tracking_enabled);
+            updateToggleUI('trackTrackingSettings', state.config.tracking_enabled);
+
+            // Set default mode visibility
+            document.getElementById('livePreview').style.display = 'block';
+            document.getElementById('mainCanvas').style.display = 'none';
+
+
+
+            setupEventListeners();
+            startHealthCheck();
+            connectWebSocket();
+        }
+
+        function setupEventListeners() {
+            // Mode Switching
+            document.getElementById('modeLiveBtn').onclick = () => {
+                state.sourceMode = 'live';
+                document.getElementById('modeLiveBtn').style.color = 'var(--intel-blue)';
+                document.getElementById('modeLiveBtn').style.borderColor = '#a9c4ed';
+                document.getElementById('modeLiveBtn').style.background = '#edf4ff';
+                document.getElementById('modeImageBtn').style.color = '';
+                document.getElementById('modeImageBtn').style.borderColor = '';
+                document.getElementById('modeImageBtn').style.background = '';
+                document.getElementById('liveSourceControls').style.display = 'block';
+                document.getElementById('imageSourceControls').style.display = 'none';
+                document.getElementById('livePreview').style.display = 'block';
+                document.getElementById('mainCanvas').style.display = 'none';
+
+                document.getElementById('panelTargetQuery').style.display = 'none';
+                document.getElementById('panelAiControls').style.display = 'flex';
+                document.getElementById('panelPerimeter').style.display = 'flex';
+                document.getElementById('panelTelemetry').style.display = 'flex';
+
+                playChirp('click');
+            };
+            document.getElementById('modeImageBtn').onclick = () => {
+                state.sourceMode = 'image';
+                document.getElementById('modeImageBtn').style.color = 'var(--intel-blue)';
+                document.getElementById('modeImageBtn').style.borderColor = '#a9c4ed';
+                document.getElementById('modeImageBtn').style.background = '#edf4ff';
+                document.getElementById('modeLiveBtn').style.color = '';
+                document.getElementById('modeLiveBtn').style.borderColor = '';
+                document.getElementById('modeLiveBtn').style.background = '';
+                document.getElementById('liveSourceControls').style.display = 'none';
+                document.getElementById('imageSourceControls').style.display = 'block';
+                document.getElementById('livePreview').style.display = 'none';
+                document.getElementById('mainCanvas').style.display = 'block';
+
+                document.getElementById('panelTargetQuery').style.display = 'flex';
+                document.getElementById('panelAiControls').style.display = 'none';
+                document.getElementById('panelPerimeter').style.display = 'none';
+                document.getElementById('panelTelemetry').style.display = 'none';
+
+                playChirp('click');
+            };
+
+            // Image Input
+            document.getElementById('imageInput').onchange = (e) => handleFile(e.target);
+
+            // Query Input
+            document.getElementById('queryInput').oninput = (e) => {
+                state.query = e.target.value;
+                checkReady();
+            };
+
+            // Live Custom Prompt
+            document.getElementById('liveCustomPrompt').oninput = (e) => {
+                state.config.custom_prompt = e.target.value;
+                sendConfig();
+            };
+
+            // Spectrum
+            document.getElementById('spectrumSelect').onchange = (e) => {
+                state.spectrum = e.target.value;
+                document.getElementById('mainCanvas').className = state.spectrum;
+                const livePreview = document.getElementById('livePreview');
+                if (livePreview) livePreview.className = state.spectrum;
+                playChirp('click');
+            };
+
+            // Confidence
+            document.getElementById('confSlider').oninput = (e) => {
+                state.confGate = parseFloat(e.target.value);
+                document.getElementById('confDisplay').textContent = state.confGate.toFixed(2);
+                renderCanvas();
+            };
+
+            // Inference Mode
+            document.getElementById('inferModeSelect').onchange = (e) => {
+                state.config.inference_mode = e.target.value;
+                sendConfig();
+                playChirp('click');
+            };
+
+            // Detection Style
+            document.getElementById('detectionStyleSelect').onchange = (e) => {
+                state.config.detection_style = e.target.value;
+                document.getElementById('detectionStyleSelectLive').value = e.target.value;
+                sendConfig();
+                if (state.sourceMode === 'image') renderCanvas();
+                playChirp('click');
+            };
+            document.getElementById('detectionStyleSelectLive').onchange = (e) => {
+                state.config.detection_style = e.target.value;
+                document.getElementById('detectionStyleSelect').value = e.target.value;
+                sendConfig();
+                if (state.sourceMode === 'image') renderCanvas();
+                playChirp('click');
+            };
+
+            // Run Button
+            document.getElementById('runBtn').onclick = executeInference;
+
+            // Global Confidence
+            document.getElementById('globalConfSlider').oninput = (e) => {
+                state.config.confidence_threshold = parseFloat(e.target.value);
+                document.getElementById('globalConfDisplay').textContent = state.config.confidence_threshold.toFixed(2);
+                sendConfig();
+            };
+
+            // Tracking Toggle
+            document.getElementById('trackTracking').onclick = () => {
+                state.config.tracking_enabled = !state.config.tracking_enabled;
+                updateToggleUI('trackTracking', state.config.tracking_enabled);
+                updateToggleUI('trackTrackingSettings', state.config.tracking_enabled);
+                sendConfig();
+                playChirp('click');
+            };
+
+            // Geofence & Tripwire
+            document.getElementById('drawGeoBtn').onclick = () => {
+                const btn = document.getElementById('drawGeoBtn');
+                state.isDrawing = !state.isDrawing;
+                state.isDrawingTripwire = false;
+                document.getElementById('drawTripwireBtn').textContent = 'Tripwire';
+                btn.textContent = state.isDrawing ? 'Finish Geo' : 'Geofence';
+                document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} ${state.isDrawing ? '// DRAWING GEO' : ''}`;
+                playChirp('click');
+            };
+            document.getElementById('drawTripwireBtn').onclick = () => {
+                const btn = document.getElementById('drawTripwireBtn');
+                state.isDrawingTripwire = !state.isDrawingTripwire;
+                state.isDrawing = false;
+                document.getElementById('drawGeoBtn').textContent = 'Geofence';
+                btn.textContent = state.isDrawingTripwire ? 'Finish TW' : 'Tripwire';
+                state.currentTripwire = [];
+                document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} ${state.isDrawingTripwire ? '// DRAWING TW (click 2 points)' : ''}`;
+                playChirp('click');
+            };
+            document.getElementById('clearGeoBtn').onclick = () => {
+                state.config.geofence = [];
+                state.config.tripwires = [];
+                state.currentTripwire = [];
+                document.getElementById('geofenceStatus').textContent = `Geo Points: 0 // Tripwires: 0 // IDLE`;
+                sendConfig();
+                playChirp('click');
+            };
+
+            // Telemetry
+            document.getElementById('exportJsonBtn').onclick = exportManifestJSON;
+            document.getElementById('exportCsvBtn').onclick = exportManifestCSV;
+            document.getElementById('snapFrameBtn').onclick = captureSnapshot;
+            document.getElementById('resetZoomBtn').onclick = resetCanvasView;
+            document.getElementById('muteBtn').onclick = toggleMute;
+            document.getElementById('purgeBtn').onclick = clearDetections;
+            document.getElementById('exportAlertsBtn').onclick = exportAlerts;
+            document.getElementById('openSettingsBtn').onclick = () => openModal('settingsModal');
+
+            // Viewport Tools
+            document.getElementById('zoomInBtn').onclick = () => stepZoom(1.2);
+            document.getElementById('zoomOutBtn').onclick = () => stepZoom(0.8);
+            document.getElementById('fitBtn').onclick = resetCanvasView;
+
+            // Live Inference Toggle
+            document.getElementById('trackLiveInference').onclick = () => {
+                state.config.inference_enabled = !state.config.inference_enabled;
+                updateToggleUI('trackLiveInference', state.config.inference_enabled);
+                sendConfig();
+                playChirp('click');
+            };
+
+            // Camera Start/Stop
+            document.getElementById('camStartBtn').onclick = async () => {
+                if (!state.activeCameraId) { alert('Please select a camera first'); return; }
+                try {
+                    const r = await fetch(`${API_URL}/api/cameras/${encodeURIComponent(state.activeCameraId)}/start`, { method: 'POST' });
+                    if (!r.ok) throw new Error(await r.text());
+                    log(`CAMERA STARTED // ${state.activeCameraId}`);
+                    playChirp('click');
+                } catch (e) { log(`START FAULT // ${e.message}`); }
+            };
+            document.getElementById('camStopBtn').onclick = async () => {
+                if (!state.activeCameraId) { alert('Please select a camera first'); return; }
+                try {
+                    const r = await fetch(`${API_URL}/api/cameras/${encodeURIComponent(state.activeCameraId)}/stop`, { method: 'POST' });
+                    if (!r.ok) throw new Error(await r.text());
+                    log(`CAMERA STOPPED // ${state.activeCameraId}`);
+                    playChirp('click');
+                } catch (e) { log(`STOP FAULT // ${e.message}`); }
+            };
+
+            // Camera Select
+            document.getElementById('cameraSelect').onchange = (e) => {
+                state.activeCameraId = e.target.value;
+                state.frame = null;
+                sendConfig();
+                log(`CAMERA SWITCH // ${state.activeCameraId}`);
+                playChirp('click');
+            };
+
+            // Save Camera
+            document.getElementById('saveCameraBtn').onclick = saveCamera;
+
+            // Settings Modal
+            document.getElementById('settingsInferMode').onchange = (e) => {
+                state.config.inference_mode = e.target.value;
+                document.getElementById('inferModeSelect').value = e.target.value;
+                sendConfig();
+            };
+            document.getElementById('settingsConfSlider').oninput = (e) => {
+                state.config.confidence_threshold = parseFloat(e.target.value);
+                document.getElementById('settingsConfDisplay').textContent = state.config.confidence_threshold.toFixed(2);
+                document.getElementById('globalConfSlider').value = state.config.confidence_threshold;
+                document.getElementById('globalConfDisplay').textContent = state.config.confidence_threshold.toFixed(2);
+                sendConfig();
+            };
+            document.getElementById('trackTrackingSettings').onclick = () => {
+                state.config.tracking_enabled = !state.config.tracking_enabled;
+                updateToggleUI('trackTracking', state.config.tracking_enabled);
+                updateToggleUI('trackTrackingSettings', state.config.tracking_enabled);
+                sendConfig();
+                playChirp('click');
+            };
+
+            // Geofence interaction
+            document.getElementById('geoCanvas').onclick = onLiveOverlayClick;
+        }
+
+        function checkReady() {
+            const hasImg = document.getElementById('imageInput').files.length > 0;
+            const hasQuery = document.getElementById('queryInput').value.trim().length > 0;
+            document.getElementById('runBtn').disabled = !(hasImg && hasQuery);
+        }
+
+        function handleFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+            state.imageFile = file;
+            const url = URL.createObjectURL(file);
+            state.imageURL = url;
+            state.detections = null;
+            state.selectedIndex = -1;
+            state.targetMetrics = null;
+            state.zoom = 1;
+            state.pan = { x: 0, y: 0 };
+            state.hudState = 'Ready';
+
+            const img = document.getElementById('sourceImage');
+            img.src = url;
+            img.onload = () => {
+                state.imageDims = { w: img.naturalWidth, h: img.naturalHeight };
+                document.getElementById('dropTitle').textContent = file.name;
+                document.getElementById('dropSub').textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB // ${img.naturalWidth}x${img.naturalHeight}px`;
+                document.getElementById('hudRes').innerHTML = `Resolution: <b>${img.naturalWidth} × ${img.naturalHeight}</b>`;
+                resetCanvasView();
+                checkReady();
+                playChirp('click');
+            };
+        }
+
+        function fitCanvasToScreen() {
+            const canvas = document.getElementById('mainCanvas');
+            const host = document.getElementById('canvasHost');
+            const img = document.getElementById('sourceImage');
+            if (!img.src || !img.complete || img.naturalWidth === 0) return;
+            const hostW = host.clientWidth;
+            const hostH = host.clientHeight;
+            const imgRatio = img.naturalWidth / img.naturalHeight;
+            const hostRatio = hostW / hostH;
+            if (hostRatio > imgRatio) {
+                canvas.height = hostH;
+                canvas.width = Math.round(hostH * imgRatio);
+            } else {
+                canvas.width = hostW;
+                canvas.height = Math.round(hostW / imgRatio);
+            }
+            renderCanvas();
+        }
+
+        function resetCanvasView() {
+            state.zoom = 1;
+            state.pan = { x: 0, y: 0 };
+            document.getElementById('hudZoom').innerHTML = `Zoom: <b>1.00×</b>`;
+            fitCanvasToScreen();
+            playChirp('click');
+        }
+
+        function stepZoom(factor) {
+            state.zoom = Math.min(Math.max(0.8, state.zoom * factor), 10);
+            if (state.zoom <= 1) { state.pan = { x: 0, y: 0 }; }
+            document.getElementById('hudZoom').innerHTML = `Zoom: <b>${state.zoom.toFixed(2)}×</b>`;
+            renderCanvas();
+            playChirp('click');
+        }
+
+        async function executeInference() {
+            if (!state.imageFile || !state.query.trim() || state.inferRunning) return;
+            state.inferRunning = true;
+            document.getElementById('runBtn').disabled = true;
+            document.getElementById('hudState').textContent = 'Processing...';
+            log('DISPATCHING PAYLOAD TO NEURAL INFERENCE ENGINE...');
+            playChirp('click');
+            const t0 = performance.now();
+            const formData = new FormData();
+            formData.append('query', state.query);
+            formData.append('image', state.imageFile);
+            formData.append('inference_mode', state.config.inference_mode || 'fast');
+            formData.append('detection_style', state.config.detection_style || 'standard');
+            try {
+                let response = await fetch(`${API_URL}/detect`, { method: 'POST', body: formData });
+                if (!response.ok) throw new Error(`HTTP Fault: ${response.status}`);
+                const data = await response.json();
+                const elapsed = Math.round(performance.now() - t0);
+                document.getElementById('hudTime').innerHTML = `Latency: <b>${elapsed} ms</b>`;
+                document.getElementById('hudState').textContent = data.boxes?.length ? 'Active Tracking' : 'No Signatures';
+                state.detections = { ...data, latency_ms: data.latency_ms ?? elapsed };
+                state.selectedIndex = -1;
+                state.targetMetrics = null;
+                renderCanvas();
+                buildManifest(data);
+                showResults(data, elapsed);
+                log(`SUCCESS: ${data.boxes?.length || 0} SIGNATURES DETECTED IN ${elapsed}MS`);
+                playChirp('lock');
+            } catch (err) {
+                document.getElementById('hudState').textContent = 'Fault';
+                log(`INFERENCE FAULT: ${err.message}`);
+                playChirp('alert');
+            } finally {
+                state.inferRunning = false;
+                document.getElementById('runBtn').disabled = false;
+            }
+        }
+
+        function renderCanvas() {
+            const canvas = document.getElementById('mainCanvas');
+            const img = document.getElementById('sourceImage');
+            if (!img.src || canvas.width === 0) return;
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.translate(state.pan.x, state.pan.y);
+            ctx.scale(state.zoom, state.zoom);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            // Add grid and crosshair to preview
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1 / state.zoom;
+            ctx.beginPath();
+            const step = canvas.width / 10;
+            for (let x = 0; x <= canvas.width; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
+            for (let y = 0; y <= canvas.height; y += step) { ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); }
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+            ctx.lineWidth = 1.5 / state.zoom;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2 - 20 / state.zoom, canvas.height / 2); ctx.lineTo(canvas.width / 2 + 20 / state.zoom, canvas.height / 2);
+            ctx.moveTo(canvas.width / 2, canvas.height / 2 - 20 / state.zoom); ctx.lineTo(canvas.width / 2, canvas.height / 2 + 20 / state.zoom);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, 10 / state.zoom, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            if (state.detections && state.detections.boxes) {
+                const boxes = state.detections.boxes.filter(b => (b.confidence ?? 0.95) >= state.confGate);
+                document.getElementById('hudCount').innerHTML = `Signatures: <b>${boxes.length} Locked</b>`;
+                const style = state.config.detection_style || 'standard';
+                boxes.forEach((b, idx) => {
+                    const x = (b.x1 / 1000) * canvas.width;
+                    const y = (b.y1 / 1000) * canvas.height;
+                    const w = ((b.x2 - b.x1) / 1000) * canvas.width;
+                    const h = ((b.y2 - b.y1) / 1000) * canvas.height;
+                    const isSelected = (state.selectedIndex === idx);
+                    const stroke = isSelected ? '#3b82f6' : '#22c55e';
+                    const lw = (isSelected ? 2 : 1) / state.zoom;
+
+                    if (style === 'highlight') {
+                        ctx.fillStyle = isSelected ? 'rgba(59, 130, 246, 0.4)' : 'rgba(34, 197, 94, 0.4)';
+                        ctx.fillRect(x, y, w, h);
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 2;
+                        ctx.strokeRect(x, y, w, h);
+                    } else if (style === 'cube') {
+                        const offset = w * 0.15;
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw;
+                        // back face
+                        ctx.strokeRect(x + offset, y - offset, w, h);
+                        // front face
+                        ctx.strokeRect(x, y, w, h);
+                        // lines
+                        ctx.beginPath();
+                        ctx.moveTo(x, y); ctx.lineTo(x + offset, y - offset);
+                        ctx.moveTo(x + w, y); ctx.lineTo(x + w + offset, y - offset);
+                        ctx.moveTo(x, y + h); ctx.lineTo(x + offset, y + h - offset);
+                        ctx.moveTo(x + w, y + h); ctx.lineTo(x + w + offset, y + h - offset);
+                        ctx.stroke();
+                    } else if (style === 'skeleton') {
+                        const cx = x + w / 2;
+                        const cy = y + h / 2;
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 2;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, y); ctx.lineTo(cx, y + h);
+                        ctx.moveTo(x, cy); ctx.lineTo(x + w, cy);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 4 / state.zoom, 0, Math.PI * 2);
+                        ctx.fillStyle = stroke;
+                        ctx.fill();
+                    } else if (style === 'blinking') {
+                        // Thicker dashed line to represent blinking mode on static image
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw * 3;
+                        ctx.setLineDash([10 / state.zoom, 5 / state.zoom]);
+                        ctx.strokeRect(x, y, w, h);
+                        ctx.setLineDash([]);
+                    } else {
+                        // Standard
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = lw;
+                        ctx.strokeRect(x, y, w, h);
+                        const corner = Math.min(8 / state.zoom, w / 4, h / 4);
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5 / state.zoom;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+                        ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+                        ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
+                        ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
+                        ctx.stroke();
+                    }
+
+                    const label = `#${idx + 1} ${state.detections.query.toUpperCase()}`;
+                    const fontSize = Math.max(10 / state.zoom, 8);
+                    ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+                    const textW = ctx.measureText(label).width;
+                    ctx.fillStyle = stroke;
+                    ctx.fillRect(x, Math.max(0, y - 16 / state.zoom), textW + 8 / state.zoom, 16 / state.zoom);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(label, x + 4 / state.zoom, Math.max(fontSize, y - 4 / state.zoom));
+                });
+            }
+            ctx.restore();
+        }
+
+        function buildManifest(data) {
+            const tbody = document.getElementById('manifestTableBody');
+            tbody.innerHTML = '';
+            document.getElementById('manifestTotalCount').textContent = `${data.boxes.length} items`;
+            if (data.boxes.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No targets match current filters</td></tr>`;
+                return;
+            }
+            data.boxes.forEach((b, i) => {
+                const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000).toFixed(1);
+                const threatClass = areaPct > 15 ? 'threat-high' : (areaPct > 5 ? 'threat-med' : 'threat-low');
+                const threatLabel = areaPct > 15 ? 'PRIORITY' : (areaPct > 5 ? 'WATCH' : 'NOMINAL');
+                const tr = document.createElement('tr');
+                tr.id = `row-${i}`;
+                tr.onclick = () => focusTarget(i);
+                tr.innerHTML = `
+                    <td style="font-weight:600; color:var(--text-white);">${i + 1}</td>
+                    <td>${data.query}</td>
+                    <td>[${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}]</td>
+                    <td><span class="tag-threat ${threatClass}">${threatLabel}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showResults(data, latency) {
+            const panel = document.getElementById('resultsPanel');
+            const summary = document.getElementById('resultsSummary');
+            const details = document.getElementById('resultsDetails');
+
+            panel.classList.add('open');
+
+            summary.innerHTML = `
+                <div class="summary-item"><label>Query</label><span>${data.query}</span></div>
+                <div class="summary-item"><label>Detections</label><span>${data.boxes.length}</span></div>
+                <div class="summary-item"><label>Latency</label><span>${latency}ms</span></div>
+                <div class="summary-item"><label>Resolution</label><span>${data.image.width}x${data.image.height}</span></div>
+            `;
+
+            if (data.boxes.length === 0) {
+                details.innerHTML = '<div style="text-align:center; padding: 10px;">No target signatures identified in the processed frame.</div>';
+            } else {
+                let detHtml = '<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;">';
+                data.boxes.forEach((b, i) => {
+                    detHtml += `<div style="background:var(--bg-canvas-soft); padding: 5px; border: 1px solid var(--border); border-radius: 4px;">
+                        <b>#${i + 1}</b> [${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}] Conf: ${b.confidence.toFixed(2)}
+                    </div>`;
+                });
+                detHtml += '</div>';
+                if (data.output_image) {
+                    detHtml += `<div style="margin-top: 15px; text-align: center;"><img src="data:image/jpeg;base64,${data.output_image}" style="max-width: 100%; max-height: 400px; border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);" alt="Output Image" /></div>`;
+                }
+                details.innerHTML = detHtml;
+            }
+
+        }
+
+        function closeResults() {
+            document.getElementById('resultsPanel').classList.remove('open');
+        }
+
+        async function exportToPDF() {
+            if (!state.detections) { alert('No detection data to export'); return; }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const d = state.detections;
+
+            // Get source image
+            const img = state.sourceMode === 'live' ? document.getElementById('livePreview') : document.getElementById('sourceImage');
+            if (!img || !img.complete || img.naturalWidth === 0) {
+                alert('Source image not available for PDF export. Wait for a frame.');
+                return;
+            }
+
+            // Header
+            doc.setFontSize(20);
+            doc.setTextColor(21, 94, 239);
+            doc.text('SENTINEL RECON ANALYSIS REPORT', 14, 22);
+
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Report Generated: ${new Date().toLocaleString()}`, 14, 30);
+            doc.text(`Source: ${state.sourceMode === 'live' ? 'Live Stream' : 'Still Image'}`, 14, 35);
+            doc.text(`Target Query: ${d.query}`, 14, 40);
+            doc.text(`Total Detections: ${d.count}`, 14, 45);
+            doc.text(`Model Status: ${d.model_loaded ? 'ONLINE' : 'OFFLINE'}`, 14, 50);
+
+            // Loop through detections
+            if (d.boxes && d.boxes.length > 0) {
+                const tmpCanvas = document.createElement('canvas');
+                const tCtx = tmpCanvas.getContext('2d');
+
+                d.boxes.forEach((b, i) => {
+                    doc.addPage();
+
+                    doc.setFontSize(16);
+                    doc.setTextColor(21, 94, 239);
+                    doc.text(`Detection #${i + 1}`, 14, 20);
+
+                    doc.setFontSize(12);
+                    doc.setTextColor(0);
+                    doc.text(`Class: ${b.label || d.query}`, 14, 30);
+                    doc.text(`Confidence: ${(b.confidence * 100).toFixed(1)}%`, 14, 38);
+
+                    const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
+                    const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
+                    const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
+                    const estDist = Math.max(5, (100 - areaPct) * 1.8).toFixed(1);
+                    const threat = areaPct > 15 ? 'HIGH (CLOSE)' : 'MONITORED';
+
+                    doc.text(`Coordinates: [${b.x1}, ${b.y1}, ${b.x2}, ${b.y2}] (normalized)`, 14, 46);
+                    doc.text(`Dimensions: ${pixelW} × ${pixelH} px`, 14, 54);
+                    doc.text(`Estimated Distance: ${estDist} m`, 14, 62);
+                    doc.text(`Threat Level: ${threat}`, 14, 70);
+
+                    if (pixelW > 0 && pixelH > 0) {
+                        tmpCanvas.width = pixelW;
+                        tmpCanvas.height = pixelH;
+                        const sx = (b.x1 / 1000) * img.naturalWidth;
+                        const sy = (b.y1 / 1000) * img.naturalHeight;
+                        tCtx.clearRect(0, 0, pixelW, pixelH);
+                        tCtx.drawImage(img, sx, sy, pixelW, pixelH, 0, 0, pixelW, pixelH);
+
+                        try {
+                            const dataUrl = tmpCanvas.toDataURL('image/jpeg', 0.85);
+                            let pdfW = 150;
+                            let pdfH = (pixelH / pixelW) * 150;
+                            if (pdfH > 150) {
+                                pdfH = 150;
+                                pdfW = (pixelW / pixelH) * 150;
+                            }
+                            doc.addImage(dataUrl, 'JPEG', 14, 80, pdfW, pdfH);
+                        } catch (e) {
+                            doc.text("Image crop could not be rendered", 14, 80);
+                        }
+                    }
+                });
+            }
+
+            doc.save(`SENTINEL_REPORT_${Date.now()}.pdf`);
+            playChirp('click');
+        }
+
+        function focusTarget(idx) {
+            if (!state.detections?.boxes?.[idx]) return;
+            state.selectedIndex = idx;
+            playChirp('click');
+            document.querySelectorAll('#manifestTableBody tr').forEach(r => r.classList.remove('active-row'));
+            const activeRow = document.getElementById(`row-${idx}`);
+            if (activeRow) activeRow.classList.add('active-row');
+            const b = state.detections.boxes[idx];
+            const img = document.getElementById('sourceImage');
+            const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
+            const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
+            const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
+            const estDist = Math.max(5, (100 - areaPct) * 1.8).toFixed(1);
+            document.getElementById('targDims').textContent = `${pixelW} × ${pixelH} px`;
+            document.getElementById('targDist').textContent = `${estDist} m`;
+            document.getElementById('targArea').textContent = `${areaPct.toFixed(1)} %`;
+            document.getElementById('targThreat').textContent = areaPct > 15 ? 'HIGH (CLOSE)' : 'MONITORED';
+            const cropCanvas = document.getElementById('cropCanvas');
+            const cropCtx = cropCanvas.getContext('2d');
+            document.getElementById('cropEmpty').style.display = 'none';
+            cropCanvas.width = pixelW;
+            cropCanvas.height = pixelH;
+            const sx = (b.x1 / 1000) * img.naturalWidth;
+            const sy = (b.y1 / 1000) * img.naturalHeight;
+            cropCtx.drawImage(img, sx, sy, pixelW, pixelH, 0, 0, pixelW, pixelH);
+            renderCanvas();
+        }
+
+        function exportManifestJSON() {
+            if (!state.detections) return;
+            const blob = new Blob([JSON.stringify(state.detections, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `SENTINEL_MISSION_${Date.now()}.json`; a.click(); playChirp('click');
+        }
+        function exportManifestCSV() {
+            if (!state.detections?.boxes) return;
+            let csv = "Index,Class,X1,Y1,X2,Y2,Width_px,Height_px\n";
+            state.detections.boxes.forEach((b, i) => {
+                csv += `${i + 1},${state.detections.query},${b.x1},${b.y1},${b.x2},${b.y2},${b.x2 - b.x1},${b.y2 - b.y1}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `SENTINEL_MANIFEST_${Date.now()}.csv`; a.click(); playChirp('click');
+        }
+        function captureSnapshot() {
+            const canvas = document.getElementById('mainCanvas');
+            if (canvas.width === 0) return;
+            const a = document.createElement('a'); a.href = canvas.toDataURL('image/png');
+            a.download = `SURVEILLANCE_CAPTURE_${Date.now()}.png`; a.click(); playChirp('click');
+        }
+        function clearDetections() {
+            state.detections = null; state.selectedIndex = -1;
+            document.getElementById('manifestTableBody').innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">Manifest purged</td></tr>`;
+            document.getElementById('cropEmpty').style.display = 'block';
+            const cropCanvas = document.getElementById('cropCanvas');
+            cropCanvas.getContext('2d').clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+            document.getElementById('hudCount').innerHTML = `Signatures: <b>0 Locked</b>`;
+            log('DATA PURGED // OPERATIONAL BUFFER RESET');
+            renderCanvas(); playChirp('click');
+        }
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            document.getElementById('muteBtn').textContent = `Audio: ${state.isMuted ? 'MUTED' : 'ON'}`;
+            playChirp('click');
+        }
+        function exportAlerts() {
+            const blob = new Blob([JSON.stringify(state.alerts, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = 'ibvap_alerts.json'; a.click(); playChirp('click');
+        }
+
+        function saveWebhook() {
+            const val = document.getElementById('settingsWebhook').value;
+            state.config.webhooks = val ? [val] : [];
+            sendConfig();
+            log('WEBHOOK DESTINATION UPDATED');
+        }
+
+        // --- Live Stream WebSocket ---
+        let ws = null;
+        function connectWebSocket() {
+            ws = new WebSocket(WS_URL);
+            document.getElementById('linkStatus').textContent = 'LINK: CONNECTING';
+            ws.onopen = () => {
+                document.getElementById('linkStatus').textContent = 'LINK: CONNECTED';
+                log('LIVE STREAM LINK ESTABLISHED // RECEIVING TACTICAL FEED');
+                sendConfig();
+                requestCameras();
+            };
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.frame) {
+                        const livePreview = document.getElementById('livePreview');
+                        if (livePreview) livePreview.src = `data:image/jpeg;base64,${data.frame}`;
+                        drawGeofenceOverlay();
+                    }
+                    if (data.alerts && data.alerts.length > 0) {
+                        data.alerts.forEach(a => {
+                            if (a.severity === 'CRITICAL' && gisMap) {
+                                const lat = 32.520 + (Math.random() - 0.5) * 0.01;
+                                const lon = 74.872 + (Math.random() - 0.5) * 0.01;
+                                const m = L.circleMarker([lat, lon], { radius: 8, color: 'red', fillOpacity: 0.9 }).addTo(gisMap)
+                                    .bindPopup(`<b style="color:red;">CRITICAL INCIDENT</b><br>${a.type}<br>${a.message}`)
+                                    .openPopup();
+                                setTimeout(() => { if (gisMap) gisMap.removeLayer(m); }, 15000);
+                            }
+                        });
+                        state.alerts = [...data.alerts.map(a => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...state.alerts].slice(0, 500);
+                        updateAlertsTable();
+                        playChirp('alert');
+                    }
+                    if (data.stats) {
+                        state.systemStats = { ...state.systemStats, ...data.stats };
+                        updateStatsUI();
+                    }
+                    if (data.cameras) {
+                        state.cameras = data.cameras;
+                        updateCameraList();
+                    }
+                } catch (e) { }
+            };
+            ws.onclose = () => {
+                document.getElementById('linkStatus').textContent = 'LINK: OFFLINE';
+                log('STREAM LINK LOST // AUTO-RECONNECT IN 3S');
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        function sendConfig() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ config: state.config }));
+            }
+        }
+
+        async function requestCameras() {
+            try {
+                const r = await fetch(`${API_URL}/api/cameras`);
+                const data = await r.json();
+                state.cameras = data.cameras || [];
+                updateCameraList();
+            } catch (e) { console.error(e); }
+        }
+
+        function updateCameraList() {
+            const list = document.getElementById('cameraList');
+            list.innerHTML = '';
+            if (state.cameras.length === 0) {
+                list.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">No cameras configured</span>';
+                return;
+            }
+            state.cameras.forEach(c => {
+                const div = document.createElement('div');
+                div.style = 'display: flex; align-items: center; gap: 6px; font-size: 11px;';
+                const showControls = currentUserRole === 'admin' ? '' : 'display: none;';
+                div.innerHTML = `
+                    <span class="indicator-dot" style="${!c.healthy ? 'background: var(--status-red); box-shadow: none;' : ''}"></span>
+                    <button class="btn-chip" style="flex: 1; text-align: left;" onclick="selectCamera('${c.id}')">${c.name}</button>
+                    <button class="btn-secondary" style="width: auto; padding: 4px 8px; ${showControls}" onclick="editCamera('${c.id}')">E</button>
+                    <button class="btn-secondary" style="width: auto; padding: 4px 8px; ${showControls}" onclick="removeCamera('${c.id}')">X</button>
+                `;
+                list.appendChild(div);
+            });
+            updateCameraSelect();
+        }
+
+        function updateCameraSelect() {
+            const sel = document.getElementById('cameraSelect');
+            sel.innerHTML = '<option value="" disabled selected>Select camera</option>';
+            state.cameras.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.name} (${Number(c.fps || 0).toFixed(1)} FPS)`;
+                if (state.activeCameraId === c.id) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function selectCamera(id) {
+            state.activeCameraId = id;
+            document.getElementById('cameraSelect').value = id;
+            sendConfig();
+            log(`CAMERA SWITCH // ${id}`);
+            playChirp('click');
+        }
+
+        async function scanLocalCameras() {
+            const btn = document.getElementById('scanCamsBtn');
+            const res = document.getElementById('scanResults');
+            btn.disabled = true;
+            btn.textContent = 'Scanning...';
+            res.textContent = 'Probing local video devices (this may take a few seconds)...';
+
+            try {
+                const response = await fetch(`${API_URL}/api/cameras/scan`);
+                const data = await response.json();
+
+                if (data.available_cameras && data.available_cameras.length > 0) {
+                    res.innerHTML = data.available_cameras.map(c =>
+                        `<span style="margin-right: 10px; cursor: pointer; text-decoration: underline;" onclick="document.getElementById('camSource').value='${c.id}'; document.getElementById('camSourceType').value='webcam';">
+                            Index ${c.id} (${c.status})
+                        </span>`
+                    ).join('');
+                } else {
+                    res.textContent = 'No local webcams found.';
+                }
+            } catch (e) {
+                res.textContent = 'Scan failed.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Scan Local';
+            }
+        }
+
+        function editCamera(id) {
+            const cam = state.cameras.find(c => c.id === id);
+            if (!cam) return;
+            document.getElementById('camId').value = cam.id;
+            document.getElementById('camName').value = cam.name;
+            document.getElementById('camSource').value = cam.source;
+            document.getElementById('camFps').value = cam.fps_target || 30;
+            openModal('cameraModal');
+        }
+
+        async function removeCamera(id) {
+            if (!confirm('Remove this camera?')) return;
+            try {
+                await fetch(`${API_URL}/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                log(`CAMERA REMOVED // ${id}`);
+                requestCameras();
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveCamera() {
+            const payload = {
+                source: document.getElementById('camSource').value,
+                camera_id: document.getElementById('camId').value,
+                name: document.getElementById('camName').value,
+                fps_target: Number(document.getElementById('camFps').value),
+            };
+            const method = payload.camera_id ? 'PUT' : 'POST';
+            const url = payload.camera_id ? `${API_URL}/api/cameras/${encodeURIComponent(payload.camera_id)}` : `${API_URL}/api/cameras`;
+            try {
+                await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                log('CAMERA REGISTRY UPDATED');
+                closeModal('cameraModal');
+                requestCameras();
+            } catch (e) { log(`CAMERA SAVE FAULT // ${e.message}`); }
+        }
+
+        function updateStatsUI() {
+            document.getElementById('statFps').textContent = Number(state.systemStats.fps || 0).toFixed(1);
+            document.getElementById('statFrames').textContent = Number(state.systemStats.frames_processed || 0).toLocaleString();
+            document.getElementById('statDetections').textContent = Number(state.systemStats.total_detections || 0).toLocaleString();
+            document.getElementById('statAlerts').textContent = state.alerts.length;
+            document.getElementById('hudTime').innerHTML = `Latency: <b>${state.systemStats.inference_ms || state.systemStats.avg_inference_ms || 0} ms</b>`;
+            const badge = document.getElementById('modelStatusBadge');
+            if (state.systemStats.inference_available) {
+                badge.textContent = 'MODEL READY';
+                badge.className = 'badge badge-green';
+            } else {
+                badge.textContent = 'MODEL OFFLINE';
+                badge.className = 'badge badge-amber';
+            }
+        }
+
+        async function searchAlerts() {
+            const query = document.getElementById('alertSearchInput').value;
+            const filter = document.getElementById('alertFilter').value;
+            let url = `${API_URL}/api/alerts?limit=100`;
+            if (query) url += `&query=${encodeURIComponent(query)}`;
+            if (filter !== 'ALL') url += `&severity=${filter}`;
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    state.alerts = data.alerts;
+                    updateAlertsTable(true); // true = skip filter logic since backend did it
+                }
+            } catch (e) { console.error("Forensic search failed", e); }
+        }
+
+        function updateAlertsTable(backendFiltered = false) {
+            const filter = document.getElementById('alertFilter').value;
+            const filtered = backendFiltered ? state.alerts : (filter === 'ALL' ? state.alerts : state.alerts.filter(a => a.severity === filter));
+            const tbody = document.getElementById('alertTableBody');
+            tbody.innerHTML = '';
+            document.getElementById('alertCount').textContent = state.alerts.length;
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-dim);">No events recorded</td></tr>';
+                return;
+            }
+            filtered.slice(0, 100).forEach((a, i) => {
+                const tr = document.createElement('tr');
+                let mediaHtml = '';
+                if (a.video_clip) {
+                    mediaHtml = `<a href="${API_URL}/${a.video_clip}" target="_blank" style="color: var(--intel-blue); font-size: 10px; text-decoration: none;">[VIDEO EVIDENCE]</a>`;
+                }
+                tr.innerHTML = `
+                    <td>${new Date((a.timestamp || Date.now() / 1000) * 1000).toLocaleTimeString()}</td>
+                    <td><span class="tag-threat ${a.severity === 'CRITICAL' ? 'threat-high' : a.severity === 'WARNING' ? 'threat-med' : 'threat-low'}">${a.severity}</span></td>
+                    <td>${a.message || a.type} ${mediaHtml}</td>
+                    <td><button class="btn-secondary" style="width: auto; padding: 2px 7px;" onclick="dismissAlert(${i})">X</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function dismissAlert(idx) {
+            state.alerts.splice(idx, 1);
+            updateAlertsTable();
+            playChirp('click');
+        }
+
+        function onLiveOverlayClick(e) {
+            if (!state.isDrawing && !state.isDrawingTripwire) return;
+            const canvas = document.getElementById('geoCanvas');
+            const rect = canvas.getBoundingClientRect();
+            const img = document.getElementById('livePreview');
+            if (!img) return;
+            const imageRect = img.getBoundingClientRect();
+            const scale = Math.min(imageRect.width / img.naturalWidth, imageRect.height / img.naturalHeight);
+            const iw = img.naturalWidth * scale;
+            const ih = img.naturalHeight * scale;
+            const ox = imageRect.left - rect.left + (imageRect.width - iw) / 2;
+            const oy = imageRect.top - rect.top + (imageRect.height - ih) / 2;
+            const x = (e.clientX - rect.left - ox) / iw;
+            const y = (e.clientY - rect.top - oy) / ih;
+            if (x >= 0 && x <= 1 && y >= 0 && y <= 1) {
+                if (state.isDrawing) {
+                    state.config.geofence.push([x, y]);
+                    document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} // DRAWING GEO`;
+                } else if (state.isDrawingTripwire) {
+                    state.currentTripwire = state.currentTripwire || [];
+                    state.currentTripwire.push([x, y]);
+                    if (state.currentTripwire.length === 2) {
+                        state.config.tripwires = state.config.tripwires || [];
+                        state.config.tripwires.push([...state.currentTripwire]);
+                        state.currentTripwire = [];
+                    }
+                    document.getElementById('geofenceStatus').textContent = `Geo Points: ${state.config.geofence.length} // Tripwires: ${state.config.tripwires.length} // DRAWING TW`;
+                }
+                sendConfig();
+                playChirp('click');
+                drawGeofenceOverlay();
+            }
+        }
+
+        function drawGeofenceOverlay() {
+            const canvas = document.getElementById('geoCanvas');
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width; canvas.height = rect.height;
+            const ctx = canvas.getContext('2d');
+            const img = document.getElementById('livePreview');
+            if (!img) return;
+            const imageRect = img.getBoundingClientRect();
+            const scale = Math.min(imageRect.width / img.naturalWidth, imageRect.height / img.naturalHeight);
+            const iw = img.naturalWidth * scale;
+            const ih = img.naturalHeight * scale;
+            const ox = imageRect.left - rect.left + (imageRect.width - iw) / 2;
+            const oy = imageRect.top - rect.top + (imageRect.height - ih) / 2;
+
+            // Draw Geofence
+            if (state.config.geofence && state.config.geofence.length > 0) {
+                ctx.strokeStyle = 'rgba(239,68,68,0.85)';
+                ctx.fillStyle = 'rgba(239,68,68,0.15)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash(state.isDrawing ? [8, 4] : []);
+                ctx.beginPath();
+                state.config.geofence.forEach((p, i) => {
+                    const x = ox + p[0] * iw;
+                    const y = oy + p[1] * ih;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.setLineDash([]);
+                state.config.geofence.forEach(p => {
+                    const x = ox + p[0] * iw;
+                    const y = oy + p[1] * ih;
+                    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ef4444'; ctx.fill();
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+                });
+            }
+
+            // Draw Tripwires
+            ctx.strokeStyle = 'rgba(255,234,0,0.85)';
+            ctx.lineWidth = 2;
+            const allTripwires = [...(state.config.tripwires || [])];
+            if (state.currentTripwire && state.currentTripwire.length === 1) {
+                allTripwires.push(state.currentTripwire);
+            }
+            allTripwires.forEach(tw => {
+                if (tw.length > 0) {
+                    ctx.beginPath();
+                    const x0 = ox + tw[0][0] * iw;
+                    const y0 = oy + tw[0][1] * ih;
+                    ctx.moveTo(x0, y0);
+                    if (tw.length === 2) {
+                        const x1 = ox + tw[1][0] * iw;
+                        const y1 = oy + tw[1][1] * ih;
+                        ctx.lineTo(x1, y1);
+                    }
+                    ctx.stroke();
+                    tw.forEach(p => {
+                        const x = ox + p[0] * iw;
+                        const y = oy + p[1] * ih;
+                        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ffea00'; ctx.fill();
+                        ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke();
+                    });
+                }
+            });
+        }
+
+        function startHealthCheck() {
+            const check = async () => {
+                try {
+                    const r = await fetch(`${API_URL}/api/health`);
+                    state.backendOnline = r.ok;
+                    document.getElementById('systemDot').style.background = r.ok ? 'var(--status-green)' : 'var(--status-red)';
+                    document.getElementById('systemStatus').textContent = r.ok ? 'ENGINE ONLINE' : 'BACKEND OFFLINE';
+                } catch (e) {
+                    state.backendOnline = false;
+                    document.getElementById('systemDot').style.background = 'var(--status-red)';
+                    document.getElementById('systemStatus').textContent = 'BACKEND OFFLINE';
+                }
+            };
+            check();
+            setInterval(check, 5000);
+        }
+
+        // Initialize a hidden image element for the live stream to handle naturalWidth/Height
+        function setupLiveImage() {
+            // No longer needed as livePreview is in the static HTML
+        }
+
+        let gisMap = null;
+        function initGIS() {
+            // Using a dark theme tile layer for the surveillance center vibe
+            gisMap = L.map('gisMap').setView([28.6139, 77.2090], 5);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(gisMap);
+
+            // Add mock border posts for SIH demo
+            const bops = [
+                { loc: [32.520, 74.872], name: 'BOP Alpha (J&K Sector)' },
+                { loc: [27.705, 85.320], name: 'BOP Beta (Nepal Border)' },
+                { loc: [26.200, 92.937], name: 'BOP Gamma (Assam Sector)' }
+            ];
+            bops.forEach(b => {
+                L.circleMarker(b.loc, { radius: 6, color: '#3b82f6', fillOpacity: 0.8 }).addTo(gisMap)
+                    .bindPopup(`<b>${b.name}</b><br>Status: Secure`);
+            });
+        }
+
+        window.onload = () => {
+            setupLiveImage();
+            init();
+            setTimeout(initGIS, 500); // init map after UI settles
+
+            // Pan/Zoom support for images
+            const host = document.getElementById('canvasHost');
+            host.addEventListener('wheel', (e) => {
+                if (state.sourceMode !== 'image') return;
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 1.15 : 0.85;
+                stepZoom(delta);
+            }, { passive: false });
+
+            let isDragging = false;
+            let dragStart = { x: 0, y: 0 };
+            host.addEventListener('mousedown', (e) => {
+                if (state.sourceMode === 'image' && state.zoom > 1) {
+                    isDragging = true;
+                    dragStart = { x: e.clientX - state.pan.x, y: e.clientY - state.pan.y };
+                }
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    state.pan = { x: e.clientX - dragStart.x, y: e.clientY - dragStart.y };
+                    renderCanvas();
+                }
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            host.addEventListener('dblclick', () => { if (state.sourceMode === 'image') resetCanvasView(); });
+        };
+
+        function exportTarget() {
+            const canvas = document.getElementById('mainCanvas');
+            if (canvas.style.display !== 'none') {
+                const link = document.createElement('a');
+                link.download = `target_export_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } else {
+                alert('No active target view to export.');
+            }
+        }
+
+        function popupTarget() {
+            const canvas = document.getElementById('mainCanvas');
+            if (canvas.style.display !== 'none') {
+                const win = window.open('', '_blank');
+                win.document.write(`<img src="${canvas.toDataURL()}" style="width:100%; height:auto;">`);
+            }
+        }
+
+        function fullscreenTarget() {
+            const viewport = document.querySelector('.viewport-container');
+            if (viewport.requestFullscreen) {
+                viewport.requestFullscreen();
+            } else if (viewport.webkitRequestFullscreen) {
+                viewport.webkitRequestFullscreen();
+            } else if (viewport.msRequestFullscreen) {
+                viewport.msRequestFullscreen();
+            }
+        }
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'original') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'original');
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,19 @@
+node_modules/
+logs/
+test-results/
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+
+LocateAnything-3B/
+Eagle/
+MagiAttention/
+
+working samples/
+assets/videos/demo.mp4
+
+/installer-wheels/
+/prereqs/
+/installer-output/

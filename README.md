@@ -1,5 +1,8 @@
 # IBVAP / E2C — Intelligent Border Video Analytics Platform
 
+The [Windows multicamera dashboard](prototypes/windows/WINDOWS.md) includes local YOLO detection, camera previews, and detection image logs. [Download the Windows prototype](https://github.com/lenluarun/E2C-CCTV/releases/tag/prototype-v1.4.0).
+
+
 > An edge-to-cloud, software-defined video analytics platform that converts existing IP CCTV, thermal, and compatible video feeds into real-time, evidence-backed border-security alerts without requiring proprietary smart cameras.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
