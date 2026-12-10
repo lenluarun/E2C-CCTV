@@ -7,6 +7,9 @@ import json
 import base64
 import time
 import logging
+from pathlib import Path
+from uuid import uuid4
+from fastapi.responses import Response
 from contextlib import asynccontextmanager
 from typing import Dict, List, Optional, Any
 
@@ -109,6 +112,7 @@ stats = {
     "total_detections": 0,
     "total_alerts": 0,
     "avg_inference_time": 0.0,
+    "inference_count": 0,
     "start_time": time.time()
 }
 
@@ -118,6 +122,21 @@ from datetime import datetime
 
 LOGS_DIR = "logs"
 os.makedirs(LOGS_DIR, exist_ok=True)
+
+def save_detection_image(frame):
+    folder = Path(LOGS_DIR) / "detections"
+    folder.mkdir(exist_ok=True)
+    name = datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid4().hex[:8] + ".jpg"
+    if not cv2.imwrite(str(folder / name), frame):
+        raise OSError("Could not write detection image")
+    return "logs/detections/" + name
+
+
+def infer_live(detector, frame, prompt, **kwargs):
+    start = time.perf_counter()
+    rows = detector.process_frame(frame, prompt, **kwargs)
+    return rows, time.perf_counter() - start
+
 
 def save_alert_snapshot(alert, frame, tracked_objects):
     global blockchain_last_hash
@@ -283,7 +302,10 @@ async def process_video_loop():
     last_inference_task = None
     last_detections = []
     inference_time = 0
-    inference_start_time = 0
+    last_saved = {}
+    result_times = collections.deque()
+    inference_frame = None
+    inference_camera = None
 
     while True:
         try:
@@ -319,11 +341,23 @@ async def process_video_loop():
                 if last_inference_task is None or last_inference_task.done():
                     if last_inference_task is not None:
                         try:
-                            last_detections = [row for row in last_inference_task.result() if row[5] >= config.get("confidence_threshold", 0.5)]
+                            rows, inference_time = last_inference_task.result()
+                            result_times.append(time.monotonic())
+                            stats["inference_count"] += 1
+                            stats["avg_inference_time"] += (inference_time - stats["avg_inference_time"]) / stats["inference_count"]
+                            last_detections = [row for row in rows if row[5] >= config.get("confidence_threshold", 0.5)]
                             last_inference_task = None
                             detections = last_detections
                             new_detections_available = True
-                            inference_time = time.time() - inference_start_time
+                            if inference_camera != camera.config.id:
+                                last_detections = detections = []
+                            elif detections and time.monotonic() - last_saved.get(inference_camera, -10) >= 5:
+                                snapshot = inference_frame.copy()
+                                for x1, y1, x2, y2, label, confidence in detections:
+                                    cv2.rectangle(snapshot, (int(x1), int(y1)), (int(x2), int(y2)), (0, 220, 0), 2)
+                                    cv2.putText(snapshot, f"{label} {confidence:.2f}", (int(x1), max(20, int(y1))), cv2.FONT_HERSHEY_SIMPLEX, .6, (0, 220, 0), 2)
+                                await asyncio.to_thread(save_detection_image, snapshot)
+                                last_saved[inference_camera] = time.monotonic()
                         except Exception as e:
                             last_inference_task = None
                             last_detections = detections = []
@@ -335,12 +369,13 @@ async def process_video_loop():
                         detections = []
                         new_detections_available = True
                     elif stats["frames_processed"] % max(1, int(config.get("detection_interval", 1))) == 0:
-                        inference_start_time = time.time()
+                        inference_frame = frame.copy()
+                        inference_camera = camera.config.id
                         # Use generation_mode="fast" and max_new_tokens=512 for much faster response
                         last_inference_task = asyncio.create_task(
                             asyncio.to_thread(
-                                engine.process_frame,
-                                frame.copy(),
+                                infer_live, engine,
+                                inference_frame,
                                 prompt,
                                 generation_mode=config.get("inference_mode", "fast"),
                                 max_new_tokens=512,
@@ -356,10 +391,8 @@ async def process_video_loop():
             # Update statistics
             stats["frames_processed"] += 1
             stats["total_detections"] += len(detections) if new_detections_available else 0
-            stats["avg_inference_time"] = (
-                (stats["avg_inference_time"] * (stats["frames_processed"] - 1) + inference_time)
-                / stats["frames_processed"]
-            )
+            while result_times and result_times[0] <= time.monotonic() - 1:
+                result_times.popleft()
 
             # Track objects
             tracked_objects = []
@@ -647,6 +680,8 @@ async def process_video_loop():
                     "stats": {
                         "fps": camera.get_fps(),
                         "processed_fps": processed_fps,
+                        "detector_fps": len(result_times),
+                        "total_alerts": stats["total_alerts"],
                         "frames_processed": stats["frames_processed"],
                         "total_detections": stats["total_detections"],
                         "queue_depth": int(last_inference_task is not None and not last_inference_task.done()),
@@ -744,22 +779,25 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting IBVAP Backend...")
 
-    # Add default camera (webcam 0)
-    default_cam = create_camera_from_source(0, "cam_0", "BOP-ALPHA-CAM-01")
-    camera_manager.add_camera(default_cam)
-    camera_manager.set_active_camera("cam_0")
-    camera_manager.get_camera("cam_0").start()
+    devices = await scan_cameras()
+    for device in devices["available_cameras"]:
+        index = device["id"]
+        camera = create_camera_from_source(index, f"cam_{index}", f"Local camera {index}")
+        if camera_manager.add_camera(camera):
+            if not await asyncio.to_thread(camera_manager.get_camera(camera.id).start):
+                camera_manager.remove_camera(camera.id)
 
-    # Start video processing loop (engine will be created on-demand via API)
-    asyncio.create_task(process_video_loop())
-
-    # Engine is NOT auto-started here - it starts on-demand via /api/v1/engine/start
-    # This allows using YOLO as default and only loading LocateAnything when requested
-    logger.info("IBVAP Backend started successfully (engine loading disabled on startup)")
+    if local_models.installed("yolov8n"):
+        try:
+            await manage_model("yolov8n", "start")
+        except HTTPException as exc:
+            logger.warning("Default YOLO detector could not start: %s", exc.detail)
+    video_task = asyncio.create_task(process_video_loop())
     yield
 
     # Shutdown
     logger.info("Shutting down IBVAP Backend...")
+    video_task.cancel()
     camera_manager.stop_all()
     # Optionally stop engine on shutdown
     global engine_is_running
@@ -989,6 +1027,7 @@ async def detect_image(
         "model_loaded": bool(getattr(engine, "is_loaded", False)),
         "image": {"width": w, "height": h},
         "output_image": output_image,
+        "snapshot": await asyncio.to_thread(save_detection_image, annotated_frame) if boxes else None,
     }
 
 
@@ -1040,8 +1079,33 @@ async def update_config(update: ConfigUpdate, role: str = Depends(require_admin)
 async def list_cameras(role: str = Depends(require_operator)):
     return {"cameras": camera_manager.list_cameras()}
 
+@app.get("/api/detection-images")
+def detection_images(role: str = Depends(require_operator)):
+    files = sorted((Path(LOGS_DIR) / "detections").glob("*.jpg"), reverse=True)
+    return [{"name": path.stem, "url": "logs/detections/" + path.name,
+             "timestamp": path.stat().st_mtime} for path in files[:200]]
+
+
+@app.get("/api/cameras/{camera_id}/preview")
+def camera_preview(camera_id: str, role: str = Depends(require_operator)):
+    camera = camera_manager.get_camera(camera_id)
+    frame = camera.get_latest_frame() if camera and camera.is_running else None
+    if frame is None:
+        raise HTTPException(404, "Waiting for camera")
+    if frame.shape[1] > 640:
+        frame = cv2.resize(frame, (640, max(1, round(frame.shape[0] * 640 / frame.shape[1]))))
+    ok, encoded = cv2.imencode(".jpg", frame)
+    if not ok:
+        raise HTTPException(503, "Camera preview unavailable")
+    return Response(encoded.tobytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/cameras/scan")
 async def scan_cameras(role: str = Depends(require_admin)):
+    return await asyncio.to_thread(probe_cameras)
+
+
+def probe_cameras():
     available = []
     # Test indices 0 to 4
     for i in range(5):
@@ -1050,7 +1114,10 @@ async def scan_cameras(role: str = Depends(require_admin)):
             available.append({"id": i, "status": "in_use"})
             continue
             
-        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY)
+        if not cap.isOpened() and os.name == "nt":
+            cap.release()
+            cap = cv2.VideoCapture(i)
         if cap.isOpened():
             ret, frame = cap.read()
             if ret:
@@ -1200,12 +1267,12 @@ async def deduplicate(payload: dict, role: str = Depends(require_operator)):
 async def model_catalog():
     return [{"id": key, "name": name, "installed": local_models.installed(key),
              "active": active_model == key and bool(engine and engine.is_loaded)}
-            for key, name in local_models.CATALOG.items()]
+            for key, name in local_models.catalog().items()]
 
 @app.post("/api/models/{key}/{action}")
 async def manage_model(key: str, action: str, role: str = Depends(require_operator)):
     global engine, active_model
-    if key not in local_models.CATALOG or action not in {"download", "start", "stop"}:
+    if key not in local_models.catalog() or action not in {"download", "start", "stop"}:
         raise HTTPException(404, "Unknown model or action")
     async with model_lock:
         try:
@@ -1252,6 +1319,7 @@ async def reset_system(role: str = Depends(require_admin)):
         "total_detections": 0,
         "total_alerts": 0,
         "avg_inference_time": 0.0,
+        "inference_count": 0,
         "start_time": time.time()
     }
     return {"status": "success"}

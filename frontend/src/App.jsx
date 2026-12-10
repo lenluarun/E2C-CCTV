@@ -1,19 +1,12 @@
+import Loading from './Loading.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import projectLogo from '../../public/assets/brand/e2c.png';
-import groupLogo from '../../public/assets/brand/lenlu.png';
+import groupLogo from '../../public/assets/brand/header.png';
+import footerLogo from '../../public/assets/brand/footer.png';
+import {CameraTile, DeviceMap, DetectionLogs} from './DashboardViews.jsx';
 import Models from './Models.jsx';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-
-// Fix leaflet icon issue in React
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
 
 /* ============================================================================
    IBVAP integrated frontend — SENTINEL-3B theme (LocateAnything-3B/frontend.html)
@@ -80,12 +73,6 @@ function useChirp(mutedRef) {
   }, [mutedRef]);
 }
 
-function threatOf(areaPct) {
-  if (areaPct > 15) return { cls: 'threat-high', label: 'PRIORITY' };
-  if (areaPct > 5) return { cls: 'threat-med', label: 'WATCH' };
-  return { cls: 'threat-low', label: 'NOMINAL' };
-}
-
 /* ================= Small themed primitives ================= */
 function SentinelToggle({ checked, onChange, label, disabled }) {
   return (
@@ -109,8 +96,8 @@ function SentinelToggle({ checked, onChange, label, disabled }) {
 function Modal({ isOpen, onClose, title, children, footer }) {
   if (!isOpen) return null;
   return (
-    <div className="sentinel-modal-overlay" onClick={onClose}>
-      <div className="sentinel-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="sentinel-modal-overlay open" onClick={onClose}>
+      <div className="sentinel-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="panel-title"><span>{title}</span><button className="btn-secondary" style={{ width: 'auto', padding: '3px 10px' }} onClick={onClose} aria-label="Close">X</button></div>
         <div className="panel-body">{children}</div>
         {footer && <div className="panel-body" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>{footer}</div>}
@@ -156,7 +143,6 @@ export default function App() {
   const [wsBaseUrl, setWsBaseUrl] = useState(desktop ? 'ws://' + location.host + '/ws/stream' : null);
   
   const wsRef = useRef(null);
-  const configRef = useRef(config);
 
   /* ---- SENTINEL still-image recon state ---- */
   const [sourceMode, setSourceMode] = useState('live'); // 'live' | 'image'
@@ -178,11 +164,34 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('sentinel-theme', theme);
   }, [theme]);
+  const [featuresOpen, setFeaturesOpen] = useState(true);
+  const [multi, setMulti] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [liveBoxes, setLiveBoxes] = useState([]);
+  const [liveSize, setLiveSize] = useState(null);
   const [cropPreview, setCropPreview] = useState('');
   const [targetMetrics, setTargetMetrics] = useState(null);
   const [analyticsMode, setAnalyticsMode] = useState("balanced");
-  const [modelProfile, setModelProfile] = useState("yolo_nano_fast");
+  const [modelProfile, setModelProfile] = useState("yolov8n");
   const [analyticsRunning, setAnalyticsRunning] = useState(false);
+  const [modelOptions, setModelOptions] = useState([]);
+  const [modelBusy, setModelBusy] = useState(false);
+  useEffect(() => {
+    if (!apiBaseUrl) return;
+    let cancelled = false;
+    fetch(apiBaseUrl + '/api/models').then(r => {
+      if (!r.ok) throw Error('Could not load model list');
+      return r.json();
+    }).then(rows => {
+      if (cancelled) return;
+      setModelOptions(rows);
+      const active = rows.find(row => row.active);
+      if (active) setModelProfile(active.id);
+      setAnalyticsRunning(Boolean(active));
+    }).catch(e => setSystemLog(e.message));
+    return () => { cancelled = true; };
+  }, [apiBaseUrl, showModels]);
+
 
   const mutedRef = useRef(false);
   const chirp = useChirp(mutedRef);
@@ -196,7 +205,7 @@ export default function App() {
 
   const filteredBoxes = useMemo(() => {
     if (!detections?.boxes) return [];
-    return detections.boxes.filter((b) => (b.confidence ?? 0.95) >= confGate);
+    return detections.boxes.filter((b) => b.confidence >= confGate);
   }, [detections, confGate]);
 
   /* ---- clock ---- */
@@ -205,7 +214,6 @@ export default function App() {
     return () => clearInterval(t);
   }, []);
 
-  useEffect(() => { configRef.current = config; }, [config]);
   useEffect(() => { mutedRef.current = isMuted; }, [isMuted]);
 
   /* ---- backend health watchdog (SENTINEL heartbeat, /api path) ---- */
@@ -232,6 +240,7 @@ export default function App() {
       if (!r.ok) throw new Error(`Camera request failed: ${r.status}`);
       const data = await r.json();
       setCameras(data.cameras || []);
+      setActiveCameraId(prev => data.cameras.some(c => c.id === prev) ? prev : data.cameras[0]?.id ?? null);
     } catch (e) { console.error('Camera request failed:', e); }
   }, [apiBaseUrl]);
 
@@ -247,7 +256,7 @@ export default function App() {
       socket.onopen = () => {
         setConnectionState('connected');
         setSystemLog('LIVE STREAM LINK ESTABLISHED // RECEIVING TACTICAL FEED');
-        socket.send(JSON.stringify({ config: configRef.current }));
+
         requestCameras();
       };
 socket.onmessage = (event) => {
@@ -270,11 +279,11 @@ socket.onmessage = (event) => {
               const metrics = data.metrics;
               setSystemStats((prev) => ({
                 ...prev,
-                fps: metrics.source_fps || prev.fps,
-                avg_inference_ms: metrics.inference_ms || prev.avg_inference_ms,
-                detections: metrics.track_count || 0,
+                fps: metrics.source_fps ?? null,
+                avg_inference_ms: metrics.inference_ms ?? null,
+                detections: data.detections_report?.count ?? metrics.detection_count ?? null,
                 tracks: metrics.track_count || 0,
-                inference_ms: metrics.inference_ms || prev.inference_ms,
+                inference_ms: metrics.inference_ms ?? null,
               }));
             }
             
@@ -282,7 +291,6 @@ socket.onmessage = (event) => {
             if (data.tracks && data.tracks.length > 0) {
               setSystemStats((prev) => ({
                 ...prev,
-                detections: data.tracks.length,
                 tracks: data.tracks.length,
               }));
             }
@@ -296,6 +304,10 @@ socket.onmessage = (event) => {
           if (data.alerts && data.alerts.length > 0) {
             setAlerts((prev) => [...data.alerts.map(a => ({ ...a, timestamp: a.timestamp || Date.now() / 1000 })), ...prev].slice(0, 500));
             chirp('alert');
+          }
+          if (data.detections_report) {
+            setLiveBoxes(data.detections_report.boxes);
+            setLiveSize(data.detections_report.image);
           }
           if (data.stats) setSystemStats((prev) => ({ ...prev, ...data.stats }));
           if (data.config) setConfig(data.config);
@@ -334,6 +346,8 @@ socket.onmessage = (event) => {
   const handleCameraSelect = useCallback((id) => {
     setActiveCameraId(id);
     setFrame(null);
+    setLiveBoxes([]);
+    setLiveSize(null);
     onConfigChange({ camera_id: id });
     setSystemLog(`CAMERA SWITCH // ${id}`);
   }, [onConfigChange]);
@@ -358,11 +372,12 @@ socket.onmessage = (event) => {
   }, [cameraModal.editing, requestCameras, apiBaseUrl]);
 
   const handleRemoveCamera = useCallback((id) => {
-    if (!window.confirm('Remove this camera?')) return;
+    setRemoveTarget(null);
+    setFrame(null);
     fetch(`${apiBaseUrl}/api/cameras/${encodeURIComponent(id)}`, { method: 'DELETE', headers: {Authorization: 'Bearer admin_secret'} })
       .then((r) => { if (!r.ok) throw new Error(`Remove failed: ${r.status}`); return requestCameras(); })
       .then(() => setSystemLog(`CAMERA REMOVED // ${id}`))
-      .catch((e) => console.error('Remove camera failed:', e));
+      .catch((e) => setSystemLog(e.message));
   }, [requestCameras, apiBaseUrl]);
 
   /* ---- SENTINEL: file handling ---- */
@@ -463,7 +478,7 @@ socket.onmessage = (event) => {
         ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
         ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
         ctx.stroke();
-        const label = `#${origIdx + 1} ${q}`;
+        const label = `#${origIdx + 1} ${b.label ?? q}`;
         const fontSize = Math.max(10 / zoom, 8);
         ctx.font = `600 ${fontSize}px Inter, sans-serif`;
         const textW = ctx.measureText(label).width;
@@ -548,8 +563,7 @@ socket.onmessage = (event) => {
     const pixelW = Math.round(((b.x2 - b.x1) / 1000) * img.naturalWidth);
     const pixelH = Math.round(((b.y2 - b.y1) / 1000) * img.naturalHeight);
     const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
-    const estDist = Math.max(5, (100 - areaPct) * 1.8);
-    setTargetMetrics({ dims: `${pixelW} x ${pixelH} px`, dist: `${estDist.toFixed(1)} m`, area: `${areaPct.toFixed(1)} %`, threat: areaPct > 15 ? 'HIGH (CLOSE)' : 'MONITORED' });
+    setTargetMetrics({ dims: `${pixelW} x ${pixelH} px`, confidence: b.confidence, area: `${areaPct.toFixed(1)} %`, label: b.label });
     const crop = cropCanvasRef.current;
     if (crop) {
       const cctx = crop.getContext('2d');
@@ -617,20 +631,21 @@ socket.onmessage = (event) => {
   }, [alerts, chirp]);
 
   const startAnalytics = async (restart = false) => {
-    const ids = {yolo_nano_fast: 'yolov8n', yolo_small_balanced: 'yolov8s', yolo_medium_accuracy: 'yolov8m', yolo_ultra_accurate: 'yolov8m', locate: 'LocateAnything-3B'};
+    setModelBusy(true);
     try {
       if (restart === true) {
-        const stopped = await fetch(apiBaseUrl + '/api/models/' + ids[modelProfile] + '/stop', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
+        const stopped = await fetch(apiBaseUrl + '/api/models/' + encodeURIComponent(modelProfile) + '/stop', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
         if (!stopped.ok) throw Error('Could not stop detector for restart');
         setAnalyticsRunning(false);
       }
-      const r = await fetch(apiBaseUrl + '/api/models/' + ids[modelProfile] + '/start', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
+      const r = await fetch(apiBaseUrl + '/api/models/' + encodeURIComponent(modelProfile) + '/start', {method: 'POST', headers: {Authorization: 'Bearer admin_secret'}});
       const data = await r.json();
       if (!r.ok) throw Error(data.detail);
       onConfigChange({inference_enabled: true, analytics_mode: analyticsMode});
       setAnalyticsRunning(true);
       setSystemLog(data.message);
     } catch (e) { setSystemLog(e.message); }
+    finally { setModelBusy(false); }
   };
   const stopAnalytics = () => { onConfigChange({inference_enabled: false}); setAnalyticsRunning(false); };
   const restartAnalytics = () => startAnalytics(true);
@@ -784,23 +799,28 @@ socket.onmessage = (event) => {
   }
 
   if (showModels) return <Models api={apiBaseUrl} close={() => setShowModels(false)} onDetectorChange={(id, running) => {
-    const profiles = {yolov8n: 'yolo_nano_fast', yolov8s: 'yolo_small_balanced', yolov8m: 'yolo_medium_accuracy', 'LocateAnything-3B': 'locate'};
-    setModelProfile(profiles[id]);
+    setModelProfile(id);
     setAnalyticsRunning(running);
     onConfigChange({inference_enabled: running});
   }} />;
   return (
     <>
-      <Modal isOpen={!!cropPreview} title="Target crop" onClose={() => setCropPreview('')}>
+      {modelBusy && <Loading label="Loading detector" />}
+      <Modal isOpen={!!removeTarget} title="Remove camera?" onClose={() => setRemoveTarget(null)}>
+        <p>Remove {removeTarget?.name} from the dashboard?</p>
+        <button className="btn-secondary" onClick={() => setRemoveTarget(null)}>Cancel</button>
+        <button className="btn-primary" onClick={() => handleRemoveCamera(removeTarget.id)}>Remove camera</button>
+      </Modal>
+      <Modal isOpen={!!cropPreview} title="Image viewer" onClose={() => setCropPreview('')}>
         <img src={cropPreview || undefined} alt="Selected target" style={{maxWidth:'100%',maxHeight:'70vh'}} />
       </Modal>
-      <header>
+      <header><button className="btn-secondary feature-menu" aria-expanded={featuresOpen} onClick={() => setFeaturesOpen(!featuresOpen)}>☰ Features</button>
         <div className="nav-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={projectLogo} alt="E2C Smart India Hackathon" style={{ height: 30, objectFit: 'contain' }} />
           <div><strong>E2C Sentinel CCTV</strong><small style={{display: 'block'}}>A digital product of</small></div>
           <img src={groupLogo} alt="Lenlu Groups" style={{width: 92, borderRadius: 4}} />
         </div>
-        <div className="header-meta">{desktop && <button className="btn-secondary" onClick={async () => {
+        <div className="header-meta"><button className="btn-secondary" onClick={() => setSettingsModal(true)}>Settings</button>{desktop && location.hostname === "127.0.0.1" && <button className="btn-secondary" onClick={async () => {
           try {
             const response = await fetch('/desktop-setup', {method: 'POST', headers: {'X-Sentinel-Setup': '1'}});
             if (!response.ok) throw Error('Could not open requirements setup');
@@ -823,7 +843,7 @@ socket.onmessage = (event) => {
         </div>
       </header>
 
-      <div className="workspace-grid">
+      <div className={"workspace-grid" + (featuresOpen ? "" : " features-hidden")}>
         {/* ============ LEFT: controls & ingestion ============ */}
         <aside className="sidebar" aria-label="Controls">
           <div className="panel-block">
@@ -857,7 +877,7 @@ socket.onmessage = (event) => {
                           <span className="indicator-dot" style={!c.healthy ? { background: 'var(--status-red)', boxShadow: 'none' } : undefined} />
                           <button className="btn-chip" style={{ flex: 1, textAlign: 'left' }} onClick={() => handleCameraSelect(c.id)} title={c.source_type}>{c.name}</button>
                           <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => setCameraModal({ open: true, editing: c })} title="Edit">E</button>
-                          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => handleRemoveCamera(c.id)} title="Remove">X</button>
+                          <button className="btn-secondary" style={{ width: 'auto', padding: '4px 8px' }} onClick={() => setRemoveTarget(c)} title="Remove">X</button>
                         </div>
                       ))}
 </div>
@@ -885,11 +905,7 @@ socket.onmessage = (event) => {
               <div className="field">
                 <label>Model Profile</label>
                 <select value={modelProfile} onChange={(e) => setModelProfile(e.target.value)}>
-                  <option value="yolo_nano_fast">yolo_nano_fast (nano, 640p)</option>
-                  <option value="yolo_small_balanced">yolo_small_balanced (small, balanced)</option>
-                  <option value="yolo_medium_accuracy">yolo_medium_accuracy (medium, accurate)</option>
-                  <option value="yolo_ultra_accurate">yolo_ultra_accurate (ultra, all features)</option>
-                  <option value="locate">NVIDIA LocateAnything-3B (local)</option>
+                  {modelOptions.filter(m => m.installed).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
                 </select>
               </div>
               <div className="field">
@@ -1040,7 +1056,7 @@ socket.onmessage = (event) => {
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">DETECTOR FPS</div>
-                  <div className="metric-value" id="detFps">{systemStats.inference_ms ? (1000 / systemStats.inference_ms).toFixed(1) : '--'}</div>
+                  <div className="metric-value" id="detFps">{systemStats.detector_fps ?? '--'}</div>
                 </div>
                 <div className="metric-card">
                   <div className="metric-label">INFERENCE MS</div>
@@ -1204,7 +1220,7 @@ socket.onmessage = (event) => {
         <main className="viewport-container" id="viewportContainer">
           <div className="viewport-hud">
             <div className="hud-top-bar">
-              <span className="hud-pill" id="hudRes">Resolution: <b>{sourceMode === 'image' ? (imageDims.w ? `${imageDims.w} x ${imageDims.h}` : '-- x --') : (activeCamera?.name || 'LIVE FEED')}</b></span>
+              <span className="hud-pill" id="hudRes">Resolution: <b>{sourceMode === 'image' ? (imageDims.w ? `${imageDims.w} x ${imageDims.h}` : '-- x --') : (liveSize ? liveSize.width + ' × ' + liveSize.height : '—')}</b></span>
               <span className="hud-pill" id="hudZoom">Zoom: <b>{zoom.toFixed(2)}x</b></span>
               <span className="hud-pill" id="hudCount">Signatures: <b>{sourceMode === 'image' ? `${filteredBoxes.length} Locked` : `${systemStats.detections || 0} Det / ${systemStats.tracks || 0} Trk`}</b></span>
               {sourceMode === 'image' && detections?.dedupedCount !== undefined && (
@@ -1219,9 +1235,16 @@ socket.onmessage = (event) => {
           </div>
 
           <div className="viewport-tools">
+            {sourceMode === 'live' ? <>
+              <button className="btn-secondary" onClick={() => setMulti(!multi)}>{multi ? 'Single camera' : 'Camera grid'}</button>
+              <button className="btn-secondary" onClick={() => {
+                const task = document.fullscreenElement ? document.exitFullscreen() : document.getElementById('viewportContainer').requestFullscreen();
+                task.catch(e => setSystemLog(e.message));
+              }}>Full screen</button>
+            </> : <>
             <button className="tool-btn" onClick={() => stepZoom(1.2)} title="Zoom In">+</button>
             <button className="tool-btn" onClick={() => stepZoom(0.8)} title="Zoom Out">-</button>
-            <button className="tool-btn" onClick={resetCanvasView} title="Fit to Screen">&#10227;</button>
+            <button className="tool-btn" onClick={resetCanvasView} title="Fit to Screen">&#10227;</button></>}
           </div>
 
           <div
@@ -1238,11 +1261,13 @@ socket.onmessage = (event) => {
                 {!imageURL && <div className="crop-placeholder">Mount a surveillance frame from OPTICAL SOURCE panel to begin recon</div>}
                 {imageURL && <canvas ref={mainCanvasRef} id="mainCanvas" className={spectrum} />}
               </>
+            ) : multi ? (
+              <div className="camera-grid">{cameras.length ? cameras.map(c => <CameraTile key={c.id} api={apiBaseUrl} camera={c} select={() => { handleCameraSelect(c.id); setMulti(false); }}/> ) : 'No cameras configured'}</div>
             ) : (
               <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {frame ? (
                   <>
-                    <img ref={liveImgRef} src={frame} alt="Live Stream" className={spectrum} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', opacity: isDrawing ? 0.7 : 1 }} onLoad={() => setLiveImgReady(true)} />
+                    <img ref={liveImgRef} src={frame} alt="Live Stream" className={spectrum} style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: isDrawing ? 0.7 : 1 }} onLoad={() => setLiveImgReady(true)} />
                     <canvas ref={geoCanvasRef} onClick={onLiveOverlayClick} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: isDrawing ? 'crosshair' : 'default' }} />
                     {!systemStats.inference_available && (
                       <div style={{ position: 'absolute', bottom: 52, left: 12, maxWidth: 340, border: '1px solid rgba(245,184,0,0.4)', background: 'rgba(0,0,0,0.75)', padding: '6px 10px', fontSize: 11, color: '#f5b800' }}>
@@ -1260,6 +1285,7 @@ socket.onmessage = (event) => {
 
         {/* ============ RIGHT: inspector + manifest + alerts ============ */}
         <aside className="sidebar right" aria-label="Analysis">
+          <DetectionLogs api={apiBaseUrl} view={setCropPreview}/>
           <div className="panel-block">
             <div className="panel-title"><span>ISOLATED TARGET INSPECTOR</span></div>
             <div className="panel-body">
@@ -1274,41 +1300,39 @@ socket.onmessage = (event) => {
               </div>
               <div className="metrics-grid" style={{ marginTop: 10 }}>
                 <div className="metric-card"><div className="metric-label">BOUNDING RECT</div><div className="metric-value" id="targDims">{targetMetrics?.dims || '-- x --'}</div></div>
-                <div className="metric-card"><div className="metric-label">EST. DISTANCE</div><div className="metric-value" id="targDist">{targetMetrics?.dist || '-- m'}</div></div>
+                <div className="metric-card"><div className="metric-label">CONFIDENCE</div><div className="metric-value" id="targDist">{targetMetrics?.confidence ?? '—'}</div></div>
                 <div className="metric-card"><div className="metric-label">FRAME OCCUPANCY</div><div className="metric-value" id="targArea">{targetMetrics?.area || '-- %'}</div></div>
-                <div className="metric-card"><div className="metric-label">THREAT MATRIX</div><div className="metric-value" id="targThreat">{targetMetrics?.threat || '--'}</div></div>
+                <div className="metric-card"><div className="metric-label">MODEL CLASS</div><div className="metric-value" id="targThreat">{targetMetrics?.label || '--'}</div></div>
               </div>
               <div className="metrics-grid">
                 <div className="metric-card"><div className="metric-label">CAM FPS</div><div className="metric-value">{Number(systemStats.fps || 0).toFixed(1)}</div></div>
                 <div className="metric-card"><div className="metric-label">FRAMES</div><div className="metric-value">{Number(systemStats.frames_processed || 0).toLocaleString()}</div></div>
                 <div className="metric-card"><div className="metric-label">DETECTIONS</div><div className="metric-value">{Number(systemStats.total_detections || 0).toLocaleString()}</div></div>
-                <div className="metric-card"><div className="metric-label">ALERTS</div><div className="metric-value">{alerts.length}</div></div>
+                <div className="metric-card"><div className="metric-label">ALERTS</div><div className="metric-value">{systemStats.total_alerts ?? "—"}</div></div>
               </div>
             </div>
           </div>
 
           <div className="panel-block" style={{ flex: 1 }}>
-            <div className="panel-title"><span>DETECTED SIGNATURES</span><span id="manifestTotalCount" style={{ fontFamily: 'var(--font-mono)' }}>{filteredBoxes.length} items</span></div>
+            <div className="panel-title"><span>DETECTED SIGNATURES</span><span id="manifestTotalCount" style={{ fontFamily: 'var(--font-mono)' }}>{sourceMode === 'live' ? liveBoxes.length : filteredBoxes.length} items</span></div>
             <div className="panel-body" style={{ padding: 10 }}>
               <div className="table-wrap">
                 <table className="manifest-table">
                   <thead>
-                    <tr><th>#</th><th>Target Class</th><th>Coords [X1, Y1, X2, Y2]</th><th>Level</th></tr>
+                    <tr><th>#</th><th>Target Class</th><th>Coords [X1, Y1, X2, Y2]</th><th>Confidence</th></tr>
                   </thead>
                   <tbody id="manifestTableBody">
-                    {filteredBoxes.length === 0 ? (
+                    {sourceMode === 'live' ? liveBoxes.map((b,i) => <tr key={i}><td>{i+1}</td><td>{b.label}</td><td>[{b.x1}, {b.y1}, {b.x2}, {b.y2}]</td><td>{b.confidence}</td></tr>) : filteredBoxes.length === 0 ? (
                       <tr><td colSpan="4" style={{ textAlign: 'center', padding: 20, color: 'var(--text-dim)' }}>{detections ? 'No targets match current filters' : 'No target signatures logged'}</td></tr>
                     ) : (
                       filteredBoxes.map((b) => {
                         const origIdx = detections.boxes.indexOf(b);
-                        const areaPct = (((b.x2 - b.x1) * (b.y2 - b.y1)) / 10000);
-                        const t = threatOf(areaPct);
                         return (
                           <tr key={origIdx} id={`row-${origIdx}`} className={origIdx === selectedIndex ? 'active-row' : ''} onClick={() => focusTarget(origIdx)}>
                             <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{origIdx + 1}</td>
-                            <td>{detections.query}</td>
+                            <td>{b.label}</td>
                             <td>[{b.x1}, {b.y1}, {b.x2}, {b.y2}]</td>
-                            <td><span className={cn('tag-threat', t.cls)}>{t.label}</span></td>
+                            <td>{b.confidence}</td>
                           </tr>
                         );
                       })
@@ -1343,7 +1367,7 @@ socket.onmessage = (event) => {
                         <tr key={i}>
                           <td>{new Date((a.timestamp || Date.now() / 1000) * 1000).toLocaleTimeString()}</td>
                           <td><span className={cn('tag-threat', a.severity === 'CRITICAL' ? 'threat-high' : a.severity === 'WARNING' ? 'threat-med' : 'threat-low')}>{a.severity}</span></td>
-                          <td>{a.message || a.type}</td>
+                          <td>{a.message || a.type}{a.snapshot && <button className="btn-secondary" onClick={() => setCropPreview(apiBaseUrl+'/'+a.snapshot)}>View image</button>}</td>
                           <td><button className="btn-secondary" style={{ width: 'auto', padding: '2px 7px' }} onClick={() => handleDismissAlert(a)} aria-label="Dismiss">X</button></td>
                         </tr>
                       ))
@@ -1358,23 +1382,14 @@ socket.onmessage = (event) => {
               <span>SITUATIONAL AWARENESS (GIS)</span>
             </div>
             <div className="panel-body" style={{ padding: 0, position: 'relative' }}>
-              <div style={{ height: 250, width: '100%', background: '#222' }}>
-                <MapContainer center={[38.8977, -77.0365]} zoom={15} style={{ height: '100%', width: '100%' }}>
-                  <TileLayer
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    attribution="&copy; OpenStreetMap contributors"
-                  />
-                  <Marker position={[38.8977, -77.0365]}>
-                    <Popup>Prototype map reference point</Popup>
-                  </Marker>
-                </MapContainer>
-              </div>
+              <DeviceMap/>
+
             </div>
           </div>
         </aside>
       </div>
 
-      <footer>
+      <footer><img src={footerLogo} className="footer-icon" alt="Lenlu Groups"/>
         <div className="footer-log" id="systemLog">{systemLog}</div>
         <div>SENTINEL-3B C2 VLM ENGINE</div>
       </footer>
@@ -1386,6 +1401,9 @@ socket.onmessage = (event) => {
         editingCamera={cameraModal.editing} api={apiBaseUrl}
       />
       <SettingsModal
+        localDesktop={desktop && location.hostname === '127.0.0.1'}
+        openCameras={() => { setSettingsModal(false); setCameraModal({open:true, editing:null}); }}
+        openModels={() => { setSettingsModal(false); setShowModels(true); }}
         isOpen={settingsModal}
         onClose={() => setSettingsModal(false)}
         config={config}
@@ -1471,11 +1489,28 @@ function CameraModal({ isOpen, onClose, onSave, editingCamera, api }) {
   );
 }
 
-function SettingsModal({ isOpen, onClose, config, onConfigChange }) {
+function SettingsModal({ isOpen, onClose, config, onConfigChange, localDesktop, openCameras, openModels }) {
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function host(action) {
+    setBusy(true);
+    try {
+      const response = await fetch('/desktop-host/' + action, {method:'POST'});
+      if (!response.ok) throw Error('Could not change network host (' + response.status + ')');
+      setUrl((await response.json()).url);
+      setError('');
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="System Settings"
       footer={<button className="btn-secondary" onClick={onClose}>Close</button>}>
       <div className="field">
+        <button className="btn-secondary" onClick={openCameras}>Add or scan cameras</button>
+        <button className="btn-secondary" onClick={openModels}>Manage local models</button>
+        {localDesktop && <><button className="btn-secondary" disabled={busy} onClick={() => host(url ? 'stop' : 'start')}>{url ? 'Stop network host' : 'Start network host'}</button>
+        {url && <label>Shared dashboard link<input className="input-text" readOnly value={url} onFocus={e => e.target.select()}/></label>}{error && <p role="alert">{error}</p>}</>}
         <label>Model Configuration</label>
         <select value={config.inference_mode} onChange={(e) => onConfigChange({ inference_mode: e.target.value })}>
           <option value="fast">Fast - MTP Only (Lowest Latency)</option>

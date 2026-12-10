@@ -5,11 +5,12 @@
 #endif
 
 [Setup]
+SourceDir=..\..
 AppPublisher=Lenlu Groups
 SetupIconFile=public\assets\brand\app.ico
 AppId=SentinelCCTVPrototype
 AppName=E2C Sentinel CCTV
-AppVersion=1.2
+AppVersion=1.4.0
 DefaultDirName={localappdata}\Programs\Sentinel CCTV Prototype
 DefaultGroupName=Sentinel CCTV Prototype
 PrivilegesRequired=lowest
@@ -22,6 +23,7 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\Sentinel.exe
 
 [Files]
+Source: "models\*.pt"; DestDir: "{app}\models"
 Source: "check_requirements.py"; DestDir: "{app}"
 Source: "Sentinel.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Setup-Windows.cmd"; DestDir: "{app}"
@@ -43,7 +45,7 @@ Source: "prereqs\*.exe"; DestDir: "{app}\prereqs"; Flags: nocompression
 #endif
 
 [Icons]
-Name: "{group}\Sentinel CCTV"; Filename: "{app}\Sentinel.exe"; WorkingDir: "{app}"
+Name: "{group}\Sentinel CCTV"; Filename: "{app}\Sentinel.exe"; WorkingDir: "{app}"; AppUserModelID: "LenluGroups.Sentinel.CCTV"
 Name: "{group}\Set up Python dependencies"; Filename: "{cmd}"; Parameters: "/c """"{app}\Setup-Windows.cmd"""""; WorkingDir: "{app}"
 
 [Run]

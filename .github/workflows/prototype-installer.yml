@@ -2,7 +2,7 @@ name: Build Sentinel prototype installer
 on:
   workflow_dispatch:
   push:
-    branches: [prototype/windows-inno-987ec12, main]
+    tags: ['prototype-v*']
 
 permissions:
   contents: read
@@ -35,13 +35,36 @@ jobs:
       - name: Compile Windows launcher and installer
         shell: pwsh
         run: |
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:public/assets/brand/app.ico /out:Sentinel.exe Sentinel.cs
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:public/assets/brand/app.ico /out:Sentinel.exe .\packaging\windows\Sentinel.cs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" Sentinel.iss
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" packaging/windows/Sentinel.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /DBundleRequirements Sentinel.iss
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /DBundleRequirements packaging/windows/Sentinel.iss
+      - run: python packaging/windows/build_portable.py
       - uses: actions/upload-artifact@v4
         with:
           name: Sentinel-CCTV-Setup-x64
-          path: installer-output/E2C-Sentinel-x64-*.exe
+          path: |
+            installer-output/E2C-Sentinel-x64-*.exe
+            Sentinel-Windows-x64.zip
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/prototype-v')
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sentinel-CCTV-Setup-x64
+          path: downloads
+      - name: Publish Windows prototype prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum downloads/installer-output/*.exe downloads/Sentinel-Windows-x64.zip | sed 's|downloads/installer-output/||;s|downloads/||' > SHA256SUMS.txt
+          gh release create "$TAG" downloads/installer-output/*.exe downloads/Sentinel-Windows-x64.zip SHA256SUMS.txt --verify-tag --prerelease --title "Sentinel CCTV Windows ${TAG#prototype-v} (prototype)" --notes-file packaging/windows/release-notes.md

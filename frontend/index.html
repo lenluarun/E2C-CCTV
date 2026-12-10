@@ -10,7 +10,12 @@
     <title>E2C Sentinel CCTV | Lenlu Groups</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div role="status" aria-label="Opening dashboard" style="position:fixed;inset:0;background:white;display:grid;place-items:center">
+        <img src="../public/assets/brand/loading.png" alt="" style="width:160px;animation:startup-pulse 1.4s ease-in-out infinite alternate" />
+      </div>
+    </div>
+    <style>@keyframes startup-pulse { to { opacity:.4; transform:scale(.94); } } @media(prefers-reduced-motion:reduce){#root img[alt=""]{animation:none!important}}</style>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

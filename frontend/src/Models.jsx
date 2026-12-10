@@ -1,3 +1,4 @@
+import Loading from './Loading.jsx';
 import React, {useEffect, useState} from 'react';
 
 export default function Models({api, close, onDetectorChange}) {
@@ -27,6 +28,7 @@ export default function Models({api, close, onDetectorChange}) {
   }
   return <section style={{padding:32, maxWidth:850, margin:'auto', overflow:'auto', height:'100vh'}}>
     <button className="btn-secondary" onClick={close} disabled={!!busy}>Back to dashboard</button>
+    {busy && <Loading label={message} />}
     <h1>Local models</h1>
     <p>Choose a detector for live video and uploaded images.</p>
     {models.map(m => <article key={m.id} className="panel-block" style={{padding:16,marginBottom:12}}>

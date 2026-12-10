@@ -11,9 +11,22 @@ CATALOG = {LOCATE: "NVIDIA LocateAnything-3B", **{
 }}
 
 
+def catalog():
+    entries = dict(CATALOG)
+    for folder in (ROOT, ROOT.parent):
+        for path in sorted(folder.glob("*.pt")):
+            entries.setdefault(path.stem, path.stem)
+    return entries
+
+
+def weights(key):
+    path = ROOT / (key + ".pt")
+    return path if path.is_file() else ROOT.parent / path.name
+
+
 def installed(key):
     if key != LOCATE:
-        return (ROOT / (key + ".pt")).is_file()
+        return weights(key).is_file()
     path = ROOT / key
     if (path / ".installing").exists():
         return False
@@ -47,7 +60,7 @@ def download(key):
 class YoloEngine:
     def __init__(self, key):
         from ultralytics import YOLO
-        self.model = YOLO(str(ROOT / (key + ".pt")))
+        self.model = YOLO(str(weights(key)))
         self.lock = Lock()
         self.is_loaded = True
 
