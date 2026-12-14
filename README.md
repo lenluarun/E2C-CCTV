@@ -31,6 +31,16 @@ The desktop app decodes video with OpenCV, reads evidence files in a background 
 - **Website:** [Product landing page](public/index.html) and [original hackathon presentation](public/hackathon.html).
 - **Publisher** — Lenlu Groups. The product landing page includes the publisher logo, original team portraits, and project gallery.
 
+### Install from PowerShell
+
+Paste this one line into PowerShell on Windows:
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing 'https://raw.githubusercontent.com/lenluarun/E2C-CCTV/main/install.ps1')))
+```
+
+The command downloads and verifies the stable Windows x64 package, installs the app and WebView2 if needed, and creates the **E2C CCTV** desktop shortcut. It installs the bundled analytics requirements in the app’s Python 3.11 environment. If Python 3.11 is missing, the command uses Windows App Installer (`winget`) to set it up. The analytics packages can take several minutes to download.
+
 ### Desktop models and updates
 
 The Camera dashboard displays preview FPS, received frames, source dimensions and queue depth. Under **Models & updates**, choose a provider and model, save the configuration and select **Explain metrics**. Ollama runs locally. Its install button uses Windows Package Manager, and its download button pulls the selected model. OpenAI uses the signed-in Windows user's `OPENAI_API_KEY` environment variable after app restart. Only numeric playback and catalog metrics are sent. Model presets are editable. A local YOLO ONNX export can be tested with a synthetic RGB input to measure OpenCV CPU compatibility and latency.

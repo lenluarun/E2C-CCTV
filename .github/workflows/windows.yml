@@ -7,12 +7,14 @@ on:
       - 'desktop/**'
       - 'frontend/**'
       - 'installer/**'
+      - 'install.ps1'
       - '.github/workflows/windows.yml'
   pull_request:
     paths:
       - 'desktop/**'
       - 'frontend/**'
       - 'installer/**'
+      - 'install.ps1'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
     inputs:
@@ -69,8 +71,26 @@ jobs:
           path: dist/installer/*.exe
           if-no-files-found: error
 
+  powershell-install:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Install the published package and verify its desktop shortcut
+        shell: powershell
+        run: |
+          ./install.ps1
+          $lnk = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'E2C CCTV.lnk'
+          $process = Start-Process -FilePath $lnk -ArgumentList '--smoke-test' -PassThru
+          if (!$process.WaitForExit(120000)) { $process.Kill(); throw 'The shortcut launch timed out.' }
+          if ($process.ExitCode -ne 0) { throw "The shortcut launch exited with code $($process.ExitCode)." }
+
   release:
-    needs: installer
+    needs: [installer, powershell-install]
     if: startsWith(github.ref, 'refs/tags/windows-v')
     runs-on: ubuntu-latest
     permissions:
