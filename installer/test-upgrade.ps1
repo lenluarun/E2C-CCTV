@@ -11,7 +11,7 @@ gh release download windows-v1.3.0 --repo $env:GITHUB_REPOSITORY --pattern E2C-C
 if ($LASTEXITCODE) { throw "Could not download the published baseline" }
 $previous = Join-Path $env:RUNNER_TEMP E2C-CCTV-Windows-x64.exe
 if ((Get-FileHash $previous).Hash -ne "73f3ae2ca42bf4ca7675145fb2fa78b20d220b3bc029587d59c55d764c3811af") { throw "Baseline digest mismatch" }
-Run-Checked $previous "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+Run-Checked $previous "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS=desktopicon"
 Run-Checked "$install\E2C.exe" "--smoke-test"
 $env:PYTHONPATH = (Resolve-Path desktop).Path
 python installer/test-dashboard.py seed
@@ -30,10 +30,10 @@ if ($env:E2C_VERIFY_PUBLISHED -eq "true") {
     $wizard = Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $download.FullName }
     if (!$wizard) { Write-Warning "Interactive wizard process was not observed. Relaunching the verified download explicitly." }
     foreach ($proc in $wizard) { taskkill /PID $proc.ProcessId /T /F }
-    Run-Checked $download.FullName "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+    Run-Checked $download.FullName "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS=desktopicon"
     Write-Output "Production feed, notification, download and digest passed. Installation completed via explicit unattended relaunch."
 } else {
-    Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+    Run-Checked ".\dist\installer\E2C-CCTV-Windows-x64.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS=desktopicon"
 }
 $lnk = Join-Path ([Environment]::GetFolderPath("DesktopDirectory")) "E2C CCTV.lnk"
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
