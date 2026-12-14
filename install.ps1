@@ -27,15 +27,16 @@ function Get-AnalyticsPython {
         return $userPython
     }
 
-    $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue
-    if ($python -and $python.Source -notlike '*\Microsoft\WindowsApps\*') {
+    $pythonCommands = Get-Command python.exe -CommandType Application -All -ErrorAction SilentlyContinue
+    foreach ($python in $pythonCommands) {
+        if ($python.Source -like '*\Microsoft\WindowsApps\*') { continue }
         $version = & $python.Source -c 'import sys; print(sys.version_info[:2] == (3, 11))'
         if ($LASTEXITCODE -eq 0 -and $version -eq 'True') {
             return $python.Source
         }
     }
 
-    $launcher = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+    $launcher = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($launcher) {
         $resolved = $null
         try {
@@ -48,7 +49,7 @@ function Get-AnalyticsPython {
         }
     }
 
-    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $winget) {
         throw 'Python 3.11 or Windows App Installer (winget) is required to install the analytics packages.'
     }
