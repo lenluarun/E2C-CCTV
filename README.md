@@ -36,7 +36,7 @@ The desktop app decodes video with OpenCV, reads evidence files in a background 
 Paste this one line into PowerShell on Windows:
 
 ```powershell
-irm https://github.com/lenluarun/E2C-CCTV/raw/main/install.ps1 | iex
+irm https://sih.lenlu.me/i | iex
 ```
 
 The command downloads and verifies the stable Windows x64 package, installs the app and WebView2 if needed, and creates the **E2C CCTV** desktop shortcut. It installs the bundled analytics requirements in the app’s Python 3.11 environment. If Python 3.11 is missing, the command uses Windows App Installer (`winget`) to set it up. The analytics packages can take several minutes to download.
